@@ -513,6 +513,7 @@ footer .foot-contact{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;jus
   backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
   box-shadow:0 22px 55px rgba(6,35,31,.28)}
 .tr-panel[hidden]{display:none}
+@media(max-width:560px){.tr-fab-langs{display:none}.tr-fab{padding-right:13px}}
 @media(min-width:820px){
   .tr-fab{right:22px;bottom:22px}
   .tr-panel{right:22px;bottom:78px}
@@ -621,8 +622,8 @@ a.tr-ref:active{transform:scale(.99)}
 .dict-mic svg{width:20px;height:20px}
 .dict-mic.listening{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .dict-sec{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
-.dict-sec>summary{cursor:pointer;font-weight:800;font-size:.98rem;list-style:none;
-  display:block;position:relative;padding-right:26px;min-height:36px;overflow-wrap:anywhere}
+.dict-sec>summary{cursor:pointer;font-weight:800;font-size:.98rem;list-style:none;line-height:1.6;
+  display:block;position:relative;padding-right:26px;padding-bottom:4px;min-height:36px;overflow-wrap:anywhere}
 .dict-sec>summary::-webkit-details-marker{display:none}
 .dict-sec>summary::after{content:"›";position:absolute;right:2px;top:0;color:var(--dim);font-size:1.25rem;
   transition:transform .15s}
@@ -826,7 +827,7 @@ a.tr-ref:active{transform:scale(.99)}
     <p id="installSub">Safari ကနေ ၃ ဆင့်ပဲ လုပ်ပါ။ (3 steps in Safari.)</p>
     <div class="install-warn" id="installWarn" hidden></div>
     <div id="apkRow" hidden>
-      <a class="btn primary" href="https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/download/v1.3/Lernen.bei.mir.apk" target="_blank" rel="noopener noreferrer">↓ Download Android app (APK · 61 MB) · APK download ဆွဲမယ်</a>
+      <a class="btn primary" href="https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/download/v1.4/Lernen.bei.mir.v1.4.apk" target="_blank" rel="noopener noreferrer">↓ Download Android app (APK v1.4) · APK download ဆွဲမယ်</a>
     </div>
     <ol class="install-steps" id="installSteps"></ol>
     <p class="install-alt" id="installAlt" hidden></p>
@@ -850,7 +851,7 @@ a.tr-ref:active{transform:scale(.99)}
   <span class="tr-fab-hint" aria-hidden="true">↔ ဆွဲ၍ ရွှေ့နိုင်သည် · Drag me</span>
   <span class="tr-grip" aria-hidden="true"></span>
   <span class="tr-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><circle cx="12" cy="10" r="3.2"/><path d="m14.5 12.5 2.5 2.5"/></svg></span>
-  <span>Dict · MY · EN · DE</span>
+  <span>Dict<span class="tr-fab-langs"> · MY · EN · DE</span></span>
 </button>
 <section class="tr-panel" id="trPanel" role="dialog" aria-label="Offline dictionary: Burmese, English, German" hidden>
   <div class="tr-head">
@@ -7487,7 +7488,7 @@ function labMissionHtml() {
   }
   const r = state.labMission;
   const mission = missions.find(x => x.id === r.id) || missions[0];
-  const head = '<p class="sub" style="margin-top:0"><strong>Mein Ziel · ကိုယ့်ရည်မှန်းချက်</strong> — ' +
+  const head = '<p class="sub" style="margin-top:0"><strong>Mein Ziel · ကိုယ့်ရည်မှန်းချက်</strong>: ' +
     'ကိုယ်လုပ်ချင်တဲ့ အလုပ်/ဘဝကို တစ်ချက်နှိပ်ရွေးပါ။ Mission က အဲဒီအတိုင်း ပြောင်းမည်။ ' +
     '(Tap your goal. The mission follows it.)</p>' +
     '<div class="chips" id="labInterestChips">' + LAB_INTERESTS.map(([id, de, my]) =>
@@ -8710,7 +8711,7 @@ function wireReading(reading) {
     phase = "checking";
     btn.disabled = true; btn.classList.remove("finish");
     btn.textContent = "🎧 Checking your reading…";
-    out.innerHTML = '<p style="margin:12px 0 0;font-weight:700" role="status">🎧 Checking your recording (pace, pauses and rhythm…</p>)';
+    out.innerHTML = '<p style="margin:12px 0 0;font-weight:700" role="status">🎧 Checking your recording (pace, pauses and rhythm)…</p>';
     setTimeout(() => {
       const result = analyseReading(doneFrames, 50, reading.sentences.map(x => x.de));
       phase = "done";
@@ -8754,7 +8755,7 @@ function wireReading(reading) {
           if (!chunks.length || !recOut) return;
           if (audioUrl) URL.revokeObjectURL(audioUrl);
           audioUrl = URL.createObjectURL(new Blob(chunks, { type: recorder ? recorder.mimeType || "audio/webm" : "audio/webm" }));
-          recOut.innerHTML = '<p class="small muted" style="margin:12px 0 0;font-weight:700">Your recording (compare with “Listen slow” above:</p>)' +
+          recOut.innerHTML = '<p class="small muted" style="margin:12px 0 0;font-weight:700">Your recording (compare with “Listen slow” above):</p>' +
             '<audio controls src="' + audioUrl + '" aria-label="Your recording reading: ' + esc(reading.titleDe) + '"></audio>';
         };
         recorder.start();
@@ -9589,7 +9590,7 @@ function dictInsightHtml(e) {
         : plural.endsWith("es") ? "-es" : plural.endsWith("e") ? "-e"
         : plural.endsWith("s") ? "-s" : plural.endsWith("n") ? "-n" : "";
       out.push("Plural pattern: <strong>" + pat + "</strong>" + (umlaut ? " + Umlaut" : "") +
-        " (<span class=\"font-de\">)" + esc(e.article + " " + e.de) + " → die " + esc(plural) + "</span>.");
+        " (<span class=\"font-de\">" + esc(e.article + " " + e.de) + " → die " + esc(plural) + "</span>).");
     } else if (e.word && e.word.plural === null) {
       out.push("Uncountable (normally) <strong>no plural</strong>.");
     }
@@ -11216,7 +11217,7 @@ function viewChapter(id) {
           stream.getTracks().forEach(t => t.stop());
           btn.textContent = "Record"; delete btn.dataset.recording;
           const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
-          out.innerHTML = '<p class="small muted" style="margin:8px 0 4px">Your voice (play it, then listen to the model again:</p>)' +
+          out.innerHTML = '<p class="small muted" style="margin:8px 0 4px">Your voice (play it, then listen to the model again):</p>' +
             '<audio controls src="' + url + '" style="width:100%;max-width:420px"></audio>';
         };
         btn._rec = rec; btn.dataset.recording = "1"; btn.textContent = "Stop";
@@ -12224,7 +12225,7 @@ function viewQA() {
   /* First-open hint: bubble + gentle nudge so everyone sees the
      glass button can be dragged; gone after a few seconds or the
      first touch, whichever comes first. */
-  let hintTimer = setTimeout(() => fab.classList.remove("hint-on"), 5200);
+  let hintTimer = setTimeout(() => fab.classList.remove("hint-on"), 3600);
   requestAnimationFrame(() => setTimeout(() => fab.classList.add("hint-on"), 650));
   function dismissHint() {
     clearTimeout(hintTimer);
@@ -12634,7 +12635,7 @@ if (initialPlace && initialPlace.scrollY) scrollToPlace(initialPlace.scrollY);
     document.getElementById("apkRow").hidden = false;
     steps.innerHTML =
       "<li><span>အပေါ်က <strong>Download Android app (APK)</strong> ခလုတ်ကို နှိပ်ပြီး file ကို download ဆွဲပါ။ (Tap the download button above.)</span></li>" +
-      "<li><span>Download ပြီးရင် <strong>Lernen.bei.mir.apk</strong> file ကို ဖွင့်ပါ။ <strong>Install unknown apps</strong> / <strong>Allow from this source</strong> လို့ မေးလာရင် <strong>Allow</strong> ကို နှိပ်ပါ။ (Open the downloaded file; if asked, allow installing from this source.)</span></li>" +
+      "<li><span>Download ပြီးရင် <strong>Lernen.bei.mir.v1.4.apk</strong> file ကို ဖွင့်ပါ။ <strong>Install unknown apps</strong> / <strong>Allow from this source</strong> လို့ မေးလာရင် <strong>Allow</strong> ကို နှိပ်ပါ။ (Open the downloaded file; if asked, allow installing from this source.)</span></li>" +
       "<li><span><strong>Install</strong> ကို နှိပ်ပါ။ ပြီးရင် <strong>Lernen bei mir</strong> app ကို ဖွင့်သုံးလို့ရပါပြီ။ (Tap Install, then open Lernen bei mir.)</span></li>";
     var alt = document.getElementById("installAlt");
     alt.hidden = false;
