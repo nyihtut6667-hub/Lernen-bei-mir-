@@ -74,6 +74,14 @@
 | --- | --- |
 | ![Mistake Bank](screenshots/23-mistake-bank.png) | ![Mission](screenshots/24-mission.png) |
 
+| German Videos | Video Player with Burmese Subtitles |
+| --- | --- |
+| ![German Videos](screenshots/25-german-videos.png) | ![Video Player with Burmese Subtitles](screenshots/26-video-player-burmese-subtitle.png) |
+
+| Real Conversation | Creator Credit |
+| --- | --- |
+| ![Real Conversation](screenshots/27-real-conversation.png) | ![Creator Credit](screenshots/28-creator-credit-home.png) |
+
 ---
 
 Built by [Nyi Nyi Htut](https://github.com/nyihtut6667-hub) for Myanmar speakers learning German. 🇲🇲🇩🇪
