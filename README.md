@@ -24,3 +24,35 @@ Useful German Language App for Myanmar
 | Dictionary | Q&A |
 | --- | --- |
 | ![Dictionary](screenshots/07-dictionary.png) | ![Q&A](screenshots/08-qa.png) |
+
+| Words / Vocabulary | Grammar Notes A1–B2 |
+| --- | --- |
+| ![Words / Vocabulary](screenshots/09-words-vocabulary.png) | ![Grammar Notes A1–B2](screenshots/10-grammar-notes-a1-b2.png) |
+
+| Lesen / Reading | Flashcards Practice |
+| --- | --- |
+| ![Lesen / Reading](screenshots/11-lesen-reading.png) | ![Flashcards Practice](screenshots/12-flashcards-practice.png) |
+
+| Schritte Plus Neu | Grammatik Aktiv |
+| --- | --- |
+| ![Schritte Plus Neu](screenshots/13-schritte-plus-neu.png) | ![Grammatik Aktiv](screenshots/14-grammatik-aktiv.png) |
+
+| Dictionary Glass Panel | Goethe Game |
+| --- | --- |
+| ![Dictionary Glass Panel](screenshots/15-dict-glass-panel.png) | ![Goethe Game](screenshots/16-goethe-game.png) |
+
+| Shadowing | Role Play |
+| --- | --- |
+| ![Shadowing](screenshots/17-shadowing.png) | ![Role Play](screenshots/18-role-play.png) |
+
+| Pronunciation | Du vs Sie |
+| --- | --- |
+| ![Pronunciation](screenshots/19-pronunciation.png) | ![Du vs Sie](screenshots/20-du-vs-sie.png) |
+
+| Chunks | Fluency Ladder |
+| --- | --- |
+| ![Chunks](screenshots/21-chunks.png) | ![Fluency Ladder](screenshots/22-fluency-ladder.png) |
+
+| Mistake Bank | Mission |
+| --- | --- |
+| ![Mistake Bank](screenshots/23-mistake-bank.png) | ![Mission](screenshots/24-mission.png) |
