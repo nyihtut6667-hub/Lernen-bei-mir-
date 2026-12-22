@@ -783,6 +783,29 @@ a.tr-ref:active{transform:scale(.99)}
 .surv-nav{display:flex;gap:8px;margin-top:14px}
 .surv-nav .btn{flex:1;justify-content:center;min-height:50px}
 .surv-count{text-align:center;color:var(--dim);font-weight:700;margin-top:10px}
+.lab-rc-hero{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--accent);
+  border-radius:16px;padding:14px 16px;background:var(--accent-soft);color:var(--text);min-height:64px;margin-top:10px}
+.lab-rc-hero[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.lab-rc-hero b{font-size:1.08rem;line-height:1.3;display:block}
+.lab-rc-hero small{display:block;color:var(--dim);line-height:1.45;margin-top:2px}
+.lab-rc-hero .arr{margin-left:auto;font-size:1.4rem;flex:none}
+.rc-place{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:16px}
+.rc-place-name{font-size:1.25rem}
+.rc-open{width:100%;justify-content:center;min-height:56px;font-size:1.05rem;border-radius:14px;margin-top:14px;text-decoration:none}
+.rc-h{margin:20px 0 8px;font-size:1.02rem}
+.rc-steps{margin:0;padding-left:22px;line-height:1.65}
+.rc-steps li{margin:6px 0}
+.rc-list{display:grid;gap:8px}
+.rc-phrase{display:flex;gap:12px;align-items:flex-start;background:var(--surface2);border:1px solid var(--border);
+  border-radius:14px;padding:12px 14px}
+.rc-phrase .grow{flex:1;min-width:0}
+.rc-de{font-weight:700;font-size:1.05rem;line-height:1.45;overflow-wrap:anywhere}
+.rc-my{line-height:1.6;margin-top:2px}
+.rc-tools{flex:none;display:flex;gap:6px;align-items:center}
+.rc-copy{min-height:42px;padding:8px 12px}
+.rc-safety{background:var(--amber-bg);border:1px solid var(--amber);border-radius:14px;padding:12px 14px;line-height:1.6}
+@media(max-width:480px){.rc-phrase{flex-direction:column}.rc-tools{align-self:flex-end}}
+
 </style>
 </head>
 <body>
@@ -4331,7 +4354,7 @@ const state = {
   qaCat: "all", qaQuery: "", qaAsk: "", qaAnswerHtml: "",
   dictQuery: "", dictKind: "all", dictLevel: "all", dictLetter: "", dictAZ: false,
   dictId: null, dictFavs: {}, dictRecent: [], dictMode: "words", dictTense: "praesens", dictSentLevel: "all",
-  labMode: "loop", labMistakes: [], labReviewOpen: {},
+  labMode: "loop", labMistakes: [], labReviewOpen: {}, rcPlace: "tandem", rcGroup: "opening",
   survSit: null, survIdx: 0, survSeen: {}, // Survival Phrases card flow, this visit
   labLoop: null, labChunks: null, labChunkPack: "all", labLadder: null, labMission: null, labTimer: null,
   labInterest: "kita", // mission goal chosen by the learner, this visit
@@ -5576,6 +5599,8 @@ document.addEventListener("click", (e) => {
   if (t) { go(t.dataset.tab); return; }
   const sv = e.target.closest("[data-survival-open]");
   if (sv) { state.labMode = "survival"; go("speak", null, "speakingLab"); survScroll(); return; }
+  const rc = e.target.closest("[data-realchat-open]");
+  if (rc) { state.labMode = "realchat"; go("speak", null, "speakingLab"); survScroll(); return; }
   const g = e.target.closest("[data-go]");
   if (g) { go(g.dataset.go, g.dataset.chapter || null, g.dataset.anchor || null); }
 });
@@ -7371,6 +7396,115 @@ function wireSurvival(panel) {
   });
 }
 
+/* ----- Real Chat (real people only) -----
+   No chat inside this app and no fake users: this hub sends the
+   learner, in one tap, to real language-exchange places (Tandem /
+   HelloTalk) and to real-life Sprachcafés, with ready opening,
+   voice and correction phrases and safety rules. Both services
+   block embedding (X-Frame-Options), so the panel prepares
+   everything here and the big button opens their app/web.
+   Sound buttons appear only where a bundled recording exists. */
+const RC_PLACES = {
+  tandem: { name: "Tandem", url: "https://www.tandem.net",
+    tagMy: "တစ်ယောက်ချင်း အေးအေးဆေးဆေး စကားပြော", tagEn: "One-to-one, calmer",
+    descMy: "German native တစ်ယောက်နဲ့ ပုံမှန် partner လို စာရေး၊ voice note ပို့၊ call ပြောလို့ရတယ်။ အမှားပြင်ပေးတဲ့ tool လည်း ပါတယ်။",
+    descEn: "Text, voice notes and calls with one German-speaking partner, with correction tools built in." },
+  hellotalk: { name: "HelloTalk", url: "https://www.hellotalk.com",
+    tagMy: "လူအများကြီးနဲ့ စာရေး၊ voice room ဝင်", tagEn: "Many people, voice rooms",
+    descMy: "လူအများကြီးရှိတယ်။ စာရေး၊ voice/video၊ Moments post နဲ့ Voiceroom မှာ native တွေ တကယ်ရေးပုံ၊ ပြောပုံကို မြင်ရတယ်။",
+    descEn: "A big community: chat, voice/video, Moments posts and Voicerooms, so you see how natives really write and talk." },
+};
+const RC_PROFILE = "Hallo! Ich komme aus Myanmar und lerne Deutsch (A1/A2). Ich möchte mein Deutsch im Alltag üben: schreiben, Sprachnachrichten und kurze Gespräche. Ich helfe dir gern im Gegenzug. Bitte korrigiere mich freundlich. 🙂";
+const RC_PHRASES = {
+  opening: [
+    ["Hallo! Wie geht es dir heute?", "မင်္ဂလာပါ။ ဒီနေ့ နေကောင်းလား။", "Hi! How are you today?"],
+    ["Hallo! Ich lerne Deutsch und suche einen Sprachpartner.", "မင်္ဂလာပါ။ ကျွန်တော် ဂျာမန်သင်နေပြီး စကားပြောဖော် ရှာနေပါတယ်။", "Hi! I am learning German and looking for a language partner."],
+    ["Ich komme aus Myanmar und wohne jetzt in Deutschland.", "ကျွန်တော် မြန်မာနိုင်ငံကလာပြီး အခု ဂျာမနီမှာ နေပါတယ်။", "I come from Myanmar and live in Germany now."],
+    ["Ich lerne noch Deutsch.", "ကျွန်တော် ဂျာမန်စကား သင်နေတုန်းပါ။", "I am still learning German."],
+    ["Was machst du gern in deiner Freizeit?", "အားလပ်ချိန်မှာ ဘာလုပ်ရတာ ကြိုက်လဲ။", "What do you like doing in your free time?"],
+    ["Hast du Lust, ab und zu auf Deutsch zu schreiben?", "တစ်ခါတလေ ဂျာမန်လို စာရေးချင်လား။", "Would you like to write in German sometimes?"],
+    ["Na, alles gut? Was gibt es Neues bei dir?", "ဟေ့၊ အဆင်ပြေလား။ ဘာထူးခြားလဲ။ (native တွေ တကယ်ပြောပုံ)", "Hey, all good? What's new with you? (how natives really say it)"],
+  ],
+  voice: [
+    ["Hast du Lust zu telefonieren? Nur zehn Minuten.", "ဖုန်းပြောချင်လား။ ဆယ်မိနစ်ပဲ။", "Would you like a call? Just ten minutes."],
+    ["Magst du mir eine Sprachnachricht schicken?", "Voice message ပို့ပေးချင်လား။", "Would you send me a voice message?"],
+    ["Entschuldigung, ich habe dich nicht verstanden.", "ခွင့်လွှတ်ပါ၊ မကြားလိုက်ဘူး / နားမလည်လိုက်ဘူး။", "Sorry, I did not understand you."],
+    ["Kannst du bitte langsamer sprechen?", "ဖြည်းဖြည်းလေး ပြောပေးပါလား။", "Can you speak more slowly, please?"],
+    ["Könnten Sie das bitte langsam wiederholen?", "ဖြည်းဖြည်းလေး ပြန်ပြောပေးပါလား။ (ယဉ်ကျေးပုံစံ Sie)", "Could you repeat that slowly, please? (polite Sie form)"],
+    ["Ich übe jeden Tag ein bisschen Deutsch.", "ကျွန်တော် နေ့တိုင်း ဂျာမန်နည်းနည်း လေ့ကျင့်ပါတယ်။", "I practice a little German every day."],
+  ],
+  fix: [
+    ["Kannst du mich bitte korrigieren, wenn ich Fehler mache?", "အမှားလုပ်မိရင် ပြင်ပေးပါလား။", "Can you correct me when I make mistakes?"],
+    ["Ist das richtig so?", "ဒီလိုရေးတာ မှန်လား။", "Is that correct like this?"],
+    ["Wie sagt man das auf Deutsch?", "ဒါကို ဂျာမန်လို ဘယ်လိုပြောလဲ။", "How do you say that in German?"],
+    ["Was bedeutet das Wort?", "ဒီစကားလုံးက ဘာအဓိပ္ပာယ်လဲ။", "What does this word mean?"],
+    ["Wie spricht man das aus?", "ဒါကို ဘယ်လို အသံထွက်လဲ။", "How do you pronounce that?"],
+    ["Vielen Dank für deine Hilfe!", "အကူအညီအတွက် ကျေးဇူးအများကြီး တင်ပါတယ်။", "Thank you very much for your help!"],
+  ],
+};
+function rcPhraseHtml(p) {
+  return '<div class="rc-phrase"><div class="grow"><div class="font-de rc-de">' + esc(p[0]) + '</div>' +
+    '<div class="rc-my">' + esc(p[1]) + '</div><div class="muted small">' + esc(p[2]) + '</div></div>' +
+    '<div class="rc-tools">' + (resolveClip(p[0]) ? speakBtn(p[0]) : "") +
+    '<button class="btn rc-copy" data-rc-copy="' + esc(p[0]) + '">Copy</button></div></div>';
+}
+function labRealChatHtml() {
+  const place = RC_PLACES[state.rcPlace] || RC_PLACES.tandem;
+  const group = RC_PHRASES[state.rcGroup] ? state.rcGroup : "opening";
+  return '<h3 style="margin:0 0 4px">Real Chat · တကယ့်လူတွေနဲ့ စကားပြော</h3>' +
+    '<p class="small muted" style="margin:0 0 12px">ဒီ app ထဲမှာ chat အတု မရှိဘူး။ တကယ့် German native တွေရှိတဲ့နေရာကို ဒီကနေ တစ်ချက်နှိပ်ပြီး ဝင်ပါ။ ' +
+    '(No fake chat here: one tap takes you to real German speakers.)</p>' +
+    '<div class="chips" role="group" aria-label="Choose a place">' +
+    Object.keys(RC_PLACES).map(id =>
+      '<button data-rc-place="' + id + '" aria-pressed="' + (state.rcPlace === id) + '">' +
+      esc(RC_PLACES[id].name) + ' · ' + esc(RC_PLACES[id].tagEn) + '</button>').join("") + '</div>' +
+    '<div class="rc-place"><b class="rc-place-name">' + esc(place.name) + '</b> ' +
+    '<span class="badge">' + esc(place.tagMy) + '</span>' +
+    '<p style="margin:8px 0 0">' + esc(place.descMy) + '</p>' +
+    '<p class="muted small" style="margin:4px 0 0">' + esc(place.descEn) + '</p>' +
+    '<a class="btn primary rc-open" href="' + place.url + '" target="_blank" rel="noopener noreferrer">' +
+    '▶ ' + esc(place.name) + ' ဖွင့်မယ် · Open ' + esc(place.name) + '</a>' +
+    '<p class="muted small" style="margin:8px 0 0">App ရှိရင် app ပွင့်မယ်၊ မရှိရင် web ပွင့်ပြီး install လုပ်ဖို့ ပြမယ်။ ' +
+    'မပွင့်ရင် Play Store / App Store မှာ “' + esc(place.name) + '” လို့ ရှာပြီး install လုပ်ပါ။ ' +
+    '(Opens the app if installed, otherwise the web page. Free to start; paid extras are optional.)</p></div>' +
+    '<h4 class="rc-h">စတင်နည်း · How to start (5 min)</h4>' +
+    '<ol class="rc-steps">' +
+    '<li>အပေါ်ခလုတ်နှိပ်ပြီး free account ဖွင့်ပါ။ (Tap above and sign up free.)</li>' +
+    '<li>Profile: Native language = Burmese (သို့) English · Learning = Deutsch · Level = A1/A2 ရွေးပါ။</li>' +
+    '<li>German native တစ်ယောက်ရှာပြီး အောက်က opening စာကို copy ပို့ပါ။ (Find a German native and send an opening line below.)</li>' +
+    '<li>နေ့တိုင်း voice note 30 စက္ကန့် တစ်ခု ပို့ပါ။ စာပဲရေးနေရင် စကားပြော မတိုးတက်ဘူး။ (Send one 30-second voice note daily.)</li></ol>' +
+    '<h4 class="rc-h">Profile စာ (copy ယူသွား) · Ready profile text</h4>' +
+    '<div class="rc-phrase"><div class="grow"><div class="font-de rc-de">' + esc(RC_PROFILE) + '</div>' +
+    '<div class="muted small">Level ကို ကိုယ့်အဆင့်အတိုင်း ပြင်ပါ။ (Change A1/A2 to your level.)</div></div>' +
+    '<div class="rc-tools"><button class="btn rc-copy" data-rc-copy="' + esc(RC_PROFILE) + '">Copy</button></div></div>' +
+    '<h4 class="rc-h">ပို့ဖို့ ဝါကျများ · Phrases to send</h4>' +
+    '<div class="chips" role="group" aria-label="Phrase group">' +
+    [["opening", "Opening · စတင်စာ"], ["voice", "Voice · အသံပို့ / call"], ["fix", "Correction · အမှားပြင်ခိုင်း"]].map(([id, label]) =>
+      '<button data-rc-group="' + id + '" aria-pressed="' + (group === id) + '">' + label + '</button>').join("") + '</div>' +
+    '<div class="rc-list">' + RC_PHRASES[group].map(rcPhraseHtml).join("") + '</div>' +
+    '<p class="small muted" style="margin:10px 0 0">Native တွေ စာရေးပုံ: ဝါကျတိုတို၊ “Na?”, “Alles klar” (အိုကေ၊ နားလည်ပြီ), ' +
+    '“Genau” (ဟုတ်တယ်၊ အဲဒါပဲ), “Kein Ding” (ကိစ္စမရှိဘူး)။ စာအုပ်စကားထက် တိုပြီး ရင်းနှီးတယ်။ ' +
+    '(Natives write short and friendly, not like a textbook.)</p>' +
+    '<h4 class="rc-h">Sprachcafé · အပြင်မှာ တကယ်တွေ့ပြော</h4>' +
+    '<p style="margin:0">VHS, စာကြည့်တိုက် (Bibliothek) နဲ့ café တွေမှာ Sprachcafé / Sprachtreff ရှိတတ်တယ်။ ' +
+    'ကိုယ့်မြို့နာမည်နဲ့ တွဲရှာပါ။ ပထမအကြိမ် နားထောင်ရုံနဲ့ စလို့ရတယ်။ (Search with your city name; first time, just listening is fine.)</p>' +
+    '<div class="btnrow">' +
+    ["Sprachcafé", "Sprachtreff Deutsch üben", "VHS Sprachcafé"].map(t =>
+      '<button class="btn" data-rc-copy="' + esc(t) + '">Copy: ' + esc(t) + '</button>').join("") + '</div>' +
+    '<h4 class="rc-h">လုံခြုံရေး · Safety rules</h4>' +
+    '<div class="rc-safety"><ul class="checklist" style="margin:0">' +
+    '<li>ပိုက်ဆံ၊ gift card၊ crypto လုံးဝ မပို့ပါနဲ့။ (Never send money, gift cards or crypto.)</li>' +
+    '<li>လိပ်စာ၊ passport၊ bank၊ OTP code မပေးပါနဲ့။ (Never share your address, passport, bank details or codes.)</li>' +
+    '<li>အစမှာ chat ကို app ထဲမှာပဲ ထားပါ။ Video က ကိုယ်အဆင်ပြေမှ ဖွင့်ပါ။ (Stay in the app at first; video only when you feel comfortable.)</li>' +
+    '<li>အပြင်တွေ့ရင် လူများတဲ့နေရာ၊ နေ့ခင်းဘက်ပဲ၊ သူငယ်ချင်းတစ်ယောက်ကို ပြောထားပါ။ (Meet in a public place in daytime, and tell a friend.)</li>' +
+    '<li>မသက်မသာဖြစ်ရင် ရပ်ပြီး block / report လုပ်ပါ။ အချစ်ရေးနဲ့ ပိုက်ဆံတောင်းတာ scam ဖြစ်တတ်တယ်။ (If it feels wrong, stop, block and report. Romance plus money requests is a common scam.)</li>' +
+    '</ul></div>' +
+    '<h4 class="rc-h">နေ့တိုင်း 15 မိနစ် · Daily Real Chat</h4>' +
+    '<p style="margin:0">စာရေး 5 မိနစ် → voice note 5 မိနစ် → ပြင်ပေးတာတွေကို ပြန်ပြော 5 မိနစ်။ ' +
+    'အမှားတွေကို Mistake Bank ထဲ ထည့်မှတ်ပါ။ (Write 5, voice 5, re-say the corrections 5.)</p>' +
+    '<div class="btnrow"><button class="btn primary" data-lab-goto="review">Mistake Bank ဖွင့်မယ် · Open Mistake Bank</button></div>';
+}
+
 /* ----- Lab shell ----- */
 function speakingLabHtml() {
   return '<h2 class="section" id="speakingLab">Speaking Lab · စကားပြော လေ့ကျင့်ခန်း</h2>' +
@@ -7385,6 +7519,10 @@ function speakingLabHtml() {
     '<span><b>Survival Phrases · နေ့စဉ်သုံး အရေးကြီးဝါကျများ</b>' +
     '<small>20 situations · 300 phrases · တစ်ခုချင်းစီ ကြည့်ရန် (ပေါင်မုန့်ဆိုင်၊ ဆရာဝန်၊ Amt၊ အရေးပေါ် …)</small></span>' +
     '<span class="arr">›</span></button>' +
+    '<button class="lab-rc-hero" data-lab-mode="realchat" aria-pressed="' + (state.labMode === "realchat") + '">' +
+    '<span><b>Real Chat · တကယ့်လူတွေနဲ့ စကားပြော</b>' +
+    '<small>Tandem · HelloTalk · Sprachcafé · တကယ့် German native တွေနဲ့ တစ်ချက်နှိပ် ချိတ်ဆက်</small></span>' +
+    '<span class="arr">›</span></button>' +
     '<p class="lab-more">More practice · တစ်ခုချင်း လေ့ကျင့်ရန်</p>' +
     '<div class="lab-modes" id="labModes" role="group" aria-label="Speaking Lab modes">' +
     LAB_MODES.map(([id, label, my]) =>
@@ -7396,10 +7534,10 @@ function speakingLabHtml() {
 }
 function labPanelHtml() {
   const html = ({ loop: labLoopHtml, chunks: labChunksHtml, ladder: labLadderHtml, mission: labMissionHtml,
-    survival: labSurvivalHtml, talk: labTalkHtml, shadow: labShadowHtml, role: labRoleHtml, pron: labPronHtml,
+    survival: labSurvivalHtml, realchat: labRealChatHtml, talk: labTalkHtml, shadow: labShadowHtml, role: labRoleHtml, pron: labPronHtml,
     register: labRegisterHtml, review: labReviewHtml, game: labGameHtml })[state.labMode]();
   const loop = state.labLoop;
-  if (state.labMode !== "loop" && state.labMode !== "survival" && loop && !loop.finished) {
+  if (state.labMode !== "loop" && state.labMode !== "survival" && state.labMode !== "realchat" && loop && !loop.finished) {
     const plan = LAB_LOOP_PLANS[loop.plan];
     const step = plan.steps[loop.step];
     return '<div class="lab-backbar"><span>Daily Loop · Step ' + (loop.step + 1) + '/' + plan.steps.length +
@@ -7439,6 +7577,26 @@ function wireLabPanel(panel) {
     panel.addEventListener("click", () => { labPanelTouched = true; }, true);
   }
   wireSurvival(panel);
+  /* Real Chat */
+  panel.querySelectorAll("[data-rc-place]").forEach(b => b.addEventListener("click", () => {
+    state.rcPlace = b.dataset.rcPlace; drawLabPanel();
+  }));
+  panel.querySelectorAll("[data-rc-group]").forEach(b => b.addEventListener("click", () => {
+    state.rcGroup = b.dataset.rcGroup; drawLabPanel();
+  }));
+  panel.querySelectorAll("[data-rc-copy]").forEach(b => b.addEventListener("click", async () => {
+    const text = b.dataset.rcCopy;
+    try { await navigator.clipboard.writeText(text); toast("Copy ပြီးပြီ။ Chat ထဲ paste လုပ်ပါ။ Copied!"); }
+    catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
+      ta.remove();
+      toast(ok ? "Copy ပြီးပြီ။ Chat ထဲ paste လုပ်ပါ။ Copied!"
+               : "Copy မရပါ။ စာကို ဖိပြီး copy ယူပါ။ Copy failed, long-press the text.");
+    }
+  }));
   panel.querySelectorAll("[data-lab-goto]").forEach(b => b.addEventListener("click", () => {
     state.labMode = b.dataset.labGoto; drawLabPanel();
     survScroll();
@@ -8432,6 +8590,7 @@ function viewToday() {
     '<li><button data-go="grammar"><b>Grammar · သဒ္ဒါ</b><span>A1–B2 အခန်း ' + LESSONS.length + ' ခန်း + အရေးကြီးမှတ်စု</span><span class="arr">›</span></button></li>' +
     '<li><button data-go="practice"><b>Practice</b><span>Flashcards နဲ့ ပြန်မှတ်ရန်</span><span class="arr">›</span></button></li>' +
     '<li><button data-go="speak" data-anchor="speakingLab"><b>Speaking Lab</b><span>Daily Loop 25 min · Chunks · Ladder · Kita Mission</span><span class="arr">›</span></button></li>' +
+    '<li><button data-realchat-open><b>Real Chat</b><span>တကယ့်လူတွေနဲ့ စကား · Tandem · HelloTalk · Sprachcafé</span><span class="arr">›</span></button></li>' +
     '<li><button data-survival-open><b>Survival Phrases</b><span>အခြေအနေ 20 · ဝါကျ 300 · တစ်ခုချင်းစီ</span><span class="arr">›</span></button></li>' +
     '<li><button data-go="qa"><b>Q&amp;A</b><span>မေးခွန်းမေးရန် + အဖြေကြည့်ရန်</span><span class="arr">›</span></button></li>' +
     '<li><button data-go="mentor"><b>Mentor</b><span>အိမ်စာအကူအညီ + Schritte plus Neu</span><span class="arr">›</span></button></li>' +
