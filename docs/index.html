@@ -618,9 +618,9 @@ a.tr-ref:active{transform:scale(.99)}
 .dict-mic.listening{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .dict-sec{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
 .dict-sec>summary{cursor:pointer;font-weight:800;font-size:.98rem;list-style:none;
-  display:flex;align-items:center;gap:8px;min-height:36px}
+  display:block;position:relative;padding-right:26px;min-height:36px;overflow-wrap:anywhere}
 .dict-sec>summary::-webkit-details-marker{display:none}
-.dict-sec>summary::after{content:"›";margin-left:auto;flex:none;padding-left:8px;color:var(--dim);font-size:1.25rem;
+.dict-sec>summary::after{content:"›";position:absolute;right:2px;top:0;color:var(--dim);font-size:1.25rem;
   transition:transform .15s}
 .dict-sec[open]>summary::after{transform:rotate(90deg)}
 .dict-sec .dict-sec-body{margin-top:8px}
@@ -4334,6 +4334,7 @@ const state = {
   labMode: "loop", labMistakes: [], labReviewOpen: {},
   survSit: null, survIdx: 0, survSeen: {}, // Survival Phrases card flow, this visit
   labLoop: null, labChunks: null, labChunkPack: "all", labLadder: null, labMission: null, labTimer: null,
+  labInterest: "kita", // mission goal chosen by the learner, this visit
   labTalkTopic: "alltag", labTalkMsgs: null, labTalkStep: 0, labTalkSuggest: [],
   labShadowLevel: "all", labShadowIdx: 0, labShadowHide: false, labShadowResult: "",
   labRole: null, labPronId: "ae", labPronResult: "", labReg: null, labGame: null,
@@ -5439,7 +5440,7 @@ function stopAudio() {
   playingKey = null; playingBtn = null;
 }
 function deviceSpeak(text, slow, waited) {
-  if (!("speechSynthesis" in window)) { stopAudio(); toast("🔇 No sound for this on your phone (tap a word or sentence with the speaker button instead)."); return; }
+  if (!("speechSynthesis" in window)) { stopAudio(); toast("🔇 အသံမထွက်ပါ။ No sound on this phone (tap a speaker-button word instead)."); return; }
   const voices = speechSynthesis.getVoices();
   // Voices often load late; wait once for them instead of speaking into silence.
   if (!voices.length && !waited) {
@@ -5466,7 +5467,7 @@ function deviceSpeak(text, slow, waited) {
     if (e && (e.error === "interrupted" || e.error === "canceled")) return;
     if (playingKey !== myKey) return;
     stopAudio();
-    toast("🔇 Sound did not play on this phone. Tap again, or use a speaker-button recording.");
+    toast("🔇 အသံမထွက်ပါ၊ ထပ်နှိပ်ပါ။ Sound did not play. Tap again.");
   };
   // Cancelling and speaking in the same tick silently swallows the utterance
   // on some Android phones (give the engine a beat, then speak.)
@@ -5477,7 +5478,7 @@ function deviceSpeak(text, slow, waited) {
     setTimeout(() => {
       if (!started && !speechSynthesis.speaking && !speechSynthesis.pending && playingKey === myKey) {
         stopAudio();
-        toast("🔇 Sound did not play on this phone. Tap again, or use a speaker-button recording.");
+        toast("🔇 အသံမထွက်ပါ၊ ထပ်နှိပ်ပါ။ Sound did not play. Tap again.");
       }
     }, 1500);
   }, 80);
@@ -5514,7 +5515,7 @@ function speak(text, slow, btn) {
   if (!audioPlayer) {
     audioPlayer = new Audio(); audioPlayer.preload = "auto";
     audioPlayer.addEventListener("ended", stopAudio);
-    audioPlayer.addEventListener("error", () => { if (playingKey) { stopAudio(); toast("🔇 Audio could not play (check your connection and tap again)."); } });
+    audioPlayer.addEventListener("error", () => { if (playingKey) { stopAudio(); toast("🔇 အသံမထွက်ပါ (အင်တာနက် စစ်ပြီး ထပ်နှိပ်ပါ)။ Audio could not play."); } });
   }
   loadBundle(clip[0]).then((buf) => {
     if (token !== playToken) return; // stopped or superseded while loading
@@ -5525,7 +5526,7 @@ function speak(text, slow, btn) {
     return audioPlayer.play();
   }).catch(() => {
     if (token !== playToken) return;
-    toast("Recording could not load (using your phone's voice instead).");
+    toast("အသံဖိုင် မရပါ (ဖုန်းအသံဖြင့် ဖတ်ပေးမည်)။ Using your phone's voice.");
     deviceSpeak(key, slow);
   });
 }
@@ -5912,7 +5913,8 @@ function wireRecorders(scope) {
         out.innerHTML = '<p class="small muted">Recording… speak now, then tap Stop recording.</p>';
         rec.start();
       } catch (e) {
-        out.innerHTML = '<p class="small muted">Microphone not allowed here (listen to the model and shadow out loud instead).</p>';
+        out.innerHTML = '<p class="small muted">Microphone not allowed here (listen to the model and shadow out loud instead). ' +
+          'မိုက်ခရိုဖုန်း ခွင့်မပြုထားပါ (မော်ဒယ်ကို နားထောင်ပြီး အတူတူ လိုက်ဆိုပါ)။</p>';
       }
     });
   });
@@ -6468,10 +6470,10 @@ function labReviewHtml() {
   if (!state.labMistakes.length) {
     return '<div class="lab-stage"><p class="lab-big font-de">Noch keine Fehler</p>' +
       '<p class="muted" style="margin:4px 0 0">ဒီ visit တွင် အမှား မရှိသေးပါ။ Talk, Role Play, du vs Sie နှင့် Goethe Game တွင် မှားသော အဖြေများ ဒီမှာ စုပြီး ပြန်လေ့ကျင့်နိုင်မည်။<br>' +
-      'Mistakes from Chunks, Ladder, Kita Mission, Talk, Role Play, du vs Sie and the Goethe Game collect here for this visit.</p></div>' +
+      'Mistakes from Chunks, Ladder, ' + esc(labInterest()[3]) + ', Talk, Role Play, du vs Sie and the Goethe Game collect here for this visit.</p></div>' +
       '<div class="btnrow"><button class="btn primary" data-lab-goto="loop">Start Daily Loop</button>' +
       '<button class="btn" data-lab-goto="chunks">Chunks</button>' +
-      '<button class="btn" data-lab-goto="mission">Kita Mission</button></div>';
+      '<button class="btn" data-lab-goto="mission">' + esc(labInterest()[3]) + '</button></div>';
   }
   return '<p class="sub" style="margin-top:0"><strong>အမှား ၃ ခုပဲ ပြင်ပါ။</strong> မှန်တဲ့ဝါကျအပြည့်အစုံကို အသံထွက် ပြန်ပြောပါ။ ' +
     'ကောင်းကောင်းပြောနိုင်ရင် ဖယ်ပါ၊ ခက်သေးရင် နောက်မှ ပြန်ပြောပါ။ ' +
@@ -6693,9 +6695,9 @@ const LAB_LOOP_PLANS = {
     { mode: "ladder", mins: 7, title: "3. Fluency Ladder", my: "အကြောင်းတစ်ခုကို အချိန်တိုတိုနှင့် ၃ ကြိမ်ပြန်ပြော",
       taskMy: "အကြောင်းတစ်ခုတည်းကို ၃ ကြိမ်ပြောပါ။ နောက်တစ်ကြိမ်မှာ အချိန်ပိုနည်းမည်။ အမှားပြင်ဖို့ မရပ်ပါနှင့်၊ ဆက်ပြောပါ။",
       taskEn: "Tell the same topic 3 times, shorter each round. Do not stop for mistakes, keep speaking." },
-    { mode: "mission", mins: 7, title: "4. Kita Mission", my: "Kita အလုပ်မှာ တကယ်သုံးမယ့် စကား",
-      taskMy: "ရည်မှန်းချက်တစ်ခုကို ပြီးအောင် ပြောပါ။ အလယ်မှာ အခက်အခဲတစ်ခု ပေါ်လာမည်။ ကလေးကို du၊ မိဘကို Sie သုံးပါ။",
-      taskEn: "Finish one real Kita task. A complication appears in the middle. du for children, Sie for parents." },
+    { mode: "mission", mins: 7, title: "4. Kita Mission", my: "ကိုယ့်ရည်မှန်းချက်အတိုင်း တကယ်သုံးမယ့် စကား",
+      taskMy: "ရွေးထားတဲ့ ရည်မှန်းချက် (Mein Ziel) အတိုင်း တကယ့်အခြေအနေတစ်ခုကို ပြီးအောင် ပြောပါ။ အလယ်မှာ အခက်အခဲတစ်ခု ပေါ်လာမည်။",
+      taskEn: "Finish one real task for your chosen goal (Mein Ziel). A complication appears in the middle." },
     { mode: "review", mins: 3, title: "5. Fix 3 + re-say", my: "အမှား ၃ ခုပဲ ပြင်ပြီး ပြန်ပြော",
       taskMy: "အမှား ၃ ခုပဲ ရွေးပါ။ မှန်တဲ့ဝါကျအပြည့်အစုံကို အသံထွက် ပြန်ပြောပါ။ အကုန်လုံး ပြင်ဖို့ မလိုပါ။",
       taskEn: "Pick only 3 mistakes. Re-say each correct sentence in full, out loud." },
@@ -6718,8 +6720,8 @@ function labLoopHtml() {
   const plan = LAB_LOOP_PLANS[loop.plan];
   const head = '<p class="sub" style="margin-top:0">နေ့တိုင်း ဒီအဆင့်တွေအတိုင်း တစ်ကြိမ်ပဲ လုပ်ပါ။ အသံထွက်ပြီး ပြောဖို့က အရေးကြီးဆုံးပါ။ ' +
     'One clear path every day. Speaking aloud is what counts, not tapping.</p>' +
-    '<div class="chips" id="labLoopPlans">' + Object.entries(LAB_LOOP_PLANS).map(([id, p]) =>
-      '<button data-lab-loop-plan="' + id + '" aria-pressed="' + (loop.plan === id) + '">' + esc(p.label) + '</button>').join("") + '</div>';
+    '<div class="chips" id="labLoopPlans">' + ["25", "10"].map(id =>
+      '<button data-lab-loop-plan="' + id + '" aria-pressed="' + (loop.plan === id) + '">' + esc(LAB_LOOP_PLANS[id].label) + '</button>').join("") + '</div>';
   if (loop.finished) {
     const mins = plan.steps.reduce((a, s) => a + s.mins, 0);
     return head + '<div class="lab-stage"><p class="lab-big font-de">Geschafft! ပြီးပါပြီ 🎉</p>' +
@@ -6734,9 +6736,9 @@ function labLoopHtml() {
     '<ol class="lab-steps">' + plan.steps.map((s, i) =>
       '<li class="' + (i === loop.step ? "now" : loop.done[i] ? "done" : "") + '">' +
       '<span class="lab-step-num">' + (loop.done[i] ? "✓" : i + 1) + '</span>' +
-      '<span class="lab-step-text"><strong>' + esc(s.title.replace(/^\d+\.\s*/, "")) + '</strong>' +
+      '<span class="lab-step-text"><strong>' + esc(s.title.replace(/^\d+\.\s*/, "").replace("Kita Mission", labInterest()[3])) + '</strong>' +
       '<small>' + esc(s.my) + '</small></span><span class="badge">' + s.mins + ' min</span></li>').join("") + '</ol>' +
-    '<div class="lab-stage" style="text-align:left"><p class="lab-big" style="font-size:1.25rem">' + esc(step.title) + ' · ' + step.mins + ' min</p>' +
+    '<div class="lab-stage" style="text-align:left"><p class="lab-big" style="font-size:1.25rem">' + esc(step.title.replace("Kita Mission", labInterest()[3])) + ' · ' + step.mins + ' min</p>' +
     '<p style="margin:6px 0 0;font-weight:700">' + esc(step.my) + '</p>' +
     '<p class="muted" style="margin:4px 0 0">' + esc(step.taskMy) + '<br>' + esc(step.taskEn) + '</p>' +
     labTimerHtml("loop" + loop.plan + "-" + loop.step, step.mins * 60, "labLoopTimer", "ဒီအဆင့်အတွက် အချိန်") +
@@ -6870,7 +6872,7 @@ function labLadderHtml() {
       '<p class="muted" style="margin:6px 0 0">တူညီတဲ့အကြောင်းကို ၃ ကြိမ်ပြောပြီးပါပြီ။ ပထမအသံနှင့် နောက်ဆုံးအသံကို နှိုင်းနားထောင်ကြည့်ပါ။ ' +
       'နောက်ဆုံးအကြိမ်မှာ ပိုမြန်ပြီး ရပ်တာနည်းလာရင် တိုးတက်နေပါပြီ။<br>Compare round 1 and round 3: faster with fewer pauses means progress.</p></div>' +
       '<div class="btnrow"><button class="btn primary" id="labLadderAgain">Same topic again</button>' +
-      '<button class="btn" data-lab-goto="mission">Kita Mission →</button></div>';
+      '<button class="btn" data-lab-goto="mission">' + esc(labInterest()[3]) + ' →</button></div>';
   }
   return head +
     '<div class="lab-stage"><p class="small muted" style="margin:0;font-weight:800">Round ' + (s.round + 1) + ' / 3 · ' +
@@ -6985,14 +6987,270 @@ const LAB_MISSIONS = [
         answer: 0, whyMy: "ကြိုးစားမှုကို ချီးကျူးပါ။", whyEn: "Praise the effort." },
     ]},
 ];
+/* ----- Mein Ziel: missions follow the learner's interest -----
+   One tap in the Mission panel changes the missions, the loop step
+   name and the mode label. Ausbildung Kita/OGS stays the main path;
+   every other goal gets its own real-life mission with a complication.
+   The choice is kept for this visit (like all progress in this app). */
+const LAB_INTERESTS = [
+  ["kita", "Ausbildung Kita/OGS", "ကလေးထိန်း/OGS", "Kita Mission"],
+  ["pflege", "Pflege", "သူနာပြု/စောင့်ရှောက်", "Pflege Mission"],
+  ["buero", "Büro/IT", "ရုံး/IT", "Büro Mission"],
+  ["verkauf", "Verkauf", "အရောင်း", "Verkauf Mission"],
+  ["lager", "Lager/Logistik", "ဂိုဒေါင်/ပို့ဆောင်", "Lager Mission"],
+  ["gastro", "Gastronomie", "စားသောက်ဆိုင်", "Gastro Mission"],
+  ["handwerk", "Handwerk", "လက်မှုပညာ", "Handwerk Mission"],
+  ["amt", "Amt/Jobcenter", "ရုံး/Jobcenter", "Amt Mission"],
+  ["alltag", "Alltag", "နေ့စဉ်ဘဝ", "Alltag Mission"],
+  ["reisen", "Reisen", "ခရီးသွား", "Reise Mission"],
+  ["gesundheit", "Gesundheit", "ကျန်းမာရေး", "Gesundheit Mission"],
+  ["studium", "Studium", "တက္ကသိုလ်", "Studium Mission"],
+];
+function labInterest() {
+  return LAB_INTERESTS.find(x => x[0] === state.labInterest) || LAB_INTERESTS[0];
+}
+function labMissions() {
+  return LAB_MISSIONS_BY_INTEREST[state.labInterest] || LAB_MISSIONS;
+}
+const LAB_MISSIONS_BY_INTEREST = {
+  kita: LAB_MISSIONS,
+  pflege: [
+    { id: "pflege-morgen", title: "Morgenrunde bei Frau Klein", my: "နံနက်ခင်း လူနာဆီ သွားကြည့်", register: "Patientin · Sie", level: "A2",
+      goalMy: "Frau Klein ကို နှုတ်ဆက်ပါ၊ နာကျင်မှုမေးပါ၊ ဆေးပေးပါ၊ အကူအညီခေါ်ပါ။",
+      goalEn: "Greet Mrs Klein, ask about pain, give medicine, call for help.",
+      checklist: ["Greeted with Sie", "Asked about pain", "Explained the medicine", "Called the nurse"],
+      steps: [
+        { partner: "Frau Klein: „Guten Morgen. Wer sind Sie?“", my: "Frau Klein: “မင်္ဂလာနံနက်ခင်းပါ။ သင် ဘယ်သူလဲ။”",
+          options: ["Guten Morgen, Frau Klein. Ich bin Thiri und ich helfe Ihnen heute.", "Hallo! Aufstehen, schnell!", "Ich bin neu. Keine Ahnung."],
+          answer: 0, whyMy: "အမည်ပြောပြီး Sie ဖြင့် ယဉ်ကျေးစွာ နှုတ်ဆက်ပါ။", whyEn: "Say your name, greet politely with Sie." },
+        { partner: "„Mein Rücken tut weh.“", my: "“ကျွန်မ ကျောနာတယ်။”",
+          options: ["Das ist normal. Weiter geht es.", "Das tut mir leid. Wo genau tut es weh? Ich helfe Ihnen langsam.", "Rücken ist nicht mein Problem."],
+          answer: 1, whyMy: "စာနာပြီး ဘယ်နေရာနာလဲ မေးပါ၊ ဖြည်းဖြည်းကူပါ။", whyEn: "Show care, ask where, help slowly." },
+        { partner: "„Ich will diese Tablette nicht nehmen!“", my: "“ဒီဆေးလုံး မသောက်ချင်ဘူး။”", complication: true,
+          options: ["Sie müssen! Jetzt!", "Okay, dann keine Tablette. Tschüss.", "Ich verstehe. Die Tablette hilft gegen die Schmerzen. Ich hole die Krankenschwester, sie erklärt es Ihnen."],
+          answer: 2, whyMy: "အတင်းမလုပ်ပါနှင့်။ ရှင်းပြပြီး သူနာပြုကို ခေါ်ပါ။", whyEn: "Never force. Explain and get the nurse." },
+        { partner: "Krankenschwester: „Danke. Was ist noch offen?“", my: "သူနာပြု: “ကျေးဇူးပါ။ ဘာကျန်သေးလဲ။”",
+          options: ["Offen ist noch: Frau Klein braucht Wasser und ihre Brille.", "Alles fertig. Ich gehe.", "Frau Klein ist schwierig."],
+          answer: 0, whyMy: "ကျန်တဲ့အလုပ်ကို ရှင်းရှင်း လွှဲပြောပါ။", whyEn: "Hand over what is still open." },
+      ]},
+  ],
+  buero: [
+    { id: "buero-telefon", title: "Telefon im Büro", my: "ရုံးဖုန်း ဖြေဆိုခြင်း", register: "Kunde · Sie", level: "A2",
+      goalMy: "ဖုန်းဖြေပါ၊ အမည်မေးပါ၊ အစည်းအဝေးရွှေ့ပါ၊ အီးမေးလ်ပို့မည်ဟု ပြောပါ။",
+      goalEn: "Answer the phone, ask the name, move a meeting, promise an email.",
+      checklist: ["Answered with company name", "Asked who is calling", "Moved the meeting politely", "Confirmed by email"],
+      steps: [
+        { partner: "Telefon klingelt. Ein Kunde ruft an.", my: "ဖုန်းမြည်တယ်။ ဖောက်သည်တစ်ယောက် ခေါ်နေတယ်။",
+          options: ["Ja?", "Guten Tag, Firma Müller, Thiri am Apparat. Wie kann ich Ihnen helfen?", "Wer ist da? Schnell!"],
+          answer: 1, whyMy: "ကုမ္ပဏီအမည်နှင့် ကိုယ့်အမည်ပြောပြီး ဖြေပါ။", whyEn: "Answer with company and your name." },
+        { partner: "„Hier ist Herr Schmidt. Ich habe morgen einen Termin bei Frau Weber.“", my: "“ကျွန်တော် Herr Schmidt ပါ။ မနက်ဖြန် Frau Weber နဲ့ ချိန်းထားတယ်။”",
+          options: ["Und?", "Ja, der Termin ist um zehn Uhr. Passt Ihnen das?", "Frau Weber ist weg."],
+          answer: 1, whyMy: "ချိန်းထားတဲ့အချိန်ကို အတည်ပြုမေးပါ။", whyEn: "Confirm the appointment time." },
+        { partner: "„Leider bin ich morgen krank. Geht es auch am Freitag?“", my: "“မနက်ဖြန် နေမကောင်းဘူး။ သောကြာနေ့ ရမလား။”", complication: true,
+          options: ["Nein. Morgen oder nie.", "Kein Problem. Freitag um zehn Uhr passt. Ich trage es ein.", "Krank ist Ihr Problem."],
+          answer: 1, whyMy: "ယဉ်ကျေးစွာ ရွှေ့ပေးပြီး မှတ်ထားကြောင်း ပြောပါ။", whyEn: "Move it politely and note it down." },
+        { partner: "„Vielen Dank! Bekomme ich eine Bestätigung?“", my: "“ကျေးဇူးပါ။ အတည်ပြုစာ ရမလား။”",
+          options: ["Ja, ich schicke Ihnen eine E-Mail. Auf Wiederhören!", "Vielleicht. Mal sehen.", "Nein, merken Sie sich das."],
+          answer: 0, whyMy: "အီးမေးလ်ပို့မည်ဟု ကတိပေးပြီး ယဉ်ကျေးစွာ ပိတ်ပါ။", whyEn: "Promise the email, close politely." },
+      ]},
+  ],
+  verkauf: [
+    { id: "verkauf-kunde", title: "Kunde im Geschäft", my: "ဆိုင်မှာ ဖောက်သည်ကို ကူညီ", register: "Kunde · Sie", level: "A1",
+      goalMy: "ဖောက်သည်ကို ကူညီပါ၊ အရွယ်အစားရှာပါ၊ စျေးပြောပါ၊ ငွေရှင်းရာညွှန်ပါ။",
+      goalEn: "Help the customer, find a size, say the price, show the till.",
+      checklist: ["Offered help with Sie", "Found the size", "Said the price clearly", "Showed the till"],
+      steps: [
+        { partner: "Kunde: „Entschuldigung, können Sie mir helfen?“", my: "ဖောက်သည်: “ခွင့်လွှတ်ပါ၊ ကူညီနိုင်မလား။”",
+          options: ["Nein, keine Zeit.", "Gern! Was suchen Sie?", "Frag jemand anderen."],
+          answer: 1, whyMy: "Sie ဖြင့် ကူညီဖို့ ကမ်းလှမ်းပါ။", whyEn: "Offer help with Sie." },
+        { partner: "„Ich suche diese Jacke in Größe M.“", my: "“ဒီဂျာကင်ကို M အရွယ် ရှာနေတယ်။”",
+          options: ["M gibt es nicht. Pech.", "Einen Moment, ich schaue im Lager nach.", "Nimm L, ist auch gut."],
+          answer: 1, whyMy: "ဂိုဒေါင်မှာ စစ်ကြည့်မည်ဟု ပြောပါ။", whyEn: "Say you will check the stockroom." },
+        { partner: "„Die Jacke ist aber teuer. Gibt es Rabatt?“", my: "“ဂျာကင်က စျေးကြီးတယ်။ လျှော့စျေး ရှိလား။”", complication: true,
+          options: ["Heute gibt es zwanzig Prozent Rabatt. Sie kostet jetzt vierzig Euro.", "Teuer ist gut. Kauf oder geh.", "Rabatt? Nie!"],
+          answer: 0, whyMy: "လျှော့စျေးနှင့် စျေးအသစ်ကို ရှင်းရှင်းပြောပါ။", whyEn: "Say the discount and new price clearly." },
+        { partner: "„Gut, ich nehme sie. Wo ist die Kasse?“", my: "“ကောင်းပြီ၊ ယူမယ်။ ငွေရှင်းကောင်တာ ဘယ်မှာလဲ။”",
+          options: ["Weiß ich nicht.", "Die Kasse ist dort vorne, links. Vielen Dank!", "Such selbst."],
+          answer: 1, whyMy: "လမ်းညွှန်ပြီး ကျေးဇူးတင်ပါ။", whyEn: "Show the way and thank them." },
+      ]},
+  ],
+  lager: [
+    { id: "lager-palette", title: "Palette im Lager", my: "ဂိုဒေါင်မှာ ပစ္စည်းလက်ခံ", register: "Kollege · direkt", level: "A1",
+      goalMy: "ပစ္စည်းစစ်ပါ၊ ပျက်စီးတာပြောပါ၊ လက်မှတ်ထိုးပါ၊ နေရာမေးပါ။",
+      goalEn: "Check the goods, report damage, sign, ask where it goes.",
+      checklist: ["Counted the boxes", "Reported the damage", "Signed only after checking", "Asked for the place"],
+      steps: [
+        { partner: "Fahrer: „Hier sind zwanzig Kartons für euch.“", my: "ယာဉ်မောင်း: “ဒီမှာ ကတ်ထူပုံး ၂၀ ရှိတယ်။”",
+          options: ["Okay, tschüss.", "Einen Moment, ich zähle kurz nach: eins, zwei, drei …", "Zwanzig? Egal."],
+          answer: 1, whyMy: "အရင် ရေတွက်စစ်ပါ။", whyEn: "Count first, then accept." },
+        { partner: "Ein Karton ist nass und kaputt.", my: "ပုံးတစ်ပုံး စိုပြီး ပျက်နေတယ်။",
+          options: ["Ist egal, stell ihn hin.", "Dieser Karton ist kaputt. Ich schreibe es auf den Lieferschein.", "Wir werfen ihn weg."],
+          answer: 1, whyMy: "ပျက်စီးတာကို စာရွက်မှာ မှတ်ပါ။", whyEn: "Note the damage on the delivery note." },
+        { partner: "Fahrer: „Unterschreib bitte schnell, ich habe keine Zeit!“", my: "ယာဉ်မောင်း: “မြန်မြန် လက်မှတ်ထိုးပါ၊ အချိန်မရှိဘူး။”", complication: true,
+          options: ["Ja, hier ist meine Unterschrift.", "Einen Moment bitte. Erst prüfen, dann unterschreiben. So ist die Regel.", "Nein, ich unterschreibe nie."],
+          answer: 1, whyMy: "စစ်ပြီးမှ လက်မှတ်ထိုးပါ။ စည်းကမ်းကို ယဉ်ကျေးစွာ ပြောပါ။", whyEn: "Check first, then sign. Say the rule politely." },
+        { partner: "Kollege: „Wohin kommt die Palette?“", my: "အလုပ်ဖော်: “ဒီပစ္စည်းစင်ကို ဘယ်ထားရမလဲ။”",
+          options: ["Irgendwo.", "Die Palette kommt in Regal drei, bitte. Vorsicht, sie ist schwer.", "Stell sie vor die Tür."],
+          answer: 1, whyMy: "နေရာအတိအကျပြောပြီး သတိပေးပါ။", whyEn: "Say the exact place and warn about weight." },
+      ]},
+  ],
+  gastro: [
+    { id: "gastro-gast", title: "Gast im Restaurant", my: "စားသောက်ဆိုင်မှာ ဧည့်သည်", register: "Gast · Sie", level: "A1",
+      goalMy: "ဧည့်သည်ကို ကြိုဆိုပါ၊ အစားအစာမှာယူပါ၊ ဓာတ်မတည့်မှုသတိထားပါ၊ ငွေရှင်းပါ။",
+      goalEn: "Welcome the guest, take the order, watch the allergy, bring the bill.",
+      checklist: ["Welcomed with Sie", "Took the order", "Checked the allergy", "Brought the bill"],
+      steps: [
+        { partner: "Gast kommt herein und schaut sich um.", my: "ဧည့်သည် ဝင်လာပြီး ကြည့်နေတယ်။",
+          options: ["Guten Abend! Haben Sie reserviert?", "Setz dich irgendwo hin.", "Wir haben zu."],
+          answer: 0, whyMy: "Sie ဖြင့် ကြိုဆိုပြီး ကြိုတင်မှာထားလား မေးပါ။", whyEn: "Welcome with Sie, ask about reservation." },
+        { partner: "„Ich hätte gern die Suppe und ein Wasser, bitte.“", my: "“စွပ်ပြုတ်နဲ့ ရေတစ်ခွက် လိုချင်ပါတယ်။”",
+          options: ["Suppe gibt es nicht.", "Sehr gern. Die Suppe und ein Wasser. Kommt sofort.", "Wasser ist teuer."],
+          answer: 1, whyMy: "မှာတာကို ပြန်ပြောပြီး အတည်ပြုပါ။", whyEn: "Repeat the order to confirm." },
+        { partner: "„Oh, ich habe eine Nussallergie! Sind Nüsse in der Suppe?“", my: "“အခွံမာသီး ဓာတ်မတည့်တယ်။ စွပ်ပြုတ်ထဲမှာ ပါလား။”", complication: true,
+          options: ["Weiß nicht. Essen Sie einfach.", "Einen Moment, ich frage in der Küche nach. Sicher ist sicher.", "Allergie ist kein Problem."],
+          answer: 1, whyMy: "မသေချာရင် မီးဖိုချောင်ကို မေးပါ။ လုံခြုံရေးအရင်။", whyEn: "Ask the kitchen. Safety first." },
+        { partner: "„Die Rechnung, bitte. Kann ich mit Karte zahlen?“", my: "“ငွေရှင်းစာရွက် ပေးပါ။ ကတ်နဲ့ ရှင်းလို့ရလား။”",
+          options: ["Nur bar. Pech.", "Natürlich, mit Karte geht. Einen Moment, ich hole das Gerät.", "Zahlen ist verboten."],
+          answer: 1, whyMy: "ကတ်ရကြောင်း ပြောပြီး စက်ယူလာမည်ဟု ပြောပါ။", whyEn: "Card is fine, fetch the machine." },
+      ]},
+  ],
+  handwerk: [
+    { id: "handwerk-kunde", title: "Beim Kunden zu Hause", my: "ဖောက်သည်အိမ်မှာ အလုပ်လုပ်", register: "Kunde · Sie", level: "A2",
+      goalMy: "ကိုယ့်ကိုယ်ကို မိတ်ဆက်ပါ၊ ပြဿနာမေးပါ၊ စျေးပြောပါ၊ နောက်ချိန်းပါ။",
+      goalEn: "Introduce yourself, ask the problem, say the price, make a new appointment.",
+      checklist: ["Introduced with company", "Asked about the problem", "Said price before starting", "Made a clear appointment"],
+      steps: [
+        { partner: "Kunde öffnet die Tür: „Guten Tag?“", my: "ဖောက်သည် တံခါးဖွင့်တယ်: “မင်္ဂလာပါ။”",
+          options: ["Guten Tag, ich bin Thiri von der Firma Weber. Sie haben angerufen, oder?", "Hallo, ich muss hier rein.", "Wo ist das Bad?"],
+          answer: 0, whyMy: "အမည်နှင့် ကုမ္ပဏီပြောပြီး မိတ်ဆက်ပါ။", whyEn: "Introduce yourself with the company." },
+        { partner: "„Ja, das Wasser im Bad läuft nicht ab.“", my: "“ဟုတ်တယ်၊ ရေချိုးခန်းမှာ ရေမဆင်းဘူး။”",
+          options: ["Das ist Ihr Problem.", "Ich schaue mir das an. Seit wann ist das so?", "Neues Bad kaufen!"],
+          answer: 1, whyMy: "ကြည့်မည်ဟုပြောပြီး ဘယ်ကတည်းကလဲ မေးပါ။", whyEn: "Look at it and ask since when." },
+        { partner: "„Wie viel kostet die Reparatur?“", my: "“ပြင်ခ ဘယ်လောက်လဲ။”", complication: true,
+          options: ["Viel Geld. Zahlen Sie jetzt.", "Die Reparatur kostet ungefähr achtzig Euro. Ist das okay für Sie?", "Preis sage ich später."],
+          answer: 1, whyMy: "မစခင် စျေးပြောပြီး သဘောတူလား မေးပါ။", whyEn: "Say the price before starting, ask if OK." },
+        { partner: "„Okay. Wann können Sie kommen?“", my: "“ကောင်းပြီ။ ဘယ်တော့ လာနိုင်မလဲ။”",
+          options: ["Irgendwann.", "Morgen um neun Uhr bin ich hier. Passt Ihnen das?", "Heute Nacht."],
+          answer: 1, whyMy: "နေ့နှင့်အချိန် အတိအကျချိန်းပါ။", whyEn: "Fix a clear day and time." },
+      ]},
+  ],
+  amt: [
+    { id: "amt-termin", title: "Termin beim Jobcenter", my: "Jobcenter ချိန်းဆိုချက်", register: "Amt · Sie", level: "A2",
+      goalMy: "ချိန်းထားကြောင်း ပြောပါ၊ စာရွက်ပေးပါ၊ နားမလည်တာမေးပါ၊ နောက်အဆင့်မေးပါ။",
+      goalEn: "Say you have an appointment, hand over papers, ask when you do not understand, ask the next step.",
+      checklist: ["Said name + appointment", "Gave the documents", "Asked to repeat slowly", "Asked what happens next"],
+      steps: [
+        { partner: "Empfang: „Guten Tag. Haben Sie einen Termin?“", my: "လက်ခံကောင်တာ: “မင်္ဂလာပါ။ ချိန်းထားပါသလား။”",
+          options: ["Ja, ich heiße Thiri und ich habe um zehn Uhr einen Termin bei Frau Braun.", "Termin? Keine Ahnung.", "Ich will Geld."],
+          answer: 0, whyMy: "အမည်၊ အချိန်နှင့် တာဝန်ခံအမည်ပြောပါ။", whyEn: "Name, time and the officer's name." },
+        { partner: "Frau Braun: „Haben Sie Ihren Ausweis und den Brief dabei?“", my: "Frau Braun: “မှတ်ပုံတင်နဲ့ စာ ပါလား။”",
+          options: ["Nein, zu Hause.", "Ja, hier sind mein Ausweis und der Brief, bitte.", "Brauchen Sie das wirklich?"],
+          answer: 1, whyMy: "စာရွက်စာတမ်းများကို ယဉ်ကျေးစွာ ပေးပါ။", whyEn: "Hand over the documents politely." },
+        { partner: "„Sie müssen den Antrag bis Freitag vollständig einreichen, sonst wird die Leistung eingestellt.“", my: "“သောကြာနေ့အထိ လျှောက်လွှာကို အပြည့်အစုံ တင်ရမယ်၊ မဟုတ်ရင် ထောက်ပံ့ငွေ ရပ်မယ်။”", complication: true,
+          options: ["Ja, ja. Alles klar.", "Entschuldigung, ich habe das nicht verstanden. Können Sie das bitte langsam wiederholen?", "Freitag ist schlecht."],
+          answer: 1, whyMy: "နားမလည်ရင် ဖြည်းဖြည်းပြန်ပြောခိုင်းပါ။ ခေါင်းညိတ်ပြီး မနေပါနှင့်။", whyEn: "Ask for a slow repeat. Never just nod." },
+        { partner: "„Haben Sie noch Fragen?“", my: "“မေးစရာ ရှိသေးလား။”",
+          options: ["Nein. Tschüss.", "Ja, bitte: Was ist der nächste Schritt, und wann bekomme ich Post?", "Fragen sind verboten, oder?"],
+          answer: 1, whyMy: "နောက်အဆင့်နှင့် စာဘယ်တော့ရမလဲ မေးပါ။", whyEn: "Ask the next step and when post comes." },
+      ]},
+  ],
+  alltag: [
+    { id: "alltag-nachbar", title: "Nachbarin im Treppenhaus", my: "လှေကားမှာ အိမ်နီးချင်း", register: "Nachbarin · Sie", level: "A1",
+      goalMy: "အိမ်နီးချင်းကို နှုတ်ဆက်ပါ၊ အကူအညီတောင်းပါ၊ ကျေးဇူးတင်ပါ၊ ဖိတ်ပါ။",
+      goalEn: "Greet your neighbour, ask for help, thank her, invite her.",
+      checklist: ["Greeted politely", "Asked for help kindly", "Thanked her", "Invited her for tea"],
+      steps: [
+        { partner: "Nachbarin: „Guten Morgen! Sie sind neu hier, oder?“", my: "အိမ်နီးချင်း: “မင်္ဂလာနံနက်ခင်းပါ။ ဒီမှာ အသစ်လား။”",
+          options: ["Guten Morgen! Ja, ich bin Thiri und wohne seit einer Woche hier.", "Ja. Und?", "Lassen Sie mich in Ruhe."],
+          answer: 0, whyMy: "အမည်ပြောပြီး ယဉ်ကျေးစွာ ဖြေပါ။", whyEn: "Answer politely with your name." },
+        { partner: "Sie tragen schwere Taschen die Treppe hoch.", my: "လေးတဲ့အိတ်တွေကို လှေကားတက်သယ်နေတယ်။",
+          options: ["Helfen Sie mir! Schnell!", "Entschuldigung, könnten Sie mir kurz helfen? Die Taschen sind schwer.", "Ich schaffe das nie."],
+          answer: 1, whyMy: "Könnten Sie … ဖြင့် ယဉ်ကျေးစွာ အကူအညီတောင်းပါ။", whyEn: "Ask kindly with Könnten Sie …" },
+        { partner: "„Natürlich! Woher kommen Sie denn?“", my: "“ရပါတယ်။ ဘယ်ကလာတာလဲ။”", complication: true,
+          options: ["Das geht Sie nichts an.", "Ich komme aus Myanmar und lerne jetzt Deutsch.", "Aus einem Land. Egal."],
+          answer: 1, whyMy: "ရိုးရိုးရှင်းရှင်း ဖြေပါ။ စကားဆက်ပြောလို့ ကောင်းတယ်။", whyEn: "Answer simply and keep talking." },
+        { partner: "„Schön! Willkommen im Haus.“", my: "“ကောင်းတယ်။ ဒီအိမ်ကို ကြိုဆိုပါတယ်။”",
+          options: ["Danke! Möchten Sie am Sonntag einen Tee bei mir trinken?", "Ja, danke. Tür zu.", "Tee ist verboten."],
+          answer: 0, whyMy: "ကျေးဇူးတင်ပြီး လက်ဖက်ရည် ဖိတ်ပါ။", whyEn: "Thank her and invite her for tea." },
+      ]},
+  ],
+  reisen: [
+    { id: "reisen-bahnhof", title: "Am Bahnhof", my: "ဘူတာရုံမှာ", register: "Info · Sie", level: "A1",
+      goalMy: "လက်မှတ်ဝယ်ပါ၊ ပလက်ဖောင်းမေးပါ၊ နောက်ကျတာကိုင်တွယ်ပါ၊ ထိုင်ခုံ ရှာပါ။",
+      goalEn: "Buy a ticket, ask the platform, handle a delay, find your seat.",
+      checklist: ["Bought the ticket politely", "Asked the platform", "Asked about the delay", "Found the seat kindly"],
+      steps: [
+        { partner: "Schalter: „Guten Tag. Wohin möchten Sie?“", my: "ကောင်တာ: “မင်္ဂလာပါ။ ဘယ်သွားချင်လဲ။”",
+          options: ["Köln. Ein Ticket. Schnell.", "Guten Tag, ich hätte gern ein Ticket nach Köln, bitte.", "Zug. Irgendwohin."],
+          answer: 1, whyMy: "Ich hätte gern … ဖြင့် ယဉ်ကျေးစွာ တောင်းပါ။", whyEn: "Ask politely with Ich hätte gern …" },
+        { partner: "„Der Zug fährt um zehn Uhr. Noch Fragen?“", my: "“ရထားက ၁၀ နာရီ ထွက်မယ်။ မေးစရာ ရှိလား။”",
+          options: ["Ja, von welchem Gleis fährt der Zug ab?", "Nein. Tschüss.", "Gleis ist egal."],
+          answer: 0, whyMy: "ပလက်ဖောင်းနံပါတ်ကို မေးပါ။", whyEn: "Ask which platform." },
+        { partner: "Durchsage: „Der Zug hat dreißig Minuten Verspätung.“", my: "ကြေညာချက်: “ရထား မိနစ် ၃၀ နောက်ကျမယ်။”", complication: true,
+          options: ["Ich fahre nie wieder Zug!", "Entschuldigung, mein Anschluss in Köln ist weg. Was kann ich machen?", "Verspätung ist gut."],
+          answer: 1, whyMy: "ဆက်စီးရမယ့်ရထား လွတ်သွားရင် အကူအညီ မေးပါ။", whyEn: "Ask for help with your missed connection." },
+        { partner: "Im Zug sitzt jemand auf Ihrem Platz.", my: "ရထားထဲမှာ ကိုယ့်ထိုင်ခုံမှာ လူတစ်ယောက် ထိုင်နေတယ်။",
+          options: ["Weg da! Mein Platz!", "Entschuldigung, das ist mein reservierter Platz. Hier ist mein Ticket.", "Okay, ich stehe."],
+          answer: 1, whyMy: "ယဉ်ကျေးစွာပြောပြီး လက်မှတ်ပြပါ။", whyEn: "Be polite and show your ticket." },
+      ]},
+  ],
+  gesundheit: [
+    { id: "gesundheit-arzt", title: "Beim Arzt", my: "ဆရာဝန်ဆီမှာ", register: "Arzt · Sie", level: "A2",
+      goalMy: "ချိန်းပါ၊ လက္ခဏာပြောပါ၊ ဆေးညွှန်းမေးပါ၊ နောက်ချိန်းပါ။",
+      goalEn: "Make an appointment, describe symptoms, ask about medicine, book the next visit.",
+      checklist: ["Made an appointment", "Described symptoms clearly", "Asked how to take medicine", "Booked the next visit"],
+      steps: [
+        { partner: "Praxis am Telefon: „Praxis Dr. Weber, guten Tag.“", my: "ဆေးခန်းဖုန်း: “Dr. Weber ဆေးခန်းပါ၊ မင်္ဂလာပါ။”",
+          options: ["Guten Tag, ich brauche einen Termin. Ich habe Fieber und Kopfschmerzen.", "Arzt. Jetzt. Schnell.", "Hallo? Hallo?"],
+          answer: 0, whyMy: "ချိန်းတောင်းပြီး လက္ခဏာကို တစ်ခါတည်း ပြောပါ။", whyEn: "Ask for an appointment, name symptoms." },
+        { partner: "Arzt: „Seit wann haben Sie Fieber?“", my: "ဆရာဝန်: “ဖျားတာ ဘယ်ကတည်းကလဲ။”",
+          options: ["Seit gestern Abend. Und mein Hals tut weh.", "Fieber ist mein Hobby.", "Weiß nicht. Egal."],
+          answer: 0, whyMy: "အချိန်နှင့် လက္ခဏာကို ရှင်းရှင်းပြောပါ။", whyEn: "Say since when, plus symptoms." },
+        { partner: "„Nehmen Sie diese Tabletten dreimal täglich nach dem Essen.“", my: "“ဒီဆေးကို တစ်နေ့ ၃ ကြိမ် အစာစားပြီးမှ သောက်ပါ။”", complication: true,
+          options: ["Ja, alles klar.", "Entschuldigung, dreimal täglich heißt morgens, mittags und abends, oder?", "Tabletten esse ich wie Bonbons."],
+          answer: 1, whyMy: "ဆေးသောက်ပုံကို ပြန်မေးပြီး အတည်ပြုပါ။", whyEn: "Repeat back how to take the medicine." },
+        { partner: "„Kommen Sie in einer Woche wieder, wenn es nicht besser ist.“", my: "“မကောင်းရင် တစ်ပတ်ကြာရင် ပြန်လာပါ။”",
+          options: ["Nein, nie wieder.", "Gut. Brauche ich einen neuen Termin, oder kann ich einfach kommen?", "Eine Woche ist zu lang."],
+          answer: 1, whyMy: "နောက်ချိန်း လိုမလို မေးပါ။", whyEn: "Ask if you need a new appointment." },
+      ]},
+  ],
+  studium: [
+    { id: "studium-seminar", title: "Im Seminar", my: "တက္ကသိုလ် seminar မှာ", register: "Dozentin · Sie", level: "B1",
+      goalMy: "မေးခွန်းမေးပါ၊ အဖွဲ့အလုပ်စီစဉ်ပါ၊ သက်တမ်းတိုးတောင်းပါ၊ ကျေးဇူးတင်ပါ။",
+      goalEn: "Ask a question, plan group work, ask for more time, thank her.",
+      checklist: ["Asked politely in class", "Planned the group work", "Asked for an extension kindly", "Thanked her"],
+      steps: [
+        { partner: "Dozentin: „Gibt es Fragen zum Text?“", my: "ဆရာမ: “စာသားနဲ့ ပတ်သက်ပြီး မေးစရာ ရှိလား။”",
+          options: ["Ja, ich habe eine Frage: Was bedeutet dieser Satz genau?", "Text ist langweilig.", "Fragen? Nein, nie."],
+          answer: 0, whyMy: "လက်ထောင်ပြီး ရှင်းရှင်းမေးပါ။", whyEn: "Ask your question clearly." },
+        { partner: "Kommilitonin: „Wir machen die Präsentation zusammen, oder?“", my: "အတန်းဖော်: “presentation ကို အတူတူ လုပ်မယ်နော်။”",
+          options: ["Nein, mach du alles.", "Ja, gern. Ich mache den ersten Teil, du den zweiten. Passt dir das?", "Präsentation ist egal."],
+          answer: 1, whyMy: "အလုပ်ခွဲဝေပြီး သဘောတူလား မေးပါ။", whyEn: "Split the work and check agreement." },
+        { partner: "Die Hausarbeit muss morgen fertig sein, aber Sie sind krank.", my: "အိမ်စာစာတမ်း မနက်ဖြန် ပြီးရမယ်၊ ဒါပေမယ့် နေမကောင်းဘူး။", complication: true,
+          options: ["Ich schreibe nichts. Fertig.", "Entschuldigung, ich bin krank. Wäre eine Verlängerung um drei Tage möglich? Ein Attest habe ich.", "Krank ist eine gute Ausrede, oder?"],
+          answer: 1, whyMy: "Wäre es möglich … ဖြင့် ယဉ်ကျေးစွာ သက်တမ်းတိုးတောင်းပါ။", whyEn: "Ask politely with Wäre es möglich …" },
+        { partner: "Dozentin: „Drei Tage sind in Ordnung. Gute Besserung!“", my: "ဆရာမ: “၃ ရက် ရပါတယ်။ မြန်မြန် ကောင်းပါစေ။”",
+          options: ["Vielen Dank für Ihr Verständnis!", "Ja. Tschüss.", "Drei Tage sind zu wenig."],
+          answer: 0, whyMy: "နားလည်ပေးတာကို ကျေးဇူးတင်ပါ။", whyEn: "Thank her for understanding." },
+      ]},
+  ],
+};
 function labMissionHtml() {
-  if (!state.labMission) state.labMission = { id: "tuer", step: 0, score: 0, answered: false, choice: -1, done: false };
+  const missions = labMissions();
+  if (!state.labMission || !missions.some(x => x.id === state.labMission.id)) {
+    state.labMission = { id: missions[0].id, step: 0, score: 0, answered: false, choice: -1, done: false };
+  }
   const r = state.labMission;
-  const mission = LAB_MISSIONS.find(x => x.id === r.id) || LAB_MISSIONS[0];
-  const head = '<p class="sub" style="margin-top:0">Kita/OGS အလုပ်မှာ တကယ်သုံးမယ့် စကားကို လေ့ကျင့်ပါ။ ' +
-    'ရည်မှန်းချက်တစ်ခုရှိတယ်၊ အလယ်မှာ <strong>အခက်အခဲ</strong> ပေါ်လာမည်။ ကလေးကို <strong>du</strong>၊ မိဘကို <strong>Sie</strong>၊ အလုပ်ဖော်ကို ရှင်းရှင်းပြောပါ။ ' +
+  const mission = missions.find(x => x.id === r.id) || missions[0];
+  const head = '<p class="sub" style="margin-top:0"><strong>Mein Ziel · ကိုယ့်ရည်မှန်းချက်</strong> — ' +
+    'ကိုယ်လုပ်ချင်တဲ့ အလုပ်/ဘဝကို တစ်ချက်နှိပ်ရွေးပါ။ Mission က အဲဒီအတိုင်း ပြောင်းမည်။ ' +
+    '(Tap your goal. The mission follows it.)</p>' +
+    '<div class="chips" id="labInterestChips">' + LAB_INTERESTS.map(([id, de, my]) =>
+      '<button data-lab-interest="' + id + '" aria-pressed="' + (state.labInterest === id) + '">' +
+      esc(de) + ' · ' + esc(my) + '</button>').join("") + '</div>' +
+    '<p class="sub">ရည်မှန်းချက်တစ်ခုရှိတယ်၊ အလယ်မှာ <strong>အခက်အခဲ</strong> ပေါ်လာမည်။ ' +
     '(One real task, one complication. Choose the best reply, then say it aloud.)</p>' +
-    '<div class="chips" id="labMissionChips">' + LAB_MISSIONS.map(x =>
+    '<div class="chips" id="labMissionChips">' + missions.map(x =>
       '<button data-lab-mission="' + x.id + '" aria-pressed="' + (r.id === x.id) + '">' + esc(x.title) + '</button>').join("") + '</div>' +
     '<div class="modelbox" style="margin-top:0"><strong>Goal · ရည်မှန်းချက်</strong> ' + levelBadge(mission.level) +
     ' <span class="badge amber">' + esc(mission.register) + '</span>' +
@@ -7121,7 +7379,7 @@ function speakingLabHtml() {
     '<section class="card lab-card">' +
     '<button class="lab-loop-hero" data-lab-mode="loop" aria-pressed="' + (state.labMode === "loop") + '">' +
     '<span><b>▶ Heute sprechen · ဒီနေ့ စကားပြောမယ်</b>' +
-    '<small>Daily Speaking Loop · 25 min (busy day 10 min) · Chunks → Shadowing → Ladder → Kita Mission → Fix 3</small></span>' +
+    '<small id="labHeroLoopSmall">Daily Speaking Loop · 25 min (busy day 10 min) · Chunks → Shadowing → Ladder → ' + esc(labInterest()[3]) + ' → Fix 3</small></span>' +
     '<span class="arr">›</span></button>' +
     '<button class="lab-surv-hero" data-lab-mode="survival" aria-pressed="' + (state.labMode === "survival") + '">' +
     '<span><b>Survival Phrases · နေ့စဉ်သုံး အရေးကြီးဝါကျများ</b>' +
@@ -7131,8 +7389,9 @@ function speakingLabHtml() {
     '<div class="lab-modes" id="labModes" role="group" aria-label="Speaking Lab modes">' +
     LAB_MODES.map(([id, label, my]) =>
       '<button data-lab-mode="' + id + '" aria-pressed="' + (state.labMode === id) + '">' +
-      '<span class="lab-mode-label">' + label + (id === "review" && state.labMistakes.length ? " (" + state.labMistakes.length + ")" : "") + '</span>' +
-      '<span class="lab-mode-my">' + my + '</span></button>').join("") +
+      '<span class="lab-mode-label">' + esc(id === "mission" ? labInterest()[3] : label) +
+      (id === "review" && state.labMistakes.length ? " (" + state.labMistakes.length + ")" : "") + '</span>' +
+      '<span class="lab-mode-my">' + esc(id === "mission" ? labInterest()[1] + " · " + labInterest()[2] : my) + '</span></button>').join("") +
     '</div><div id="labPanel" style="margin-top:16px"></div></section>';
 }
 function labPanelHtml() {
@@ -7140,15 +7399,16 @@ function labPanelHtml() {
     survival: labSurvivalHtml, talk: labTalkHtml, shadow: labShadowHtml, role: labRoleHtml, pron: labPronHtml,
     register: labRegisterHtml, review: labReviewHtml, game: labGameHtml })[state.labMode]();
   const loop = state.labLoop;
-  if (state.labMode !== "loop" && loop && !loop.finished) {
+  if (state.labMode !== "loop" && state.labMode !== "survival" && loop && !loop.finished) {
     const plan = LAB_LOOP_PLANS[loop.plan];
     const step = plan.steps[loop.step];
     return '<div class="lab-backbar"><span>Daily Loop · Step ' + (loop.step + 1) + '/' + plan.steps.length +
-      ' · ' + esc(step.title.replace(/^\d+\.\s*/, "")) + ' (' + step.mins + ' min)</span>' +
+      ' · ' + esc(step.title.replace(/^\d+\.\s*/, "").replace("Kita Mission", labInterest()[3])) + ' (' + step.mins + ' min)</span>' +
       '<button class="btn primary" data-lab-goto="loop">Back to Loop · Loop သို့ ပြန်</button></div>' + html;
   }
   return html;
 }
+let labPanelTouched = false;
 function drawLabPanel() {
   const panel = document.getElementById("labPanel");
   if (!panel) return;
@@ -7164,12 +7424,24 @@ function drawLabPanel() {
   wireRecorders(panel);
   const chat = document.getElementById("labChat");
   if (chat) chat.scrollTop = chat.scrollHeight;
+  /* In-panel taps (rating a chunk, finishing the loop, next question)
+     can shrink the panel so much that the learner lands below it in
+     Speak & Write. If the panel left the screen, bring it back. */
+  if (labPanelTouched) {
+    labPanelTouched = false;
+    const r = panel.getBoundingClientRect();
+    if (r.bottom < 90 || r.top > window.innerHeight - 90) survScroll();
+  }
 }
 function wireLabPanel(panel) {
+  if (!panel.dataset.touchWired) {
+    panel.dataset.touchWired = "1";
+    panel.addEventListener("click", () => { labPanelTouched = true; }, true);
+  }
   wireSurvival(panel);
   panel.querySelectorAll("[data-lab-goto]").forEach(b => b.addEventListener("click", () => {
     state.labMode = b.dataset.labGoto; drawLabPanel();
-    document.getElementById("speakingLab").scrollIntoView({ block: "start" });
+    survScroll();
   }));
   /* Talk */
   const topics = panel.querySelector("#labTalkTopics");
@@ -7410,7 +7682,21 @@ function wireLabPanel(panel) {
       state.labLadder.round = 0; labTimerStop(); drawLabPanel();
     });
   }
-  /* Kita Mission */
+  /* Mission (follows Mein Ziel interest) */
+  const interestChips = panel.querySelector("#labInterestChips");
+  if (interestChips) interestChips.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-lab-interest]"); if (!b) return;
+    state.labInterest = b.dataset.labInterest;
+    state.labMission = null;
+    const name = labInterest()[3];
+    const modeLbl = document.querySelector('[data-lab-mode="mission"] .lab-mode-label');
+    if (modeLbl) modeLbl.textContent = name;
+    const heroSmall = document.getElementById("labHeroLoopSmall");
+    if (heroSmall) heroSmall.textContent =
+      "Daily Speaking Loop · 25 min (busy day 10 min) · Chunks → Shadowing → Ladder → " + name + " → Fix 3";
+    toast("Mein Ziel: " + labInterest()[1] + " · ရည်မှန်းချက် ပြောင်းပြီးပါပြီ");
+    drawLabPanel(); survScroll();
+  });
   const missionChips = panel.querySelector("#labMissionChips");
   if (missionChips) {
     missionChips.addEventListener("click", (e) => {
@@ -7422,17 +7708,17 @@ function wireLabPanel(panel) {
     if (mopts) mopts.addEventListener("click", (e) => {
       const b = e.target.closest("[data-lab-mission-opt]"); if (!b) return;
       const r = state.labMission;
-      const mission = LAB_MISSIONS.find(x => x.id === r.id);
+      const mission = labMissions().find(x => x.id === r.id);
       const step = mission.steps[r.step];
       r.choice = Number(b.dataset.labMissionOpt); r.answered = true;
       if (r.choice === step.answer) r.score++;
-      else labAddMistake("Kita Mission · " + mission.title, step.options[r.choice], step.options[step.answer], step.whyMy, step.whyEn);
+      else labAddMistake(labInterest()[3] + " · " + mission.title, step.options[r.choice], step.options[step.answer], step.whyMy, step.whyEn);
       drawLabPanel();
     });
     const mnext = panel.querySelector("#labMissionNext");
     if (mnext) mnext.addEventListener("click", () => {
       const r = state.labMission;
-      const mission = LAB_MISSIONS.find(x => x.id === r.id);
+      const mission = labMissions().find(x => x.id === r.id);
       if (r.step >= mission.steps.length - 1) r.done = true;
       else { r.step++; r.answered = false; r.choice = -1; }
       drawLabPanel();
@@ -7490,7 +7776,10 @@ function wireSpeakingLab() {
     if (b.closest("#labPanel")) return;
     state.labMode = b.dataset.labMode;
     drawLabPanel();
-    if (state.labMode === "survival") survScroll();
+    /* The panel sits below the mode grid, so always scroll to it:
+       tapping "Heute sprechen" (already the default mode) must visibly
+       take the learner to the loop, not look like nothing happened. */
+    survScroll();
   });
   drawLabPanel();
 }
@@ -10519,7 +10808,8 @@ function viewChapter(id) {
         out.innerHTML = '<p class="small muted">Recording… speak now, then tap Stop.</p>';
         rec.start();
       } catch (e) {
-        out.innerHTML = '<p class="small muted">Microphone not allowed here (listen and shadow out loud instead).</p>';
+        out.innerHTML = '<p class="small muted">Microphone not allowed here (listen and shadow out loud instead). ' +
+          'မိုက်ခရိုဖုန်း ခွင့်မပြုထားပါ (နားထောင်ပြီး အတူတူ လိုက်ဆိုပါ)။</p>';
       }
     });
   });
