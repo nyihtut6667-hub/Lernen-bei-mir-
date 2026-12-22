@@ -1,13 +1,30 @@
-# Lernen bei mir
+# 🇩🇪 Lernen bei mir
 
-Useful German Language App for Myanmar
+**German learning app for Myanmar speakers** — A1–B2 lessons, speaking practice, and survival phrases for everyday life in Germany.
 
-## Try it / Download
+[![Web App](https://img.shields.io/badge/Web%20App-Open%20now-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white)](https://nyihtut6667-hub.github.io/Lernen-bei-mir-/) [![Android v1.4](https://img.shields.io/badge/Android-v1.4%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/tag/v1.4) [![iPhone Guide](https://img.shields.io/badge/iPhone-Add%20to%20Home%20Screen-111827?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/tag/v1.4)
 
-- 🌐 **Web app:** [https://nyihtut6667-hub.github.io/Lernen-bei-mir-/](https://nyihtut6667-hub.github.io/Lernen-bei-mir-/)
-- 🤖 **Android:** [Download the latest Android release](https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/latest)
+![Level A1-B2](https://img.shields.io/badge/Level-A1--B2-blue) ![For Myanmar speakers](https://img.shields.io/badge/For-Myanmar%20speakers-green) ![PWA](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20iPhone-orange)
 
-## Screenshots / Features preview
+## 🚀 Try it / Download
+
+| Platform | How to get it |
+| --- | --- |
+| 🌐 **Web app (PWA)** | Open [nyihtut6667-hub.github.io/Lernen-bei-mir-](https://nyihtut6667-hub.github.io/Lernen-bei-mir-/) in your browser — no install needed |
+| 🤖 **Android** | Download the **v1.4 APK** from the [latest release](https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/tag/v1.4) |
+| 🍎 **iPhone / iPad** | Open the [web app](https://nyihtut6667-hub.github.io/Lernen-bei-mir-/) in **Safari**, tap **Share**, tap **Add to Home Screen**, then tap **Add** — see the [iPhone guide in the v1.4 release](https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/tag/v1.4) |
+
+## ✨ Features
+
+- 🗣️ **Speaking Lab & Daily Speaking Loop** — guided daily speaking practice
+- 🆘 **Survival Phrases** — 300 phrases for everyday situations
+- 📚 **A1–B2 grammar** — grammar notes, Schritte Plus Neu, and Grammatik Aktiv
+- 📖 **Dictionary & vocabulary** — word lists, flashcards, and reading (Lesen) practice
+- 🎧 **Pronunciation training** — shadowing, role play, Du vs. Sie, chunks, and a fluency ladder
+- 🎮 **Stay motivated** — Goethe game, missions, interest chooser, Q&A, and a mistake bank
+- 📱 **Works everywhere** — web app (PWA), Android APK, and iPhone home-screen app
+
+## 📱 Screenshots / Features preview
 
 | Home | Speaking Lab |
 | --- | --- |
@@ -56,3 +73,7 @@ Useful German Language App for Myanmar
 | Mistake Bank | Mission |
 | --- | --- |
 | ![Mistake Bank](screenshots/23-mistake-bank.png) | ![Mission](screenshots/24-mission.png) |
+
+---
+
+Built by [Nyi Nyi Htut](https://github.com/nyihtut6667-hub) for Myanmar speakers learning German. 🇲🇲🇩🇪
