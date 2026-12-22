@@ -6542,20 +6542,100 @@ function toast(msg) {
 }
 let audioPlayer = null, playingKey = null, playingBtn = null;
 let playToken = 0, clipUrl = null;
-const bundleCache = new Map(); // bundle index -> Promise<ArrayBuffer>, small LRU
-function loadBundle(i) {
-  const hit = bundleCache.get(i);
-  if (hit) { bundleCache.delete(i); bundleCache.set(i, hit); return hit; }
-  const p = fetch("assets/audio-bundles/bundle-" + String(i).padStart(2, "0") + ".mp3")
-    .then((r) => { if (!r.ok) throw new Error("bundle " + i + ": " + r.status); return r.arrayBuffer(); })
-    .catch((err) => { bundleCache.delete(i); throw err; });
-  bundleCache.set(i, p);
-  while (bundleCache.size > 12) bundleCache.delete(bundleCache.keys().next().value);
+let audioCtx = null, bufferSource = null;
+const clipCache = new Map();    // "bundle:offset" -> Promise<ArrayBuffer> (one clip)
+const decodedCache = new Map(); // "bundle:offset" -> Promise<AudioBuffer>
+const bundleCache = new Map();  // bundle index -> Promise<ArrayBuffer> (only if the host ignores Range)
+function inAppBrowser() {
+  return /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//i.test(navigator.userAgent || "");
+}
+function soundFailToast() {
+  // In Messenger/Facebook's built-in browser sound often cannot play at all;
+  // the fix there is opening the page in Chrome, so say exactly that.
+  if (inAppBrowser()) toast("🔇 အသံအတွက် Chrome မှာ ဖွင့်ပါ (⋮ menu → Open in browser)။ For sound, open this page in Chrome.");
+  else toast("🔇 အသံမထွက်ပါ၊ ထပ်နှိပ်ပါ။ Sound did not play. Tap again.");
+}
+/* Sound must be unlocked inside the tap itself. Recorded clips load over
+   the network first, and by the time they arrive the tap no longer counts
+   as user-started on strict phones and in-app browsers, so a plain
+   audio.play() after the download is refused and the word stays silent.
+   An AudioContext resumed during the tap stays unlocked, so clips are
+   decoded and played through it instead. */
+function unlockAudio() {
+  try {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (Ctor) {
+      if (!audioCtx) audioCtx = new Ctor();
+      if (audioCtx.state === "suspended") {
+        const r = audioCtx.resume();
+        if (r && r.catch) r.catch(() => {});
+      }
+    }
+  } catch (e) { /* fall through to the audio element path */ }
+  ensurePlayer(); // create the fallback element inside the tap too
+}
+document.addEventListener("pointerdown", unlockAudio, { passive: true });
+if ("speechSynthesis" in window) {
+  speechSynthesis.getVoices(); // start loading the voice list early
+  if (speechSynthesis.addEventListener)
+    speechSynthesis.addEventListener("voiceschanged", () => speechSynthesis.getVoices());
+}
+/* Download only the one clip that was tapped (a few dozen KB) with a
+   Range request, not the whole ~650 KB bundle: on slow connections the
+   full bundle often failed or took so long the tap had expired. Hosts
+   that ignore Range return the full bundle; it is cached and sliced. */
+function loadClip(clip) {
+  const id = clip[0] + ":" + clip[1];
+  const hit = clipCache.get(id);
+  if (hit) { clipCache.delete(id); clipCache.set(id, hit); return hit; }
+  const start = clip[1], len = clip[2];
+  const fromBundle = (buf) => buf.slice(start, start + len);
+  let p;
+  const cachedBundle = bundleCache.get(clip[0]);
+  if (cachedBundle) {
+    p = cachedBundle.then(fromBundle);
+  } else {
+    const url = "assets/audio-bundles/bundle-" + String(clip[0]).padStart(2, "0") + ".mp3";
+    const attempt = () => fetch(url, { headers: { Range: "bytes=" + start + "-" + (start + len - 1) } })
+      .then((r) => {
+        if (r.status === 206) return r.arrayBuffer();
+        if (!r.ok) throw new Error("clip " + r.status);
+        const bp = r.arrayBuffer();
+        bp.catch(() => { if (bundleCache.get(clip[0]) === bp) bundleCache.delete(clip[0]); });
+        bundleCache.set(clip[0], bp);
+        while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
+        return bp.then(fromBundle);
+      });
+    p = attempt().catch(() => attempt()); // one retry for flaky connections
+  }
+  p = p.catch((err) => { clipCache.delete(id); throw err; });
+  clipCache.set(id, p);
+  while (clipCache.size > 24) clipCache.delete(clipCache.keys().next().value);
+  return p;
+}
+function decodeClip(clip) {
+  const id = clip[0] + ":" + clip[1];
+  const hit = decodedCache.get(id);
+  if (hit) { decodedCache.delete(id); decodedCache.set(id, hit); return hit; }
+  const p = loadClip(clip).then((buf) => new Promise((resolve, reject) => {
+    // decodeAudioData detaches its input; pass a copy so the cached bytes
+    // stay usable for the audio-element fallback.
+    const done = audioCtx.decodeAudioData(buf.slice(0), resolve, reject);
+    if (done && done.catch) done.catch(reject);
+  })).catch((err) => { decodedCache.delete(id); throw err; });
+  decodedCache.set(id, p);
+  while (decodedCache.size > 24) decodedCache.delete(decodedCache.keys().next().value);
   return p;
 }
 function stopAudio() {
   playToken++;
-  if (audioPlayer) { audioPlayer.pause(); audioPlayer._online = false; audioPlayer.onended = null;
+  if (bufferSource) {
+    const s = bufferSource; bufferSource = null; s.onended = null;
+    try { s.stop(); } catch (e) {}
+    try { s.disconnect(); } catch (e) {}
+  }
+  if (audioPlayer) { audioPlayer.pause(); audioPlayer._online = false;
+    audioPlayer.onended = null; audioPlayer.onerror = null;
     try { audioPlayer.currentTime = 0; } catch (e) {} }
   /* Never revoke the clip URL while the player still points at it: that
      fires a media error on Android and looked like "audio is broken".
@@ -6570,17 +6650,78 @@ function ensurePlayer() {
     audioPlayer.addEventListener("ended", () => { if (playingKey && !audioPlayer._online) stopAudio(); });
     audioPlayer.addEventListener("error", () => {
       /* Only a real failure of the clip that is meant to be playing now.
-         Stale errors from a stopped/replaced clip stay silent. */
-      if (playingKey && audioPlayer.src && audioPlayer.src === clipUrl) {
+         Stale errors from a stopped/replaced clip stay silent. Online
+         playback handles its own errors (next host, then device voice). */
+      if (playingKey && !audioPlayer._online && audioPlayer.src && audioPlayer.src === clipUrl) {
         const key = playingKey.replace(/\|slow$/, ""), slow = playingKey.endsWith("|slow");
-        stopAudio(); onlineSpeak(key, slow);
+        onlineSpeak(key, slow);
       }
     });
   }
   return audioPlayer;
 }
+/* Recorded clip through WebAudio (unlocked by the tap, see unlockAudio). */
+function playRecorded(key, slow, clip) {
+  const token = playToken;
+  if (!audioCtx) { playClipElement(key, slow, clip, token); return; }
+  decodeClip(clip).then((buffer) => {
+    if (token !== playToken) return; // stopped or superseded while loading
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = slow ? 0.65 : 1;
+    src.connect(audioCtx.destination);
+    bufferSource = src;
+    src.onended = () => {
+      if (bufferSource === src) bufferSource = null;
+      if (token === playToken) stopAudio();
+    };
+    if (audioCtx.state === "suspended") {
+      const r = audioCtx.resume();
+      if (r && r.catch) r.catch(() => {});
+    }
+    src.start();
+    /* Watchdog: if the context never actually starts running (strict
+       in-app browsers can leave it suspended/interrupted), the source
+       would sit silent forever with no onended. Fall through to the
+       audio element, then the online/device voices and the toast. */
+    const startedAt = audioCtx.currentTime;
+    setTimeout(() => {
+      if (token !== playToken || bufferSource !== src) return;
+      if (audioCtx.state === "running" && audioCtx.currentTime > startedAt + 0.05) return;
+      bufferSource = null; src.onended = null;
+      try { src.stop(); } catch (e) {}
+      try { src.disconnect(); } catch (e) {}
+      playClipElement(key, slow, clip, token);
+    }, 700);
+  }).catch(() => { if (token === playToken) playClipElement(key, slow, clip, token); });
+}
+/* Same recorded clip through a plain audio element, for phones where
+   WebAudio decoding is unavailable. */
+function playClipElement(key, slow, clip, token) {
+  loadClip(clip).then((buf) => {
+    if (token !== playToken) return;
+    const oldUrl = clipUrl;
+    clipUrl = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
+    const player = ensurePlayer();
+    player._online = false;
+    player.src = clipUrl;
+    if (oldUrl && oldUrl.startsWith("blob:")) URL.revokeObjectURL(oldUrl);
+    player.playbackRate = slow ? 0.65 : 1;
+    player.preservesPitch = true;
+    return player.play();
+  }).catch((err) => {
+    if (token !== playToken) return;
+    /* A play() interrupted by tapping stop/next is not an error. */
+    if (err && err.name === "AbortError") return;
+    if (err && err.name === "NotAllowedError") {
+      stopAudio(); toast("🔊 အသံအတွက် တစ်ခါ ထပ်နှိပ်ပါ။ Tap once more for sound."); return;
+    }
+    onlineSpeak(key, slow);
+  });
+}
 /* Online German voice, used only when no recorded clip could play
-   (for example a copy of the app without the audio files). */
+   (for example a copy of the app without the audio files). Two hosts:
+   either one is unreachable from some networks and in-app browsers. */
 function onlineSpeak(text, slow) {
   const token = playToken;
   const clean = String(text).replace(/🙂/g, "").replace(/\(Ihr Name\)/g, "")
@@ -6594,23 +6735,39 @@ function onlineSpeak(text, slow) {
     parts.push(rest.slice(0, cut + 1).trim()); rest = rest.slice(cut + 1).trim();
   }
   if (rest) parts.push(rest);
+  const hosts = [
+    "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=de&q=",
+    "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=de&q="
+  ];
   const player = ensurePlayer();
   player._online = true;
-  let i = 0;
+  let i = 0, host = 0, attempt = 0;
   const next = () => {
     if (token !== playToken) return;
     if (i >= parts.length) { stopAudio(); return; }
-    clipUrl = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=de&q=" +
-      encodeURIComponent(parts[i++]);
+    const myAttempt = ++attempt;
+    let settled = false;
+    const bad = (err) => {
+      if (settled || myAttempt !== attempt || token !== playToken) return;
+      settled = true;
+      if (err && err.name === "NotAllowedError") {
+        stopAudio(); toast("🔊 အသံအတွက် တစ်ခါ ထပ်နှိပ်ပါ။ Tap once more for sound."); return;
+      }
+      if (host < hosts.length - 1) { host++; next(); return; }
+      player.onended = null; player.onerror = null;
+      deviceSpeak(text, slow);
+    };
+    clipUrl = hosts[host] + encodeURIComponent(parts[i]);
     player.src = clipUrl;
     player.playbackRate = slow ? 0.7 : 1; player.preservesPitch = true;
-    player.onended = next;
-    player.play().catch(() => { if (token === playToken) { player.onended = null; deviceSpeak(text, slow); } });
+    player.onended = () => { if (myAttempt === attempt) { i++; host = 0; next(); } };
+    player.onerror = () => bad(null);
+    player.play().catch(bad);
   };
   next();
 }
 function deviceSpeak(text, slow, waited) {
-  if (!("speechSynthesis" in window)) { stopAudio(); toast("🔇 အသံမထွက်ပါ။ No sound on this phone (tap a speaker-button word instead)."); return; }
+  if (!("speechSynthesis" in window)) { stopAudio(); soundFailToast(); return; }
   const voices = speechSynthesis.getVoices();
   // Voices often load late; wait once for them instead of speaking into silence.
   if (!voices.length && !waited) {
@@ -6626,7 +6783,7 @@ function deviceSpeak(text, slow, waited) {
   // voice (many phones then read German correctly instead of silence.)
   // Only the error / no-start handlers below report a real failure.
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "de-DE"; u.rate = slow ? 0.55 : 0.92;
+  u.lang = "de-DE"; u.rate = slow ? 0.55 : 0.92; u.volume = 1; u.pitch = 1;
   if (male || german[0]) u.voice = male || german[0];
   window._liveUtterance = u; // keep a reference so the utterance is not dropped
   const myKey = playingKey; // late events must not stop a newer playback
@@ -6637,18 +6794,19 @@ function deviceSpeak(text, slow, waited) {
     if (e && (e.error === "interrupted" || e.error === "canceled")) return;
     if (playingKey !== myKey) return;
     stopAudio();
-    toast("🔇 အသံမထွက်ပါ၊ ထပ်နှိပ်ပါ။ Sound did not play. Tap again.");
+    soundFailToast();
   };
   // Cancelling and speaking in the same tick silently swallows the utterance
   // on some Android phones (give the engine a beat, then speak.)
   speechSynthesis.cancel();
   setTimeout(() => {
+    if (playingKey !== myKey) return;
     speechSynthesis.speak(u);
     speechSynthesis.resume();
     setTimeout(() => {
       if (!started && !speechSynthesis.speaking && !speechSynthesis.pending && playingKey === myKey) {
         stopAudio();
-        toast("🔇 အသံမထွက်ပါ၊ ထပ်နှိပ်ပါ။ Sound did not play. Tap again.");
+        soundFailToast();
       }
     }, 1500);
   }, 80);
@@ -6674,33 +6832,13 @@ function speak(text, slow, btn) {
   if (!key) return;
   const playId = key + (slow ? "|slow" : "");
   if (playingKey === playId) { stopAudio(); return; }
+  unlockAudio(); // inside the tap: this is what lets the clip play after it loads
   stopAudio();
   playingKey = playId; playingBtn = btn || null;
   if (playingBtn) playingBtn.classList.add("playing");
   const clip = resolveClip(key);
   if (!clip) { onlineSpeak(key, slow); return; }
-  const token = playToken;
-  // Create the player inside the tap itself, so playback after the bundle
-  // loads still counts as user-started on strict phones.
-  ensurePlayer();
-  loadBundle(clip[0]).then((buf) => {
-    if (token !== playToken) return; // stopped or superseded while loading
-    const oldUrl = clipUrl;
-    clipUrl = URL.createObjectURL(new Blob([buf.slice(clip[1], clip[1] + clip[2])], { type: "audio/mpeg" }));
-    audioPlayer.src = clipUrl;
-    if (oldUrl && oldUrl.startsWith("blob:")) URL.revokeObjectURL(oldUrl);
-    audioPlayer.playbackRate = slow ? 0.65 : 1;
-    audioPlayer.preservesPitch = true;
-    return audioPlayer.play();
-  }).catch((err) => {
-    if (token !== playToken) return;
-    /* A play() interrupted by tapping stop/next is not an error. */
-    if (err && err.name === "AbortError") return;
-    if (err && err.name === "NotAllowedError") {
-      stopAudio(); toast("🔊 အသံအတွက် တစ်ခါ ထပ်နှိပ်ပါ။ Tap once more for sound."); return;
-    }
-    onlineSpeak(key, slow);
-  });
+  playRecorded(key, slow, clip);
 }
 const speakerSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
 function speakBtn(text, label) {
