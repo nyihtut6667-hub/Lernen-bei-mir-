@@ -6548,6 +6548,29 @@ let mp3BundlesMissing = false; // .mp3 bundles 404 here: skip straight to the ba
 let onlineHostOk = -1;      // last online voice host that actually played; try it first
 let playerPrimed = false;   // audio element unlocked by a real tap (iOS needs this)
 let onlineTimer = null;     // watchdog for a hanging online voice host
+let onlineStallTimer = null; // watchdog for a voice that starts, then stalls mid-play
+/* A request that hangs must never leave a button spinning or "playing"
+   forever: every network wait gets a hard timeout, then the existing
+   retry / fallback path runs instead. */
+function fetchWithTimeout(url, opts, ms) {
+  opts = opts || {};
+  if (typeof AbortController === "undefined") return fetch(url, opts);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms);
+  const done = () => clearTimeout(timer);
+  return fetch(url, Object.assign({}, opts, { signal: ctrl.signal }))
+    .then((r) => { done(); return r; }, (err) => {
+      done();
+      if (err && err.name === "AbortError") {
+        const e = new Error("request timeout"); e.timeout = true; throw e;
+      }
+      throw err;
+    });
+}
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((unused, reject) =>
+    setTimeout(() => { const e = new Error("timeout"); e.timeout = true; reject(e); }, ms))]);
+}
 const clipCache = new Map();    // "bundle:offset" -> Promise<ArrayBuffer> (one clip)
 const decodedCache = new Map(); // "bundle:offset" -> Promise<AudioBuffer>
 const bundleCache = new Map();  // bundle index -> Promise<ArrayBuffer> (only if the host ignores Range)
@@ -6647,7 +6670,8 @@ function loadClip(clip) {
        character range (aligned to 3-byte groups), decode, slice. */
     bases.push({ url: stable + file + ".b64", b64: true });
     const attempt = (base) => {
-      if (!base.b64) return fetch(base.url, { headers: { Range: "bytes=" + start + "-" + (start + len - 1) } })
+      if (!base.b64) return withTimeout(fetchWithTimeout(base.url,
+          { headers: { Range: "bytes=" + start + "-" + (start + len - 1) } }, 6000)
         .then((r) => {
           if (r.status === 206) return r.arrayBuffer();
           if (!r.ok) { const e = new Error("clip " + r.status); e.status = r.status; throw e; }
@@ -6656,10 +6680,11 @@ function loadClip(clip) {
           bundleCache.set(clip[0], bp);
           while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
           return bp.then(fromBundle);
-        });
+        }), 8000);
       const charStart = Math.floor(start / 3) * 4;
       const charEnd = Math.ceil((start + len) / 3) * 4 - 1;
-      return fetch(base.url, { headers: { Range: "bytes=" + charStart + "-" + charEnd } })
+      return withTimeout(fetchWithTimeout(base.url,
+          { headers: { Range: "bytes=" + charStart + "-" + charEnd } }, 6000)
         .then((r) => {
           if (!r.ok) { const e = new Error("clip " + r.status); e.status = r.status; throw e; }
           return r.text().then((text) => {
@@ -6672,9 +6697,13 @@ function loadClip(clip) {
             while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
             return fromBundle(bytes.buffer);
           });
-        });
+        }), 8000);
     };
     const tryBase = (i) => attempt(bases[i]).catch((err) => {
+      if (err && err.timeout) { // hung host: never wait on it twice
+        if (i + 1 < bases.length) return tryBase(i + 1);
+        throw err; // caller falls through to the online / device voice
+      }
       const missing = err && (err.status === 404 || err.status === 410);
       if (!missing) return attempt(bases[i]).catch((err2) => { // one retry for flaky connections
         if (i + 1 < bases.length) return tryBase(i + 1);
@@ -6715,6 +6744,7 @@ function stopAudio() {
     try { s.disconnect(); } catch (e) {}
   }
   if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
+  if (onlineStallTimer) { clearInterval(onlineStallTimer); onlineStallTimer = null; }
   if (audioPlayer && !audioPlayer._priming) { audioPlayer.pause(); audioPlayer._online = false;
     audioPlayer.onended = null; audioPlayer.onerror = null; audioPlayer.onplaying = null;
     try { audioPlayer.currentTime = 0; } catch (e) {} }
@@ -6766,6 +6796,12 @@ function playRecorded(key, slow, clip) {
       if (r && r.catch) r.catch(() => {});
     }
     src.start();
+    /* End watchdog: if the context is interrupted mid-play (call,
+       screen lock) onended may never fire and the button would stay
+       "playing" forever. The clip length is known, so cap it. */
+    setTimeout(() => {
+      if (token === playToken && bufferSource === src) stopAudio();
+    }, Math.ceil((buffer.duration / (slow ? 0.65 : 1)) * 1000) + 4000);
     /* Watchdog: if the context never actually starts running (strict
        in-app browsers can leave it suspended/interrupted), the source
        would sit silent forever with no onended. Fall through to the
@@ -6785,6 +6821,7 @@ function playRecorded(key, slow, clip) {
    WebAudio decoding is unavailable. */
 function playClipElement(key, slow, clip, token) {
   if (bundlesMissing) { onlineSpeak(key, slow); return; }
+  let stallTimer = null;
   loadClip(clip).then((buf) => {
     if (token !== playToken) return;
     const oldUrl = clipUrl;
@@ -6795,8 +6832,22 @@ function playClipElement(key, slow, clip, token) {
     if (oldUrl && oldUrl.startsWith("blob:")) URL.revokeObjectURL(oldUrl);
     player.playbackRate = slow ? 0.65 : 1;
     player.preservesPitch = true;
+    /* Stall watchdog: a player that starts then freezes (or whose
+       play() never settles) must fall through to the next voice,
+       never sit on "playing" forever. */
+    let lastT = -1, lastAdvance = Date.now();
+    stallTimer = setInterval(() => {
+      if (token !== playToken || player.ended) { clearInterval(stallTimer); return; }
+      const t = player.currentTime || 0;
+      if (t !== lastT) { lastT = t; lastAdvance = Date.now(); return; }
+      if (Date.now() - lastAdvance > 6000) {
+        clearInterval(stallTimer); stallTimer = null;
+        onlineSpeak(key, slow);
+      }
+    }, 1000);
     return player.play();
   }).catch((err) => {
+    if (stallTimer) { clearInterval(stallTimer); stallTimer = null; }
     if (token !== playToken) return;
     /* A play() interrupted by tapping stop/next is not an error. */
     if (err && err.name === "AbortError") return;
@@ -6849,6 +6900,7 @@ function onlineSpeak(text, slow) {
       if (settled || myAttempt !== attempt || token !== playToken) return;
       settled = true;
       if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
+      if (onlineStallTimer) { clearInterval(onlineStallTimer); onlineStallTimer = null; }
       if (err && err.name === "NotAllowedError" && !playerPrimed) { // element not unlocked yet: the next tap primes it
         stopAudio(); toast("🔊 အသံအတွက် တစ်ခါ ထပ်နှိပ်ပါ။ Tap once more for sound."); return;
       }
@@ -6865,11 +6917,27 @@ function onlineSpeak(text, slow) {
       if (myAttempt !== attempt || token !== playToken) return;
       onlineHostOk = host;
       if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
+      /* Mid-play stall watchdog: the load timeout above is cleared
+         once sound starts, so a host that freezes halfway would
+         leave the button "playing" forever. If the playhead stops
+         moving, move to the next host / device voice. */
+      if (onlineStallTimer) clearInterval(onlineStallTimer);
+      let lastT = player.currentTime || 0, lastAdvance = Date.now();
+      onlineStallTimer = setInterval(() => {
+        if (myAttempt !== attempt || token !== playToken || settled) {
+          clearInterval(onlineStallTimer); onlineStallTimer = null; return;
+        }
+        const t = player.currentTime || 0;
+        if (t !== lastT) { lastT = t; lastAdvance = Date.now(); return; }
+        if (Date.now() - lastAdvance > 6000)
+          bad(new Error("online voice stalled mid-play"));
+      }, 1000);
     };
     player.onended = () => {
       if (myAttempt !== attempt || token !== playToken) return;
       settled = true;
       if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
+      if (onlineStallTimer) { clearInterval(onlineStallTimer); onlineStallTimer = null; }
       i++; hi = 0; next();
     };
     player.onerror = () => bad(null);
@@ -6902,9 +6970,15 @@ function deviceSpeak(text, slow, waited) {
   window._liveUtterance = u; // keep a reference so the utterance is not dropped
   const myKey = playingKey; // late events must not stop a newer playback
   let started = false;
+  let endTimer = null, resumeTimer = null;
+  const clearVoiceTimers = () => {
+    if (endTimer) { clearTimeout(endTimer); endTimer = null; }
+    if (resumeTimer) { clearInterval(resumeTimer); resumeTimer = null; }
+  };
   u.onstart = () => { started = true; };
-  u.onend = () => { if (playingKey === myKey) stopAudio(); };
+  u.onend = () => { clearVoiceTimers(); if (playingKey === myKey) stopAudio(); };
   u.onerror = (e) => {
+    clearVoiceTimers();
     if (e && (e.error === "interrupted" || e.error === "canceled")) return;
     if (playingKey !== myKey) return;
     stopAudio();
@@ -6917,6 +6991,17 @@ function deviceSpeak(text, slow, waited) {
     if (playingKey !== myKey) return;
     speechSynthesis.speak(u);
     speechSynthesis.resume();
+    /* Some phones pause a long utterance mid-sentence and never
+       resume or end it, leaving the button "playing" forever.
+       Nudge resume while it speaks, and cap the whole utterance
+       generously by its length. */
+    resumeTimer = setInterval(() => {
+      if (playingKey !== myKey) { clearVoiceTimers(); return; }
+      if (speechSynthesis.paused) speechSynthesis.resume();
+    }, 5000);
+    endTimer = setTimeout(() => {
+      if (playingKey === myKey) { clearVoiceTimers(); stopAudio(); soundFailToast(); }
+    }, 6000 + String(text).length * (slow ? 420 : 260));
     setTimeout(() => {
       if (!started && !speechSynthesis.speaking && !speechSynthesis.pending && playingKey === myKey) {
         stopAudio();
@@ -7080,6 +7165,7 @@ function restorePlace(snap) {
     return;
   }
   stopAudio();
+  ytTeardownKeepPlace();
   applyPlaceFields(snap);
   restoringPlace = true;
   render();
@@ -7158,6 +7244,8 @@ function setLabMode(mode) {
   if (state.labMode === mode) { recoverPlace(panel); return; }
   historySave(true);
   stopAudio();
+  if (state.labMode === "videos" && mode !== "videos")
+    ytTeardownKeepPlace(); // pause + keep place, no sound behind the next mode
   state.labMode = mode;
   drawLabPanel("#labPanel");
   historySave(false);
@@ -7249,6 +7337,9 @@ function go(tab, chapterId, anchor, opts) {
   }
   historySave(true); // outgoing lesson + scroll place, for Back
   stopAudio();
+  if (state.tab === "speak" && state.labMode === "videos" &&
+      (tab !== "speak" || (opts.labMode && opts.labMode !== "videos")))
+    ytTeardownKeepPlace(); // never let video sound follow to another tab
   state.tab = tab;
   if (tab === "grammar") state.chapterId = nextChapter;
   if (opts.labMode) state.labMode = opts.labMode;
@@ -7582,51 +7673,98 @@ function wireRecorders(scope) {
     if (!btn.dataset.recLabel) btn.dataset.recLabel = btn.textContent;
     btn.addEventListener("click", async () => {
       const out = document.getElementById("recout-" + btn.dataset.rec);
+      if (!out) return;
       if (!navigator.mediaDevices || !window.MediaRecorder) {
         out.innerHTML = '<p class="small muted">Recording is not available here (listen to the model and shadow out loud instead). ' +
           'အသံသွင်းခြင်း မရနိုင်ပါ (မော်ဒယ်ကို နားထောင်ပြီး အတူတူ လိုက်ဆိုပါ)။</p>';
         return;
       }
-      if (btn.dataset.recording) { try { btn._rec.stop(); } catch (e) {} return; }
+      if (btn.dataset.recording) { if (btn._recStop) btn._recStop(); return; } // Stop ends at once
       if (btn.dataset.recStarting) return; // permission prompt already open: never open two streams
       btn.dataset.recStarting = "1";
+      let stream = null;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const rec = new MediaRecorder(stream);
-        const chunks = [];
-        let autoStopped = false, autoTimer = null;
-        rec.ondataavailable = (e) => chunks.push(e.data);
-        rec.onstop = () => {
-          if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
-          stream.getTracks().forEach(t => t.stop());
-          btn.textContent = btn.dataset.recLabel; btn.classList.remove("rec-on");
-          delete btn.dataset.recording; delete btn.dataset.recStarting;
-          const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
-          out.innerHTML = (autoStopped
-            ? '<p class="small muted" style="margin:8px 0 4px">Recording stopped by itself after 90 seconds, so it never runs forever. ' +
-              'အသံသွင်းခြင်း စက္ကန့် ၉၀ ပြည့်လို့ အလိုအလျောက် ရပ်လိုက်ပါပြီ။</p>' : '') +
-            '<p class="small muted" style="margin:8px 0 4px">Your voice (play it, then listen to the model again and compare). ' +
-            'သင့်အသံကို ပြန်နားထောင်ပြီး မော်ဒယ်နှင့် နှိုင်းယှဉ်ပါ။</p>' +
-            '<audio controls src="' + url + '" style="width:100%;max-width:420px"></audio>';
-        };
-        btn._rec = rec; btn.dataset.recording = "1"; delete btn.dataset.recStarting;
-        btn.textContent = "Stop recording"; btn.classList.add("rec-on");
-        out.innerHTML = '<p class="small muted">Recording… speak now, then tap Stop recording. ' +
-          'It stops by itself after 90 seconds. အသံသွင်းနေသည် (ပြောပြီး Stop ကို နှိပ်ပါ၊ စက္ကန့် ၉၀ မှာ အလိုအလျောက် ရပ်မည်)။</p>';
-        rec.start();
-        /* Watchdog: a forgotten recording must never hold the microphone
-           forever. 90 seconds is far longer than any model sentence here. */
-        autoTimer = setTimeout(() => {
-          if (btn._rec === rec && btn.dataset.recording) {
-            autoStopped = true;
-            try { rec.stop(); } catch (e) {}
-          }
-        }, 90000);
+        /* Permission wait with a hard timeout: an ignored or hung
+           microphone prompt must not leave this button dead forever.
+           A stream that arrives after the timeout is stopped at
+           once, so the microphone never stays on unseen. */
+        stream = await new Promise((resolve, reject) => {
+          let done = false;
+          const timer = setTimeout(() => {
+            if (done) return; done = true;
+            const e = new Error("microphone timeout"); e.name = "MicTimeout"; reject(e);
+          }, 20000);
+          navigator.mediaDevices.getUserMedia({ audio: true }).then((st) => {
+            if (done) { st.getTracks().forEach(t => t.stop()); return; }
+            done = true; clearTimeout(timer); resolve(st);
+          }, (err) => {
+            if (done) return; done = true; clearTimeout(timer); reject(err);
+          });
+        });
       } catch (e) {
         delete btn.dataset.recStarting;
-        out.innerHTML = '<p class="small muted">Microphone not allowed here (listen to the model and shadow out loud instead). ' +
-          'မိုက်ခရိုဖုန်း ခွင့်မပြုထားပါ (မော်ဒယ်ကို နားထောင်ပြီး အတူတူ လိုက်ဆိုပါ)။</p>';
+        out.innerHTML = '<p class="small muted">' + (e && e.name === "MicTimeout"
+          ? 'Microphone did not answer. Tap Record again and tap Allow. ' +
+            'မိုက်ခရိုဖုန်း အဖြေမရပါ (Record ကို ထပ်နှိပ်ပြီး Allow ကို နှိပ်ပါ)။'
+          : 'Microphone not allowed here (listen to the model and shadow out loud instead). ' +
+            'မိုက်ခရိုဖုန်း ခွင့်မပြုထားပါ (မော်ဒယ်ကို နားထောင်ပြီး အတူတူ လိုက်ဆိုပါ)။') + '</p>';
+        return;
       }
+      const rec = new MediaRecorder(stream);
+      const chunks = [];
+      let autoStopped = false, autoTimer = null, stopTimer = null, goneTimer = null;
+      let finished = false;
+      const finishUi = (failed) => {
+        if (finished) return; finished = true;
+        if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+        if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+        if (goneTimer) { clearInterval(goneTimer); goneTimer = null; }
+        stream.getTracks().forEach(t => t.stop());
+        btn.textContent = btn.dataset.recLabel; btn.classList.remove("rec-on");
+        delete btn.dataset.recording; delete btn.dataset.recStarting;
+        btn._recStop = null;
+        if (failed || !chunks.length) {
+          out.innerHTML = '<p class="small muted" style="margin:8px 0 4px">Recording could not finish. Tap Record and try again. ' +
+            'အသံသွင်းခြင်း မပြီးပါ (Record ကို နှိပ်ပြီး ထပ်ကြိုးစားပါ)။</p>';
+          return;
+        }
+        const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
+        out.innerHTML = (autoStopped
+          ? '<p class="small muted" style="margin:8px 0 4px">Recording stopped by itself after 90 seconds, so it never runs forever. ' +
+            'အသံသွင်းခြင်း စက္ကန့် ၉၀ ပြည့်လို့ အလိုအလျောက် ရပ်လိုက်ပါပြီ။</p>' : '') +
+          '<p class="small muted" style="margin:8px 0 4px">Your voice (play it, then listen to the model again and compare). ' +
+          'သင့်အသံကို ပြန်နားထောင်ပြီး မော်ဒယ်နှင့် နှိုင်းယှဉ်ပါ။</p>' +
+          '<audio controls src="' + url + '" style="width:100%;max-width:420px"></audio>';
+      };
+      const requestStop = () => {
+        if (finished) return;
+        try { rec.stop(); } catch (e) { finishUi(true); return; }
+        /* Stop watchdog: if onstop never fires, reset the button and
+           release the microphone instead of staying on "Stop". */
+        stopTimer = setTimeout(() => finishUi(chunks.length === 0), 3000);
+      };
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.onstop = () => finishUi(false);
+      rec.onerror = () => finishUi(chunks.length === 0);
+      stream.getTracks().forEach(t => t.addEventListener("ended", requestStop));
+      btn._recStop = requestStop;
+      btn.dataset.recording = "1"; delete btn.dataset.recStarting;
+      btn.textContent = "Stop recording"; btn.classList.add("rec-on");
+      out.innerHTML = '<p class="small muted">Recording… speak now, then tap Stop recording. ' +
+        'It stops by itself after 90 seconds. အသံသွင်းနေသည် (ပြောပြီး Stop ကို နှိပ်ပါ၊ စက္ကန့် ၉၀ မှာ အလိုအလျောက် ရပ်မည်)။</p>';
+      try { rec.start(); } catch (e) { finishUi(true); return; }
+      /* Hard cap (Daily Speaking Loop, Talk, Shadowing, Ladder and
+         every other recorder): a forgotten recording must never
+         hold the microphone forever. 90 seconds is far longer than
+         any model sentence here. */
+      autoTimer = setTimeout(() => {
+        if (btn.dataset.recording) { autoStopped = true; requestStop(); }
+      }, 90000);
+      /* Leaving this tab/mode redraws the page: stop at once instead
+         of recording unseen behind another page. */
+      goneTimer = setInterval(() => {
+        if (!document.body.contains(btn)) requestStop();
+      }, 1000);
     });
   });
 }
@@ -7690,6 +7828,7 @@ function wireRecognition(scope) {
                           : 'Stark! All key words were heard. Now record yourself and compare your melody with the model.') +
           '</div>';
         reset();
+        try { rec.stop(); } catch (e) {} // end listening at once, never linger
       };
       rec.onerror = (e) => {
         if (settled || btn._recogSession !== session) return;
@@ -9607,6 +9746,32 @@ function ytCmd(func, args) {
     } catch (e) {}
   }
 }
+/* Pause the video and keep its exact place whenever it is no longer
+   in front of the learner: another tab/mode, the floating Dict panel
+   over it, or the app going to the background. Sound must never
+   continue from a hidden video; returning shows the same place. */
+function ytPauseKeepPlace() {
+  const frame = document.getElementById("ytFrame");
+  if (!frame) return;
+  if (ytPlayer && ytPlayer.getCurrentTime) {
+    try { const t = ytPlayer.getCurrentTime(); if (t > 0) state.ytTime = t; } catch (e) {}
+  }
+  ytCmd("pauseVideo", []);
+  if (state.ytPlaying) { state.ytPlaying = false; historySave(true); }
+}
+function ytTeardownKeepPlace() {
+  /* The iframe is about to be destroyed by a tab/mode redraw: pause
+     first, keep the place, stop the subtitle timer. */
+  ytPauseKeepPlace();
+  clearInterval(ytSubTimer); ytSubTimer = null;
+  ytPlayer = null; ytLoadedSel = null; ytGuardPushed = false;
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) return;
+  stopAudio(); // lesson sound never continues in the background
+  ytPauseKeepPlace();
+});
+window.addEventListener("pagehide", () => { stopAudio(); ytPauseKeepPlace(); });
 function ytSubBarHtml(line) {
   /* Burmese big + English under it. No German line here: the original
      Deutsch subtitles stay visible inside the video, nothing overlaps. */
@@ -9628,8 +9793,9 @@ function ytLoadSubs() {
   const subBases = ["assets/yt-subs/"];
   const subStable = "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/assets/yt-subs/";
   if (location.hostname !== "nyihtut6667-hub.github.io") subBases.push(subStable);
-  const fetchSubs = (i) => fetch(subBases[i] + sel + ".json", { cache: "no-cache" })
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  const fetchSubs = (i) => withTimeout(fetchWithTimeout(subBases[i] + sel + ".json",
+      { cache: "no-cache" }, 10000)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), 12000)
     .catch((err) => { if (i + 1 < subBases.length) return fetchSubs(i + 1); throw err; });
   fetchSubs(0)
     .then(lines => { if (state.ytSel === sel) { ytSubLines = lines; ytSubTick(true); } })
@@ -10858,6 +11024,7 @@ function wireReading(reading) {
   if (!btn || !out) return;
   const canRecord = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   let phase = "idle"; // idle | asking | recording | checking | done
+  let askSeq = 0; // cancels a stale microphone-permission wait
   let stream = null, recorder = null, chunks = [], audioCtx = null, timer = null;
   let frames = [], startedAt = 0, audioUrl = null;
   const bars = live ? [...live.querySelectorAll(".levelbars span")] : [];
@@ -10907,13 +11074,27 @@ function wireReading(reading) {
     btn.disabled = true; btn.classList.remove("finish");
     btn.textContent = "🎧 Checking your reading…";
     out.innerHTML = '<p style="margin:12px 0 0;font-weight:700" role="status">🎧 Checking your recording (pace, pauses and rhythm)…</p>';
+    /* Checking must never leave the button disabled forever: an
+       error or a hang resets it with a retry message. */
+    let checked = false;
+    const checkWatchdog = setTimeout(() => {
+      if (checked || phase !== "checking") return;
+      checked = true;
+      problem("Checking took too long. Tap Read aloud again and read once more. · စစ်ဆေးခြင်း ကြာလွန်းသည် (ထပ်ဖတ်ပါ)။");
+    }, 6000);
     setTimeout(() => {
-      const result = analyseReading(doneFrames, 50, reading.sentences.map(x => x.de));
-      phase = "done";
-      btn.disabled = false;
-      btn.textContent = "🎤 Read aloud again";
-      out.innerHTML = readingResultHtml(result);
-      out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (checked) return;
+      checked = true; clearTimeout(checkWatchdog);
+      try {
+        const result = analyseReading(doneFrames, 50, reading.sentences.map(x => x.de));
+        phase = "done";
+        btn.disabled = false;
+        btn.textContent = "🎤 Read aloud again";
+        out.innerHTML = readingResultHtml(result);
+        out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch (e) {
+        problem("Your reading could not be checked this time. Tap Read aloud again. · ဒီတစ်ခါ မစစ်နိုင်ပါ (ထပ်ဖတ်ပါ)။");
+      }
     }, 500);
   }
   async function start() {
@@ -10921,13 +11102,37 @@ function wireReading(reading) {
     out.innerHTML = "";
     if (recOut) recOut.innerHTML = "";
     phase = "asking";
-    btn.disabled = true;
-    btn.textContent = "Asking microphone permission… tap Allow";
+    btn.disabled = false; // tapping again cancels the wait (see below)
+    btn.textContent = "Asking microphone permission… tap Allow (tap here to cancel)";
+    const askId = ++askSeq;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true }
+      /* Permission wait with a hard timeout: an ignored or hung
+         prompt must not leave this button disabled on "Asking…"
+         forever. A stream arriving after timeout/cancel is stopped
+         at once, so the microphone never stays on unseen. */
+      stream = await new Promise((resolve, reject) => {
+        let done = false;
+        const timer = setTimeout(() => {
+          if (done || askId !== askSeq || phase !== "asking") return;
+          done = true;
+          phase = "idle";
+          btn.disabled = false;
+          btn.textContent = "🎤 Start reading aloud";
+          out.innerHTML = '<div class="scorebox mid" role="alert">🎤 Microphone did not answer. ' +
+            'Tap Start reading aloud again and tap Allow. · မိုက်ခရိုဖုန်း အဖြေမရပါ (ထပ်နှိပ်ပြီး Allow ကို နှိပ်ပါ)။</div>';
+        }, 20000);
+        navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true }
+        }).then((st) => {
+          if (done || askId !== askSeq) { st.getTracks().forEach(t => t.stop()); return; }
+          done = true; clearTimeout(timer); resolve(st);
+        }, (err) => {
+          if (done || askId !== askSeq) return;
+          done = true; clearTimeout(timer); reject(err);
+        });
       });
     } catch (error) {
+      if (askId !== askSeq) return;
       const name = error && error.name ? error.name : "";
       phase = "idle";
       btn.disabled = false;
@@ -10969,6 +11174,7 @@ function wireReading(reading) {
       const thresholds = [0.25, 0.45, 0.65, 0.85, 1];
       timer = setInterval(() => {
         if (!document.body.contains(btn)) { stopCapture(); phase = "idle"; return; }
+        if (document.hidden) { finish(); return; } // backgrounded: check what was read, release the mic
         analyser.getFloatTimeDomainData(buffer);
         let sum = 0, crossings = 0;
         for (let i = 0; i < buffer.length; i++) {
@@ -11000,6 +11206,12 @@ function wireReading(reading) {
   }
   btn.addEventListener("click", () => {
     if (phase === "recording") finish();
+    else if (phase === "asking") {
+      askSeq++; phase = "idle"; // cancel the wait; a late stream is stopped on arrival
+      btn.disabled = false;
+      btn.textContent = "🎤 Start reading aloud";
+      out.innerHTML = '<div class="scorebox mid" role="alert">🎤 Cancelled. Tap Start reading aloud when you are ready. · ပယ်ဖျက်လိုက်ပါပြီ (အဆင်သင့်ဖြစ်ရင် ထပ်နှိပ်ပါ)။</div>';
+    }
     else if (phase === "idle" || phase === "done") start();
   });
 }
@@ -11858,12 +12070,14 @@ const OPEN_POS = {
   x: ["word", "Partikel"], s: ["phrase", ""],
 };
 async function fetchGzipJson(url) {
-  const res = await fetch(url);
+  /* Hard timeouts: a hung dictionary request must reach the error
+     state with its Retry button, never spin forever. */
+  const res = await fetchWithTimeout(url, {}, 30000);
   if (!res.ok) throw new Error("HTTP " + res.status);
   if (typeof DecompressionStream === "undefined" || !res.body)
     throw new Error("gzip not supported on this browser");
   const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
-  return JSON.parse(await new Response(stream).text());
+  return withTimeout(new Response(stream).text().then((t) => JSON.parse(t)), 40000);
 }
 function openEntry(row, idx) {
   const [de, pos, artCode, gloss, extra, syn, ant, ipa, examples, level, rank] = row;
@@ -12313,6 +12527,7 @@ function viewDictionary() {
         searchEl.dispatchEvent(new Event("input", { bubbles: true }));
       }
       reset();
+      try { rec.stop(); } catch (e) {} // end listening at once, never linger
     };
     rec.onerror = (ev) => {
       if (ev && ev.error === "aborted") return;
@@ -14543,6 +14758,8 @@ function viewQA() {
   }
   function openPanel() {
     if (closingPanel || !panel.hidden) return;
+    ytPauseKeepPlace(); // panel covers the video: pause, keep the place
+    goBtn.disabled = false; // a lookup wait never leaves this button dead
     dismissHint();
     const sel = String(window.getSelection ? window.getSelection() : "").trim();
     if (sel && sel.length <= 300 && !panel.contains(document.activeElement)) {
@@ -14854,7 +15071,10 @@ function viewQA() {
     if (OPEN_WORD_STATE !== "ready" && OPEN_WORD_STATE !== "error") {
       out.innerHTML = '<div class="tr-result"><div class="tr-text" style="font-size:1rem">Opening the offline dictionary… · အဘိဓာန် ဖွင့်နေသည်…</div></div>';
       goBtn.disabled = true;
-      await loadOpenWords();
+      /* Never wait forever on a hung load: after 25s answer with the
+         course data already here; tapping again retries the rest. */
+      await Promise.race([loadOpenWords(),
+        new Promise((resolve) => setTimeout(resolve, 25000))]);
       if (seq !== trSeq) return; // a newer lookup replaced this one
       goBtn.disabled = false;
     }
