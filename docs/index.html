@@ -1016,7 +1016,7 @@ html,body{overflow-x:clip}
   </div>
   <button class="install-x" id="installClose" type="button" aria-label="လမ်းညွှန် ပိတ်ရန်">✕</button>
   <div id="apkRow" hidden>
-    <a class="btn primary" href="https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/download/v1.5/Lernen.bei.mir.v1.5.apk" target="_blank" rel="noopener noreferrer">↓ Android app download ဆွဲမယ် (v1.5)</a>
+    <a class="btn primary" href="https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/download/v1.6/Lernen.bei.mir.v1.6.apk" target="_blank" rel="noopener noreferrer">↓ Android app download ဆွဲမယ် (v1.6 Official Auto Update)</a>
   </div>
   <ol class="install-steps" id="installSteps"></ol>
   <p class="install-alt" id="installAlt" hidden></p>
@@ -15376,4 +15376,23 @@ if (initialPlace && initialPlace.tab === "speak" &&
   state.installReady = true;
   syncInstallCard();
 })();
-</script></body></html>
+</script><script>
+(function(){
+ var LATEST="1.6", MIN="1.6", URL="https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/download/v1.6/Lernen.bei.mir.v1.6.apk";
+ var app=new URLSearchParams(location.search).get("app");
+ function cmp(a,b){var x=a.split(".").map(Number),y=b.split(".").map(Number);for(var i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0}
+ // Future force update: app shells load live site with ?app=<version>. Older than MIN = force alarm, no dismiss.
+ // Web users (no app param) are NOT forced; they see a small update banner only on Android.
+ var force = app && cmp(app,MIN)<0;
+ var androidWeb = !app && /Android/i.test(navigator.userAgent);
+ if(!force && !androidWeb) return;
+ if(!force && sessionStorage.getItem("lbm-v16-banner")) return;
+ var d=document.createElement("div");
+ d.setAttribute("role","alertdialog"); d.setAttribute("aria-label","Update required");
+ d.style.cssText=force?"position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px;font-family:sans-serif":"position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;font-family:sans-serif";
+ d.innerHTML='<div style="background:#111827;color:#fff;border:2px solid #f2c14e;border-radius:18px;padding:22px;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5)"><div style="font-size:42px">🚨</div><h2 style="margin:8px 0">Update လုပ်ရပါမယ်</h2><p style="line-height:1.8">Deutsch Lernen bei mir <b>v'+LATEST+' Official Auto Update</b> ထွက်ပါပြီ။<br>v1.5 သုံးနေသူများ တစ်ခါပဲ Update လုပ်ပါ။ Uninstall မလုပ်ရပါ၊ data/progress မပျောက်ပါ။<br>ပြီးရင် internet ရှိတိုင်း Auto Update ဖြစ်ပါမယ်။</p><a href="'+URL+'" style="display:block;background:#dc2626;color:#fff;font-weight:700;padding:15px;border-radius:999px;text-decoration:none;margin-top:14px">⬇️ v'+LATEST+' Update Download</a>'+(force?'':'<button id="lbm-close" style="margin-top:10px;background:none;border:none;color:#d1d5db;padding:10px">နောက်မှ</button>')+'</div>';
+ document.body.appendChild(d);
+ var c=document.getElementById("lbm-close"); if(c)c.onclick=function(){sessionStorage.setItem("lbm-v16-banner","1");d.remove()};
+})();
+</script>
+</body></html>
