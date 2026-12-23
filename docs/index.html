@@ -6543,6 +6543,10 @@ function toast(msg) {
 let audioPlayer = null, playingKey = null, playingBtn = null;
 let playToken = 0, clipUrl = null;
 let audioCtx = null, bufferSource = null;
+let bundlesMissing = false; // recorded bundles not on this host (404): go straight to the online voice
+let onlineHostOk = -1;      // last online voice host that actually played; try it first
+let playerPrimed = false;   // audio element unlocked by a real tap (iOS needs this)
+let onlineTimer = null;     // watchdog for a hanging online voice host
 const clipCache = new Map();    // "bundle:offset" -> Promise<ArrayBuffer> (one clip)
 const decodedCache = new Map(); // "bundle:offset" -> Promise<AudioBuffer>
 const bundleCache = new Map();  // bundle index -> Promise<ArrayBuffer> (only if the host ignores Range)
@@ -6573,6 +6577,29 @@ function unlockAudio() {
     }
   } catch (e) { /* fall through to the audio element path */ }
   ensurePlayer(); // create the fallback element inside the tap too
+  primePlayer();
+}
+/* iOS only lets an audio element play later (after a download) if that
+   same element already played inside a tap. Play a silent instant once,
+   on the first tap anywhere, so every later listening button can use
+   the element path (recorded clip fallback and the online voice). */
+function primePlayer() {
+  const player = ensurePlayer();
+  if (playerPrimed || player._priming || playingKey) return;
+  const silent = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+  player._priming = true;
+  try {
+    player.src = silent;
+    const played = player.play();
+    if (played && played.then) played.then(() => {
+      player._priming = false; playerPrimed = true;
+      if (player.src === silent && !playingKey) {
+        player.pause();
+        try { player.currentTime = 0; } catch (e) {}
+      }
+    }).catch(() => { player._priming = false; });
+    else player._priming = false;
+  } catch (e) { player._priming = false; }
 }
 document.addEventListener("pointerdown", unlockAudio, { passive: true });
 if ("speechSynthesis" in window) {
@@ -6599,6 +6626,7 @@ function loadClip(clip) {
     const attempt = () => fetch(url, { headers: { Range: "bytes=" + start + "-" + (start + len - 1) } })
       .then((r) => {
         if (r.status === 206) return r.arrayBuffer();
+        if (r.status === 404 || r.status === 410) bundlesMissing = true;
         if (!r.ok) throw new Error("clip " + r.status);
         const bp = r.arrayBuffer();
         bp.catch(() => { if (bundleCache.get(clip[0]) === bp) bundleCache.delete(clip[0]); });
@@ -6606,7 +6634,7 @@ function loadClip(clip) {
         while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
         return bp.then(fromBundle);
       });
-    p = attempt().catch(() => attempt()); // one retry for flaky connections
+    p = attempt().catch((err) => { if (bundlesMissing) throw err; return attempt(); }); // one retry for flaky connections, never for a missing bundle
   }
   p = p.catch((err) => { clipCache.delete(id); throw err; });
   clipCache.set(id, p);
@@ -6634,8 +6662,9 @@ function stopAudio() {
     try { s.stop(); } catch (e) {}
     try { s.disconnect(); } catch (e) {}
   }
-  if (audioPlayer) { audioPlayer.pause(); audioPlayer._online = false;
-    audioPlayer.onended = null; audioPlayer.onerror = null;
+  if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
+  if (audioPlayer && !audioPlayer._priming) { audioPlayer.pause(); audioPlayer._online = false;
+    audioPlayer.onended = null; audioPlayer.onerror = null; audioPlayer.onplaying = null;
     try { audioPlayer.currentTime = 0; } catch (e) {} }
   /* Never revoke the clip URL while the player still points at it: that
      fires a media error on Android and looked like "audio is broken".
@@ -6647,7 +6676,12 @@ function stopAudio() {
 function ensurePlayer() {
   if (!audioPlayer) {
     audioPlayer = new Audio(); audioPlayer.preload = "auto";
-    audioPlayer.addEventListener("ended", () => { if (playingKey && !audioPlayer._online) stopAudio(); });
+    /* The online German voice (Google TTS) answers 404 when the request
+       carries this page as Referer, which silently killed every listening
+       button on hosts without the recorded bundles. Send no Referer. */
+    audioPlayer.referrerPolicy = "no-referrer";
+    audioPlayer.addEventListener("playing", () => { playerPrimed = true; });
+    audioPlayer.addEventListener("ended", () => { if (playingKey && !audioPlayer._online && !audioPlayer.src.startsWith("data:")) stopAudio(); }); // data: is the silent unlock prime, never a lesson clip
     audioPlayer.addEventListener("error", () => {
       /* Only a real failure of the clip that is meant to be playing now.
          Stale errors from a stopped/replaced clip stay silent. Online
@@ -6693,11 +6727,12 @@ function playRecorded(key, slow, clip) {
       try { src.disconnect(); } catch (e) {}
       playClipElement(key, slow, clip, token);
     }, 700);
-  }).catch(() => { if (token === playToken) playClipElement(key, slow, clip, token); });
+  }).catch(() => { if (token !== playToken) return; if (bundlesMissing) onlineSpeak(key, slow); else playClipElement(key, slow, clip, token); });
 }
 /* Same recorded clip through a plain audio element, for phones where
    WebAudio decoding is unavailable. */
 function playClipElement(key, slow, clip, token) {
+  if (bundlesMissing) { onlineSpeak(key, slow); return; }
   loadClip(clip).then((buf) => {
     if (token !== playToken) return;
     const oldUrl = clipUrl;
@@ -6719,12 +6754,17 @@ function playClipElement(key, slow, clip, token) {
     onlineSpeak(key, slow);
   });
 }
-/* Online German voice, used only when no recorded clip could play
-   (for example a copy of the app without the audio files). Two hosts:
-   either one is unreachable from some networks and in-app browsers. */
+/* Online German voice, used when no recorded clip could play (for
+   example a copy of the app without the audio bundle files, where every
+   bundle request 404s). Three hosts, because each one is unreachable or
+   refuses some networks, referers and in-app browsers; the host that
+   last actually played is tried first, and a watchdog moves to the next
+   host when one hangs instead of leaving the button silent forever.
+   The player sends no Referer (see ensurePlayer): with this page as
+   Referer, Google's voice answers 404 and no sound ever plays. */
 function onlineSpeak(text, slow) {
   const token = playToken;
-  const clean = String(text).replace(/🙂/g, "").replace(/\(Ihr Name\)/g, "")
+  const clean = String(text).replace(/\u{1F642}/gu, "").replace(/\(Ihr Name\)/g, "")
     .replace(/…/g, " ").replace(/\s+/g, " ").trim();
   const parts = [];
   let rest = clean;
@@ -6735,34 +6775,56 @@ function onlineSpeak(text, slow) {
     parts.push(rest.slice(0, cut + 1).trim()); rest = rest.slice(cut + 1).trim();
   }
   if (rest) parts.push(rest);
+  if (!parts.length) { stopAudio(); return; }
   const hosts = [
-    "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=de&q=",
-    "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=de&q="
+    (q) => "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=de&q=" + q,
+    (q) => "https://code.responsivevoice.org/getvoice.php?t=" + q +
+      "&tl=de&sv=g1&vn=&pitch=0.5&rate=" + (slow ? "0.35" : "0.5") + "&vol=1&gender=male",
+    (q) => "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=de&q=" + q
   ];
+  let order = hosts.map((unused, idx) => idx);
+  if (onlineHostOk > 0) order = [onlineHostOk].concat(order.filter((idx) => idx !== onlineHostOk));
   const player = ensurePlayer();
   player._online = true;
-  let i = 0, host = 0, attempt = 0;
+  let i = 0, hi = 0, attempt = 0;
   const next = () => {
     if (token !== playToken) return;
     if (i >= parts.length) { stopAudio(); return; }
+    const host = order[hi];
     const myAttempt = ++attempt;
     let settled = false;
     const bad = (err) => {
       if (settled || myAttempt !== attempt || token !== playToken) return;
       settled = true;
-      if (err && err.name === "NotAllowedError") {
+      if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
+      if (err && err.name === "NotAllowedError" && !playerPrimed) { // element not unlocked yet: the next tap primes it
         stopAudio(); toast("🔊 အသံအတွက် တစ်ခါ ထပ်နှိပ်ပါ။ Tap once more for sound."); return;
       }
-      if (host < hosts.length - 1) { host++; next(); return; }
-      player.onended = null; player.onerror = null;
+      if (hi < order.length - 1) { hi++; next(); return; }
+      player.onended = null; player.onerror = null; player.onplaying = null;
       deviceSpeak(text, slow);
     };
-    clipUrl = hosts[host] + encodeURIComponent(parts[i]);
+    clipUrl = hosts[host](encodeURIComponent(parts[i]));
     player.src = clipUrl;
-    player.playbackRate = slow ? 0.7 : 1; player.preservesPitch = true;
-    player.onended = () => { if (myAttempt === attempt) { i++; host = 0; next(); } };
+    /* ResponsiveVoice already slows its own rate; the others slow here. */
+    player.playbackRate = host === 1 ? 1 : (slow ? 0.7 : 1);
+    player.preservesPitch = true;
+    player.onplaying = () => {
+      if (myAttempt !== attempt || token !== playToken) return;
+      onlineHostOk = host;
+      if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
+    };
+    player.onended = () => {
+      if (myAttempt !== attempt || token !== playToken) return;
+      settled = true;
+      if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
+      i++; hi = 0; next();
+    };
     player.onerror = () => bad(null);
-    player.play().catch(bad);
+    if (onlineTimer) clearTimeout(onlineTimer);
+    onlineTimer = setTimeout(() => bad(new Error("online voice timeout")), 7000);
+    const played = player.play();
+    if (played && played.catch) played.catch(bad);
   };
   next();
 }
@@ -6837,7 +6899,7 @@ function speak(text, slow, btn) {
   playingKey = playId; playingBtn = btn || null;
   if (playingBtn) playingBtn.classList.add("playing");
   const clip = resolveClip(key);
-  if (!clip) { onlineSpeak(key, slow); return; }
+  if (!clip || bundlesMissing) { onlineSpeak(key, slow); return; }
   playRecorded(key, slow, clip);
 }
 const speakerSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
