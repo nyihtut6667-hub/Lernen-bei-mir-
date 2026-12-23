@@ -6544,6 +6544,7 @@ let audioPlayer = null, playingKey = null, playingBtn = null;
 let playToken = 0, clipUrl = null;
 let audioCtx = null, bufferSource = null;
 let bundlesMissing = false; // recorded bundles not on this host (404): go straight to the online voice
+let mp3BundlesMissing = false; // .mp3 bundles 404 here: skip straight to the base64 bundles below
 let onlineHostOk = -1;      // last online voice host that actually played; try it first
 let playerPrimed = false;   // audio element unlocked by a real tap (iOS needs this)
 let onlineTimer = null;     // watchdog for a hanging online voice host
@@ -6622,19 +6623,70 @@ function loadClip(clip) {
   if (cachedBundle) {
     p = cachedBundle.then(fromBundle);
   } else {
-    const url = "assets/audio-bundles/bundle-" + String(clip[0]).padStart(2, "0") + ".mp3";
-    const attempt = () => fetch(url, { headers: { Range: "bytes=" + start + "-" + (start + len - 1) } })
-      .then((r) => {
-        if (r.status === 206) return r.arrayBuffer();
-        if (r.status === 404 || r.status === 410) bundlesMissing = true;
-        if (!r.ok) throw new Error("clip " + r.status);
-        const bp = r.arrayBuffer();
-        bp.catch(() => { if (bundleCache.get(clip[0]) === bp) bundleCache.delete(clip[0]); });
-        bundleCache.set(clip[0], bp);
-        while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
-        return bp.then(fromBundle);
+    /* Recorded clips first from beside this page. A single-file copy
+       (for example the exported HTML on GitHub Pages or a downloaded
+       copy) has no assets/ folder next to it, so every relative bundle
+       request 404s there and the buttons used to fall through to the
+       online/device voices, which are silent on some phones. Fall back
+       to the same recorded bundles at their stable GitHub Pages address
+       (it serves CORS + Range) before giving up on the recording. */
+    const file = "bundle-" + String(clip[0]).padStart(2, "0") + ".mp3";
+    const stable = "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/assets/audio-bundles/";
+    const bases = [];
+    if (!mp3BundlesMissing) {
+      bases.push({ url: "assets/audio-bundles/" + file, b64: false });
+      if (location.hostname !== "nyihtut6667-hub.github.io")
+        bases.push({ url: stable + file, b64: false });
+    }
+    /* The GitHub copy of the bundles is stored as base64 text
+       (bundle-XX.mp3.b64, one line, no wrapping): the deploy route to
+       GitHub accepts text files only, so the binary .mp3 bundles
+       cannot be pushed there, and the exported single HTML therefore
+       had no recorded audio beside it. A Range request on the .b64
+       file still downloads only this clip: byte range -> base64
+       character range (aligned to 3-byte groups), decode, slice. */
+    bases.push({ url: stable + file + ".b64", b64: true });
+    const attempt = (base) => {
+      if (!base.b64) return fetch(base.url, { headers: { Range: "bytes=" + start + "-" + (start + len - 1) } })
+        .then((r) => {
+          if (r.status === 206) return r.arrayBuffer();
+          if (!r.ok) { const e = new Error("clip " + r.status); e.status = r.status; throw e; }
+          const bp = r.arrayBuffer();
+          bp.catch(() => { if (bundleCache.get(clip[0]) === bp) bundleCache.delete(clip[0]); });
+          bundleCache.set(clip[0], bp);
+          while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
+          return bp.then(fromBundle);
+        });
+      const charStart = Math.floor(start / 3) * 4;
+      const charEnd = Math.ceil((start + len) / 3) * 4 - 1;
+      return fetch(base.url, { headers: { Range: "bytes=" + charStart + "-" + charEnd } })
+        .then((r) => {
+          if (!r.ok) { const e = new Error("clip " + r.status); e.status = r.status; throw e; }
+          return r.text().then((text) => {
+            const bin = atob(text.replace(/\s+/g, ""));
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            if (r.status === 206) return bytes.buffer.slice(start - charStart / 4 * 3, start - charStart / 4 * 3 + len);
+            const bp = Promise.resolve(bytes.buffer); // host ignored Range: whole bundle, cache and slice
+            bundleCache.set(clip[0], bp);
+            while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
+            return fromBundle(bytes.buffer);
+          });
+        });
+    };
+    const tryBase = (i) => attempt(bases[i]).catch((err) => {
+      const missing = err && (err.status === 404 || err.status === 410);
+      if (!missing) return attempt(bases[i]).catch((err2) => { // one retry for flaky connections
+        if (i + 1 < bases.length) return tryBase(i + 1);
+        if (err2 && (err2.status === 404 || err2.status === 410)) bundlesMissing = true;
+        throw err2;
       });
-    p = attempt().catch((err) => { if (bundlesMissing) throw err; return attempt(); }); // one retry for flaky connections, never for a missing bundle
+      if (!bases[i].b64) mp3BundlesMissing = true; // .mp3 bundles are not on this host: base64 bundles from now on
+      if (i + 1 < bases.length) return tryBase(i + 1); // relative copy missing: use the stable recorded bundles
+      bundlesMissing = true; // no recorded bundles anywhere: go straight to the online voice from now on
+      throw err;
+    });
+    p = tryBase(0);
   }
   p = p.catch((err) => { clipCache.delete(id); throw err; });
   clipCache.set(id, p);
@@ -7527,6 +7579,7 @@ function wireRecorders(scope) {
   scope.querySelectorAll("[data-rec]").forEach(btn => {
     if (btn.dataset.recWired) return;
     btn.dataset.recWired = "1";
+    if (!btn.dataset.recLabel) btn.dataset.recLabel = btn.textContent;
     btn.addEventListener("click", async () => {
       const out = document.getElementById("recout-" + btn.dataset.rec);
       if (!navigator.mediaDevices || !window.MediaRecorder) {
@@ -7534,24 +7587,43 @@ function wireRecorders(scope) {
           'အသံသွင်းခြင်း မရနိုင်ပါ (မော်ဒယ်ကို နားထောင်ပြီး အတူတူ လိုက်ဆိုပါ)။</p>';
         return;
       }
-      if (btn.dataset.recording) { btn._rec.stop(); return; }
+      if (btn.dataset.recording) { try { btn._rec.stop(); } catch (e) {} return; }
+      if (btn.dataset.recStarting) return; // permission prompt already open: never open two streams
+      btn.dataset.recStarting = "1";
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const rec = new MediaRecorder(stream);
         const chunks = [];
+        let autoStopped = false, autoTimer = null;
         rec.ondataavailable = (e) => chunks.push(e.data);
         rec.onstop = () => {
+          if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
           stream.getTracks().forEach(t => t.stop());
-          btn.textContent = "Record myself"; btn.classList.remove("rec-on"); delete btn.dataset.recording;
+          btn.textContent = btn.dataset.recLabel; btn.classList.remove("rec-on");
+          delete btn.dataset.recording; delete btn.dataset.recStarting;
           const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
-          out.innerHTML = '<p class="small muted" style="margin:8px 0 4px">Your voice (play it, then listen to the model again and compare). ' +
+          out.innerHTML = (autoStopped
+            ? '<p class="small muted" style="margin:8px 0 4px">Recording stopped by itself after 90 seconds, so it never runs forever. ' +
+              'အသံသွင်းခြင်း စက္ကန့် ၉၀ ပြည့်လို့ အလိုအလျောက် ရပ်လိုက်ပါပြီ။</p>' : '') +
+            '<p class="small muted" style="margin:8px 0 4px">Your voice (play it, then listen to the model again and compare). ' +
             'သင့်အသံကို ပြန်နားထောင်ပြီး မော်ဒယ်နှင့် နှိုင်းယှဉ်ပါ။</p>' +
             '<audio controls src="' + url + '" style="width:100%;max-width:420px"></audio>';
         };
-        btn._rec = rec; btn.dataset.recording = "1"; btn.textContent = "Stop recording"; btn.classList.add("rec-on");
-        out.innerHTML = '<p class="small muted">Recording… speak now, then tap Stop recording.</p>';
+        btn._rec = rec; btn.dataset.recording = "1"; delete btn.dataset.recStarting;
+        btn.textContent = "Stop recording"; btn.classList.add("rec-on");
+        out.innerHTML = '<p class="small muted">Recording… speak now, then tap Stop recording. ' +
+          'It stops by itself after 90 seconds. အသံသွင်းနေသည် (ပြောပြီး Stop ကို နှိပ်ပါ၊ စက္ကန့် ၉၀ မှာ အလိုအလျောက် ရပ်မည်)။</p>';
         rec.start();
+        /* Watchdog: a forgotten recording must never hold the microphone
+           forever. 90 seconds is far longer than any model sentence here. */
+        autoTimer = setTimeout(() => {
+          if (btn._rec === rec && btn.dataset.recording) {
+            autoStopped = true;
+            try { rec.stop(); } catch (e) {}
+          }
+        }, 90000);
       } catch (e) {
+        delete btn.dataset.recStarting;
         out.innerHTML = '<p class="small muted">Microphone not allowed here (listen to the model and shadow out loud instead). ' +
           'မိုက်ခရိုဖုန်း ခွင့်မပြုထားပါ (မော်ဒယ်ကို နားထောင်ပြီး အတူတူ လိုက်ဆိုပါ)။</p>';
       }
@@ -7561,8 +7633,10 @@ function wireRecorders(scope) {
 function wireRecognition(scope) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   scope.querySelectorAll("[data-recog]").forEach(btn => {
+    if (btn.dataset.recogWired) return;
+    btn.dataset.recogWired = "1";
     const prompt = SPEAKING_PROMPTS.find(p => p.id === btn.dataset.recog);
-    if (!SR) {
+    if (!SR || !prompt) {
       btn.disabled = true;
       btn.textContent = "Word check not available on this phone";
       btn.title = "Use Record myself and compare with the model instead.";
@@ -7570,11 +7644,41 @@ function wireRecognition(scope) {
     }
     btn.addEventListener("click", () => {
       const out = document.getElementById("recogout-" + prompt.id);
+      /* Visible Stop: tapping again while listening ends this session. */
+      if (btn._recogStop) { btn._recogStop(false); return; }
+      const session = (btn._recogSession = (btn._recogSession || 0) + 1);
       const rec = new SR();
       rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
-      btn.disabled = true; btn.textContent = "Listening… speak now";
-      out.innerHTML = '<p class="small muted">Listening… speak German now. နားထောင်နေသည် (ဂျာမန်လို ပြောပါ)။</p>';
+      let settled = false, watchdog = null;
+      const couldNotHear = '<p class="small muted">I could not hear you. Tap Check my words and speak a little louder, ' +
+        'or use Record myself and compare with the model. အသံ မကြားရပါ (Check my words ကို ထပ်နှိပ်ပြီး ကျယ်ကျယ် ပြောပါ၊ ' +
+        'သို့မဟုတ် Record myself နဲ့ သွင်းပြီး မော်ဒယ်နှင့် နှိုင်းယှဉ်ပါ)။</p>';
+      const reset = () => {
+        if (btn._recogSession !== session) return; // a newer session owns the button now
+        if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+        btn._recogStop = null;
+        btn.disabled = false; btn.textContent = "Check my words"; btn.classList.remove("rec-on");
+      };
+      const finish = (message) => {
+        if (settled || btn._recogSession !== session) return;
+        settled = true;
+        if (message) out.innerHTML = message;
+        reset();
+        try { rec.abort(); } catch (e) { try { rec.stop(); } catch (e2) {} }
+      };
+      btn._recogStop = (timedOut) => finish(timedOut ? couldNotHear
+        : '<p class="small muted">Stopped. Tap Check my words when you are ready. ရပ်လိုက်ပါပြီ (အဆင်သင့်ဖြစ်ရင် Check my words ကို နှိပ်ပါ)။</p>');
+      btn.disabled = false; btn.textContent = "Stop listening · ရပ်မယ်"; btn.classList.add("rec-on");
+      out.innerHTML = '<p class="small muted">Listening… speak German now, then tap Stop listening if it does not finish by itself. ' +
+        'နားထောင်နေသည် (ဂျာမန်လို ပြောပါ၊ မပြီးရင် Stop listening ကို နှိပ်ပါ)။</p>';
+      /* Watchdog: some phones never fire onresult/onerror/onend (no
+         network speech service, silent room), which left this button
+         disabled on "Listening…" forever. After 12 seconds, abort,
+         reset the button and say so kindly in Burmese + English. */
+      watchdog = setTimeout(() => { if (btn._recogStop && btn._recogSession === session) btn._recogStop(true); }, 12000);
       rec.onresult = (e) => {
+        if (settled || btn._recogSession !== session) return;
+        settled = true;
         const text = e.results[0][0].transcript;
         const low = text.toLowerCase();
         const found = prompt.keywords.filter(k => low.includes(k));
@@ -7585,15 +7689,20 @@ function wireRecognition(scope) {
           (missing.length ? 'Try to also say: <strong class="font-de">' + esc(missing.join(", ")) + '</strong>. Listen to the model and shadow it once more.'
                           : 'Stark! All key words were heard. Now record yourself and compare your melody with the model.') +
           '</div>';
+        reset();
       };
-      rec.onerror = () => {
-        out.innerHTML = '<p class="small muted">Word check could not listen here (microphone or connection). ' +
-          'Use Record myself and compare with the model instead.</p>';
+      rec.onerror = (e) => {
+        if (settled || btn._recogSession !== session) return;
+        /* aborted/no-speech after our own Stop or watchdog is not a new error */
+        if (e && (e.error === "aborted")) return;
+        finish(e && e.error === "no-speech" ? couldNotHear
+          : '<p class="small muted">Word check could not listen here (microphone or connection). ' +
+            'Use Record myself and compare with the model instead. အသံစစ်ခြင်း မရပါ (Record myself ကို သုံးပါ)။</p>');
       };
-      rec.onend = () => { btn.disabled = false; btn.textContent = "Check my words"; };
+      rec.onend = () => { if (!settled && btn._recogSession === session) finish(couldNotHear); else reset(); };
       try { rec.start(); } catch (err) {
-        btn.disabled = false; btn.textContent = "Check my words";
-        out.innerHTML = '<p class="small muted">Word check could not start here (use Record myself instead).</p>';
+        finish('<p class="small muted">Word check could not start here (use Record myself instead). ' +
+          'အသံစစ်ခြင်း မစနိုင်ပါ (Record myself ကို သုံးပါ)။</p>');
       }
     });
   });
@@ -9514,7 +9623,15 @@ function ytLoadSubs() {
       '<div class="yt-sub-en">No Burmese subtitles yet.</div>';
     return;
   }
-  fetch("assets/yt-subs/" + sel + ".json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  /* Single-file copies have no assets/ beside them: fall back to the
+     stable GitHub Pages copy of the subtitle files, like the audio. */
+  const subBases = ["assets/yt-subs/"];
+  const subStable = "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/assets/yt-subs/";
+  if (location.hostname !== "nyihtut6667-hub.github.io") subBases.push(subStable);
+  const fetchSubs = (i) => fetch(subBases[i] + sel + ".json", { cache: "no-cache" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .catch((err) => { if (i + 1 < subBases.length) return fetchSubs(i + 1); throw err; });
+  fetchSubs(0)
     .then(lines => { if (state.ytSel === sel) { ytSubLines = lines; ytSubTick(true); } })
     .catch(() => {
       const barNow = document.getElementById("ytSubBar");
@@ -12162,25 +12279,48 @@ function viewDictionary() {
   if (micBtn) micBtn.addEventListener("click", () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { toast("Voice search is not available on this phone (type instead)."); return; }
+    if (micBtn._dictRecStop) { micBtn._dictRecStop(false); return; } // tap again = Stop
+    const session = (micBtn._dictRecSession = (micBtn._dictRecSession || 0) + 1);
     const rec = new SR();
     rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
+    let settled = false, watchdog = null;
+    const reset = () => {
+      if (micBtn._dictRecSession !== session) return;
+      if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+      micBtn._dictRecStop = null;
+      micBtn.classList.remove("listening");
+      micBtn.setAttribute("aria-label", "Search by voice, speak German · အသံဖြင့်ရှာရန်");
+    };
+    const finish = (message) => {
+      if (settled || micBtn._dictRecSession !== session) return;
+      settled = true;
+      if (message) toast(message);
+      reset();
+      try { rec.abort(); } catch (e) { try { rec.stop(); } catch (e2) {} }
+    };
+    micBtn._dictRecStop = (timedOut) => finish(timedOut
+      ? "I could not hear you. Tap the microphone and speak again, or type instead. · အသံ မကြားရပါ၊ ထပ်ပြောပါ သို့မဟုတ် ရိုက်ထည့်ပါ။"
+      : null);
     micBtn.classList.add("listening");
-    micBtn.setAttribute("aria-label", "Listening… speak German now");
+    micBtn.setAttribute("aria-label", "Listening… speak German now, tap again to stop");
+    watchdog = setTimeout(() => { if (micBtn._dictRecStop && micBtn._dictRecSession === session) micBtn._dictRecStop(true); }, 12000);
     rec.onresult = (ev) => {
+      if (settled || micBtn._dictRecSession !== session) return;
+      settled = true;
       const text = ev.results[0][0].transcript.trim();
       if (text) {
         searchEl.value = text;
         searchEl.dispatchEvent(new Event("input", { bubbles: true }));
       }
+      reset();
     };
-    rec.onerror = () => toast("Microphone could not listen here (type instead). · အသံဖြင့် မရပါ၊ ရိုက်ထည့်ပါ။");
-    rec.onend = () => {
-      micBtn.classList.remove("listening");
-      micBtn.setAttribute("aria-label", "Search by voice, speak German · အသံဖြင့်ရှာရန်");
+    rec.onerror = (ev) => {
+      if (ev && ev.error === "aborted") return;
+      finish("Microphone could not listen here (type instead). · အသံဖြင့် မရပါ၊ ရိုက်ထည့်ပါ။");
     };
+    rec.onend = () => { if (!settled) finish(null); else reset(); };
     try { rec.start(); } catch (err) {
-      micBtn.classList.remove("listening");
-      toast("Voice search could not start here (type instead).");
+      finish("Voice search could not start here (type instead).");
     }
   });
   document.getElementById("dictClear").addEventListener("click", () => {
@@ -13291,23 +13431,34 @@ function viewChapter(id) {
         out.innerHTML = '<p class="small muted">Recording is not available here (listen and shadow out loud instead).</p>';
         return;
       }
-      if (btn.dataset.recording) { btn._rec.stop(); return; }
+      if (btn.dataset.recording) { try { btn._rec.stop(); } catch (err) {} return; }
+      if (btn.dataset.recStarting) return;
+      btn.dataset.recStarting = "1";
+      if (!btn.dataset.recLabel) btn.dataset.recLabel = btn.textContent;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const rec = new MediaRecorder(stream);
         const chunks = [];
+        let autoStopped = false, autoTimer = null;
         rec.ondataavailable = (e) => chunks.push(e.data);
         rec.onstop = () => {
+          if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
           stream.getTracks().forEach(t => t.stop());
-          btn.textContent = "Record"; delete btn.dataset.recording;
+          btn.textContent = btn.dataset.recLabel; delete btn.dataset.recording; delete btn.dataset.recStarting;
           const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
-          out.innerHTML = '<p class="small muted" style="margin:8px 0 4px">Your voice (play it, then listen to the model again):</p>' +
+          out.innerHTML = (autoStopped
+            ? '<p class="small muted" style="margin:8px 0 4px">Recording stopped by itself after 90 seconds. အသံသွင်းခြင်း စက္ကန့် ၉၀ ပြည့်လို့ အလိုအလျောက် ရပ်လိုက်ပါပြီ။</p>' : '') +
+            '<p class="small muted" style="margin:8px 0 4px">Your voice (play it, then listen to the model again):</p>' +
             '<audio controls src="' + url + '" style="width:100%;max-width:420px"></audio>';
         };
-        btn._rec = rec; btn.dataset.recording = "1"; btn.textContent = "Stop";
-        out.innerHTML = '<p class="small muted">Recording… speak now, then tap Stop.</p>';
+        btn._rec = rec; btn.dataset.recording = "1"; delete btn.dataset.recStarting; btn.textContent = "Stop";
+        out.innerHTML = '<p class="small muted">Recording… speak now, then tap Stop. It stops by itself after 90 seconds.</p>';
         rec.start();
+        autoTimer = setTimeout(() => {
+          if (btn._rec === rec && btn.dataset.recording) { autoStopped = true; try { rec.stop(); } catch (err) {} }
+        }, 90000);
       } catch (e) {
+        delete btn.dataset.recStarting;
         out.innerHTML = '<p class="small muted">Microphone not allowed here (listen and shadow out loud instead). ' +
           'မိုက်ခရိုဖုန်း ခွင့်မပြုထားပါ (နားထောင်ပြီး အတူတူ လိုက်ဆိုပါ)။</p>';
       }
