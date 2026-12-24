@@ -4552,7 +4552,7 @@ const state = {
   qaCat: "all", qaQuery: "", qaAsk: "", qaAnswerHtml: "",
   dictQuery: "", dictKind: "all", dictLevel: "all", dictLetter: "", dictAZ: false,
   dictId: null, dictFavs: {}, dictRecent: [], dictMode: "words", dictTense: "praesens", dictSentLevel: "all",
-  labMode: "loop", labMistakes: [], labReviewOpen: {}, rcPlace: "hellotalk", rcGroup: "opening", vidCat: "all", vidLevel: "all",
+  labMode: "chunks", labMistakes: [], labReviewOpen: {}, rcPlace: "hellotalk", rcGroup: "opening", vidCat: "all", vidLevel: "all",
   ytSel: "D91icSuPYQ4", ytSub: "my", ytPlaying: false, ytTime: 0, // YouTube in-app player, this visit
   survSit: null, survIdx: 0, survSeen: {}, // Survival Phrases card flow, this visit
   labLoop: null, labChunks: null, labChunkPack: "all", labLadder: null, labMission: null, labTimer: null,
@@ -7908,15 +7908,15 @@ function countWords(text) {
    A1 to B2 game. Sound uses the bundled recordings where a phrase
    has one, and the phone voice otherwise. */
 const LAB_MODES = [
-  ["chunks", "Chunks", "ဝါကျတို မှတ်ပြီး ပြော"],
-  ["ladder", "Fluency Ladder", "အချိန်တိုတိုနှင့် ပြန်ပြော"],
-  ["mission", "Kita Mission", "Kita အလုပ် စကား"],
+  ["chunks", "Chunks", "ဝါကျတို မှတ်ပြီး ပြော · 3 min"],
+  ["shadow", "Shadowing", "နားထောင်၍ လိုက်ပြော · 5 min"],
+  ["ladder", "Fluency Ladder", "အချိန်တိုတိုနှင့် ပြန်ပြော · 7 min"],
+  ["mission", "Kita Mission", "Kita အလုပ် စကား · 7 min"],
+  ["review", "Fix 3", "အမှား ၃ ခု ပြင်ပြီး ပြန်ပြော · 3 min"],
   ["talk", "Talk", "WangLin နှင့် စကားပြော"],
-  ["shadow", "Shadowing", "နားထောင်၍ လိုက်ပြော"],
   ["role", "Role Play", "အခန်းကဏ္ဍ သရုပ်ဆောင်"],
   ["pron", "Pronunciation", "အသံထွက် လေ့ကျင့်"],
   ["register", "du vs Sie", "ရင်းနှီး / ယဉ်ကျေး"],
-  ["review", "Mistake Bank", "အမှား ၃ ခု ပြင်ပြီး ပြန်ပြော"],
   ["game", "Goethe Game", "A1–B2 စာမေးပွဲ ဂိမ်း"],
 ];
 function labAddMistake(kind, wrong, right, noteMy, noteEn) {
@@ -8409,7 +8409,7 @@ function labReviewHtml() {
     return '<div class="lab-stage"><p class="lab-big font-de">Noch keine Fehler</p>' +
       '<p class="muted" style="margin:4px 0 0">ဒီ visit တွင် အမှား မရှိသေးပါ။ Talk, Role Play, du vs Sie နှင့် Goethe Game တွင် မှားသော အဖြေများ ဒီမှာ စုပြီး ပြန်လေ့ကျင့်နိုင်မည်။<br>' +
       'Mistakes from Chunks, Ladder, ' + esc(labInterest()[3]) + ', Talk, Role Play, du vs Sie and the Goethe Game collect here for this visit.</p></div>' +
-      '<div class="btnrow"><button class="btn primary" data-lab-goto="loop">Start Daily Loop</button>' +
+      '<div class="btnrow"><button class="btn primary" data-lab-goto="chunks">Chunks</button>' +
       '<button class="btn" data-lab-goto="chunks">Chunks</button>' +
       '<button class="btn" data-lab-goto="mission">' + esc(labInterest()[3]) + '</button></div>';
   }
@@ -10096,13 +10096,8 @@ function labVideosHtml() {
 /* ----- Lab shell ----- */
 function speakingLabHtml() {
   return '<h2 class="section" id="speakingLab">Speaking Lab · စကားပြော လေ့ကျင့်ခန်း</h2>' +
-    '<p class="sub">နေ့တိုင်း Daily Speaking Loop တစ်ခုပဲ လုပ်ပါ (25 မိနစ်၊ အလုပ်များရင် 10 မိနစ်)။ ' +
-    'အဆင့်တွေက ရှိပြီးသား လေ့ကျင့်ခန်းတွေကို အစဉ်လိုက် ချိတ်ပေးမည်။ (One loop a day, step by step.)</p>' +
+    '<p class="sub">လေ့ကျင့်ချင်တဲ့ category တစ်ခုကို ရွေးပါ။ တစ်ခုချင်းစီ သူ့နေရာမှာပဲ ရှိပါတယ်။ (Pick one category. Each practice is in its own place.)</p>' +
     '<section class="card lab-card">' +
-    '<button class="lab-loop-hero" data-lab-mode="loop" aria-pressed="' + (state.labMode === "loop") + '">' +
-    '<span><b>▶ Heute sprechen · ဒီနေ့ စကားပြောမယ်</b>' +
-    '<small id="labHeroLoopSmall">Daily Speaking Loop · 25 min (busy day 10 min) · Chunks → Shadowing → Ladder → ' + esc(labInterest()[3]) + ' → Fix 3</small></span>' +
-    '<span class="arr">›</span></button>' +
     '<button class="lab-surv-hero" data-lab-mode="survival" aria-pressed="' + (state.labMode === "survival") + '">' +
     '<span><b>Survival Phrases · နေ့စဉ်သုံး အရေးကြီးဝါကျများ</b>' +
     '<small>20 situations · 300 phrases · တစ်ခုချင်းစီ ကြည့်ရန် (ပေါင်မုန့်ဆိုင်၊ ဆရာဝန်၊ Amt၊ အရေးပေါ် …)</small></span>' +
@@ -10115,7 +10110,7 @@ function speakingLabHtml() {
     '<span><b>German Videos · German video ကြည့်မယ်</b>' +
     '<small>YouTube နဲ့ချိတ်ထားတယ် · app ထဲမှာပဲ ကြည့်ရမယ် · မြန်မာ/English subtitle</small></span>' +
     '<span class="arr">›</span></button>' +
-    '<p class="lab-more">More practice · တစ်ခုချင်း လေ့ကျင့်ရန်</p>' +
+    '<p class="lab-more">Categories · အမျိုးအစားများ</p>' +
     '<div class="lab-modes" id="labModes" role="group" aria-label="Speaking Lab modes">' +
     LAB_MODES.map(([id, label, my]) =>
       '<button data-lab-mode="' + id + '" aria-pressed="' + (state.labMode === id) + '">' +
@@ -10125,22 +10120,10 @@ function speakingLabHtml() {
     '</div><div id="labPanel" style="margin-top:16px"></div></section>';
 }
 function labPanelHtml() {
-  const html = ({ loop: labLoopHtml, chunks: labChunksHtml, ladder: labLadderHtml, mission: labMissionHtml,
+  if (state.labMode === "loop") state.labMode = "chunks";
+  return ({ chunks: labChunksHtml, ladder: labLadderHtml, mission: labMissionHtml,
     survival: labSurvivalHtml, realchat: labRealChatHtml, videos: labVideosHtml, talk: labTalkHtml, shadow: labShadowHtml, role: labRoleHtml, pron: labPronHtml,
     register: labRegisterHtml, review: labReviewHtml, game: labGameHtml })[state.labMode]();
-  const loop = state.labLoop;
-  if (state.labMode !== "loop" && state.labMode !== "survival" && state.labMode !== "realchat" && state.labMode !== "videos" && loop && !loop.finished) {
-    const plan = LAB_LOOP_PLANS[loop.plan];
-    const step = plan.steps[loop.step];
-    /* Only show the loop banner inside the practice that is the current
-       loop step. Opening Shadowing directly must not show a stale
-       Step 1 Chunks banner above it. */
-    if (step.mode !== state.labMode) return html;
-    return '<div class="lab-backbar"><span>Daily Loop · Step ' + (loop.step + 1) + '/' + plan.steps.length +
-      ' · ' + esc(step.title.replace(/^\d+\.\s*/, "").replace("Kita Mission", labInterest()[3])) + ' (' + step.mins + ' min)</span>' +
-      '<button class="btn primary" data-lab-goto="loop">Back to Loop · Loop သို့ ပြန်</button></div>' + html;
-  }
-  return html;
 }
 let labPanelTouched = false;
 /* Redraw the lab in place. Rating / answering / finishing keeps the
@@ -10535,9 +10518,6 @@ function wireLabPanel(panel) {
     const name = labInterest()[3];
     const modeLbl = document.querySelector('[data-lab-mode="mission"] .lab-mode-label');
     if (modeLbl) modeLbl.textContent = name;
-    const heroSmall = document.getElementById("labHeroLoopSmall");
-    if (heroSmall) heroSmall.textContent =
-      "Daily Speaking Loop · 25 min (busy day 10 min) · Chunks → Shadowing → Ladder → " + name + " → Fix 3";
     toast("Mein Ziel: " + labInterest()[1] + " · ရည်မှန်းချက် ပြောင်းပြီးပါပြီ");
     drawLabPanel();
   });
@@ -11324,7 +11304,7 @@ function viewToday() {
     '<li><button data-open-dict><b>Dict · အဘိဓာန်</b><span>glass ခလုတ်ထဲမှာ · စကားလုံး 60,000+ ရှာရန်</span><span class="arr">›</span></button></li>' +
     '<li><button data-go="grammar"><b>Grammar · သဒ္ဒါ</b><span>A1–B2 အခန်း ' + LESSONS.length + ' ခန်း + အရေးကြီးမှတ်စု</span><span class="arr">›</span></button></li>' +
     '<li><button data-go="practice"><b>Practice</b><span>Flashcards နဲ့ ပြန်မှတ်ရန်</span><span class="arr">›</span></button></li>' +
-    '<li><button data-go="speak" data-anchor="speakingLab"><b>Speaking Lab</b><span>Daily Loop 25 min · Chunks · Ladder · Kita Mission</span><span class="arr">›</span></button></li>' +
+    '<li><button data-go="speak" data-anchor="speakingLab"><b>Speaking Lab</b><span>Chunks · Shadowing · Ladder · Mission · Fix 3</span><span class="arr">›</span></button></li>' +
     '<li><button data-realchat-open><b>Real Chat</b><span>တကယ့်လူတွေနဲ့ စကား · HelloTalk</span><span class="arr">›</span></button></li>' +
     '<li><button data-videos-open><b>German Videos</b><span>YouTube app ထဲကြည့် · မြန်မာ/English subtitle</span><span class="arr">›</span></button></li>' +
     '<li><button data-survival-open><b>Survival Phrases</b><span>အခြေအနေ 20 · ဝါကျ 300 · တစ်ခုချင်းစီ</span><span class="arr">›</span></button></li>' +
@@ -11396,7 +11376,7 @@ function viewToday() {
     '<article class="card"><h3>Learners Dictionary · အဘိဓာန်</h3><p class="small muted">Our own big dictionary inside this app (60,000 words, levels ≈A1–C2 approximate by frequency, + 80,000 example sentences): search in Deutsch, English or မြန်မာ (meanings, der/die/das in colour, full conjugation & declension tables, synonyms, grammar insights and audio). No other app to open.</p><div class="btnrow"><button class="btn primary" data-open-dict>Open dictionary · glass ခလုတ်</button></div></article>' +
     '<article class="card"><h3>Grammar chapters A1–B2</h3><p class="small muted">' + LESSONS.length + ' chapters with highlighted important notes, exercises, a small Prüfung exam, pronunciation drills and a cheat sheet. B1 and B2 are open early (peek ahead and use polite forms today).</p><div class="btnrow"><button class="btn primary" data-go="grammar">Open chapters</button></div></article>' +
     '<article class="card"><h3>Wichtige Grammatik-Notizen A1–B2</h3><p class="small muted">Important grammar notes arranged A1 to B2 in Spektrum Deutsch + Grammatik aktiv order (formula, Burmese explanation, highlighted key parts and an exam tip in every note). Clear for memorising and exam revision.</p><div class="btnrow"><button class="btn primary" data-go="grammar">Open notes</button></div></article>' +
-    '<article class="card"><h3>Speaking Lab + Speak &amp; Write</h3><p class="small muted">Daily Speaking Loop (25 or 10 min): Chunks, Shadowing, Fluency Ladder, Kita Mission, then fix 3 mistakes in the Mistake Bank. Plus Talk with WangLin, Role Play, Pronunciation, du vs Sie and the Goethe Game.</p><div class="btnrow"><button class="btn primary" data-go="speak" data-anchor="speakingLab">Open Speaking Lab</button></div></article>' +
+    '<article class="card"><h3>Speaking Lab + Speak &amp; Write</h3><p class="small muted">Each practice is in its own category: Chunks, Shadowing, Fluency Ladder, Kita Mission and Fix 3. Plus Talk with WangLin, Role Play, Pronunciation, du vs Sie and the Goethe Game.</p><div class="btnrow"><button class="btn primary" data-go="speak" data-anchor="speakingLab">Open Speaking Lab</button></div></article>' +
     '<article class="card"><h3>Flashcards</h3><p class="small muted">Nouns with Artikel + Plural, verbs with Präsens, Präteritum and Perfekt. Hard words come back sooner.</p><div class="btnrow"><button class="btn primary" data-go="practice">Practice now</button></div></article>' +
     '<article class="card"><h3>School book: Schritte plus Neu A1.1–B1.2</h3><p class="small muted">All 42 Lektionen (Buch 1–6) in book order, each with a lesson and 3 exercises in English and Burmese. Kursbuch in class, Arbeitsbuch at home, then practise here.</p><div class="btnrow"><button class="btn primary" data-go="mentor" data-anchor="schrittePath">Open all 42 Lektionen</button></div></article>' +
     '<article class="card"><h3>Grammatik aktiv: all 100 Kapitel</h3><p class="small muted">A1–B1 Kapitel 1–80 plus B1+ review Kapitel 1–20, in book order. Clear lesson and 3 exercises in every Kapitel, in English and Burmese.</p><div class="btnrow"><button class="btn primary" data-go="grammar" data-anchor="grammatikAktiv">Open all 100 Kapitel</button></div></article>' +
