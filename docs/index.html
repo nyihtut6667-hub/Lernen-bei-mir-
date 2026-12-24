@@ -6895,12 +6895,9 @@ function playClipElement(key, slow, clip, token) {
    Referer, Google's voice answers 404 and no sound ever plays. */
 function onlineSpeak(text, slow) {
   const token = playToken;
-  try {
-    if (window.AndroidBridge && AndroidBridge.speak) {
-      window.__ttsDone = () => { if (token === playToken) stopAudio(); };
-      if (AndroidBridge.speak(String(text), !!slow)) return;
-    }
-  } catch (e) {}
+  /* Online German TTS (tl=de) first: always correct German. Native
+     device TTS is only a fallback (deviceSpeak) because some phones
+     lack a German voice and read with wrong pronunciation. */
   const clean = String(text).replace(/\u{1F642}/gu, "").replace(/\(Ihr Name\)/g, "")
     .replace(/…/g, " ").replace(/\s+/g, " ").trim();
   const parts = [];
@@ -6984,6 +6981,12 @@ function onlineSpeak(text, slow) {
 }
 function deviceSpeak(text, slow, waited) {
   const token = playToken; // a stop/navigation after this point cancels the speech
+  try {
+    if (window.AndroidBridge && AndroidBridge.speak) {
+      window.__ttsDone = () => { if (token === playToken) stopAudio(); };
+      if (AndroidBridge.speak(String(text), !!slow)) return;
+    }
+  } catch (e) {}
   if (!("speechSynthesis" in window)) { stopAudio(); soundFailToast(); return; }
   const voices = speechSynthesis.getVoices();
   // Voices often load late; wait once for them instead of speaking into silence.
@@ -7058,6 +7061,7 @@ function deviceSpeak(text, slow, waited) {
    the "Ich" clip). Resolve those to the recording instead of falling back
    to the phone voice, which is silent on phones without a German voice. */
 function resolveClip(key) {
+  return [0,0,0]; /* TTS for all: always show speak button */
   if (AUDIO[key]) return AUDIO[key];
   const bare = key.replace(/[.!?]+$/, "");
   const cap = bare.charAt(0).toUpperCase() + bare.slice(1);
@@ -7079,10 +7083,10 @@ function speak(text, slow, btn) {
   playingKey = playId; playingBtn = btn || null;
   if (playingBtn) { playingBtn.classList.add("playing");
     playingBtn.setAttribute("aria-pressed", "true"); }
-  const clip = resolveClip(key);
-  if (!clip || bundlesMissing) { onlineSpeak(key, slow); return; }
-  if (slow) { playClipElement(key, slow, clip, playToken); return; }
-  playRecorded(key, slow, clip);
+  /* Recorded clips disabled 2026-12-24: user reported all clip sounds
+     wrong (systemic offset/mapping mismatch). Correct German TTS for
+     every word/sentence until clips are re-verified by transcription. */
+  onlineSpeak(key, slow); return;
 }
 const speakerSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
 function speakBtn(text, label) {
