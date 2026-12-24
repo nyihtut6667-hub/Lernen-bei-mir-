@@ -80,6 +80,18 @@ a{color:var(--accent);font-weight:600}
 .bottomnav button[aria-selected="true"]{color:var(--accent)}
 .bottomnav svg{width:22px;height:22px}
 @media(min-width:820px){.bottomnav{display:none}}
+/* Pinterest-style footer */
+.bottomnav{background:#fff;border-top:1px solid #eee;box-shadow:0 -6px 24px rgba(0,0,0,.08);padding-top:6px;overflow:visible}
+@media(prefers-color-scheme:dark){.bottomnav{background:#fff}}
+.bottomnav button{color:#767676;font-weight:600;gap:3px;transition:transform .18s,color .18s}
+.bottomnav button svg{stroke-width:1.6}
+.bottomnav button[aria-selected="true"]{color:#111}
+.bottomnav button:active{transform:scale(.92)}
+.bottomnav button.nav-center{position:relative;color:#111}
+.bottomnav button.nav-center .nav-ico{width:54px;height:54px;margin-top:-30px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;border:5px solid #fff;box-shadow:0 -4px 0 #fff,0 8px 20px rgba(0,0,0,.22);transition:transform .25s cubic-bezier(.34,1.8,.64,1)}
+.bottomnav button.nav-center svg{width:26px;height:26px;stroke-width:2}
+.bottomnav button.nav-center:active .nav-ico,.bottomnav button.nav-center[aria-selected="true"] .nav-ico{transform:translateY(-3px) scale(1.06) rotate(-4deg);background:#e60023}
+
 
 /* hero */
 .hero{margin:14px 0 6px;background:var(--accent);color:var(--on-accent);border-radius:20px;
@@ -1022,7 +1034,7 @@ html,body{overflow-x:clip}
 .yt-card .vid-actions .btn{pointer-events:none}
 
 </style>
-<meta name="lbm-build" content="20261224-0318-pinkhand">
+<meta name="lbm-build" content="20261224-0322-pinterestfooter">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 </head>
 <body>
@@ -7333,8 +7345,8 @@ function renderNav() {
   document.getElementById("tabs").innerHTML = TABS.map(([id, label]) =>
     '<button type="button" data-tab="' + id + '" aria-selected="' + (state.tab === id) + '">' + label + '</button>').join("");
   document.getElementById("bottomnav").innerHTML = TABS.map(([id, label, icon]) =>
-    '<button type="button" data-tab="' + id + '" aria-selected="' + (state.tab === id) + '">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + label + '</button>').join("");
+    '<button type="button" class="' + (id === "practice" ? "nav-center" : "") + '" data-tab="' + id + '" aria-selected="' + (state.tab === id) + '">' +
+    '<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg></span>' + label + '</button>').join("");
   const fabEl = document.getElementById("trFab");
   fabEl.classList.toggle("on-dict", state.tab === "dict");
   /* Floating glass button hides while inside the dictionary feature;
@@ -15556,7 +15568,7 @@ if (initialPlace && initialPlace.tab === "speak" &&
 </script>
 <script>
 (function(){
- var BUILD="20261224-0318-pinkhand";
+ var BUILD="20261224-0322-pinterestfooter";
  var checking=false;
  function check(){
   if(checking||!navigator.onLine) return; checking=true;
