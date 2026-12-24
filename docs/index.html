@@ -1075,8 +1075,45 @@ input,select,textarea{border-radius:14px!important}
 .bottomnav button.nav-center .nav-ico{background:#0a2456;border-color:#fff}
 .bottomnav button.nav-center:active .nav-ico,.bottomnav button.nav-center[aria-selected="true"] .nav-ico{background:#0f766e}
 
+
+/* Option 4 Minimal & Elegant */
+body{background:#fff;color:#111}
+.topbar{background:rgba(255,255,255,.97);border-bottom:1px solid #e7e7e7;box-shadow:none}
+.hero{background:#fff!important;color:#111;border:none;border-radius:0;box-shadow:none;padding:22px 4px 10px;overflow:visible}
+.hero::after{display:none!important}
+.hero h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.01em;color:#111;max-width:100%;font-size:clamp(2.1rem,8vw,3rem);line-height:1.12}
+.hero p{color:#555;max-width:100%}
+.hero .hero-date{color:#888;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.72rem}
+.hero .hero-creator{background:#fff;border:1px solid #e7e7e7;box-shadow:none;max-width:max-content}
+.hero-creator strong{color:#111}.hero-creator small{color:#888}
+.hero-search{background:#fff;border:none;border-bottom:1px solid #111;border-radius:0;box-shadow:none;padding:13px 2px;color:#777;width:100%}
+.hero-search b{background:#111;color:#fff;border-radius:999px}
+.hero-progress{background:#fff;border:1px solid #e7e7e7;border-radius:14px;box-shadow:none}
+.hero-progress .hp-top{color:#111;font-weight:700}
+.hero-progress .hp-bar{height:3px;background:#e7e7e7}
+.hero-progress .hp-fill{background:#111}
+.lernkarten{color:#111;font-size:1.05rem;font-weight:800;border-bottom:1px solid #e7e7e7;padding-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
+.lernkarten small{color:#999;font-weight:500}
+.hero-features{grid-template-columns:1fr;gap:0;margin-top:0}
+.hero-features li{border-bottom:1px solid #eee}
+.hero-features button{background:#fff!important;border:none;border-radius:0;box-shadow:none;min-height:54px;padding:12px 2px;flex-direction:row;align-items:center;gap:10px;color:#111;font-size:.9rem}
+.hero-features button b{font-size:.95rem;font-weight:700;min-width:128px;color:#111}
+.hero-features button span{color:#888}
+.hero-features .arr{margin:0 0 0 auto;background:none;color:#111;width:auto;height:auto}
+.hero-features button:active{background:#f6f6f6!important}
+.card,.introduce-small{background:#fff;border:1px solid #e7e7e7;border-radius:14px;box-shadow:none}
+h2.section{color:#111}
+.btn{background:#fff;border:1px solid #ddd;color:#111;box-shadow:none}
+.btn.primary{background:#111;border-color:#111;color:#fff}
+.chips button{background:#fff;border-color:#ddd;color:#333}
+.bottomnav{background:rgba(255,255,255,.98);border-top:1px solid #e7e7e7;box-shadow:none}
+.bottomnav button{color:#888;background:none;border-radius:0}
+.bottomnav button[aria-selected="true"]{color:#111;background:none;box-shadow:inset 0 -2px 0 #111}
+.bottomnav button.nav-center .nav-ico{background:#111;border-color:#fff}
+.bottomnav button.nav-center:active .nav-ico,.bottomnav button.nav-center[aria-selected="true"] .nav-ico{background:#111}
+@media(max-width:560px){.hero{padding:18px 2px 8px}.hero h1{max-width:100%}.hero p{max-width:100%}.hero-features button b{min-width:112px}}
 </style>
-<meta name="lbm-build" content="20261224-0358-whiteui">
+<meta name="lbm-build" content="20261224-0412-minimal4">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 </head>
 <body>
@@ -11377,7 +11414,7 @@ function viewToday() {
     '<span><small>Created by · ဖန်တီးသူ</small><strong class="font-de">Nyi Nyi Htut</strong></span></p>' +
     '<button class="hero-search" data-open-dict><span>⌕&nbsp; Deutsch suchen… &nbsp;|&nbsp; ဂျာမန်စကား ရှာရန်</span><b>Dict</b></button>' +
     '<div class="hero-progress"><div class="hp-top"><span>Dein Fortschritt · တိုးတက်မှု</span><span>' + Math.round((Object.keys(state.exercisesDone).length / LESSONS.length) * 100) + '%</span></div><div class="hp-bar"><div class="hp-fill" style="width:' + Math.round((Object.keys(state.exercisesDone).length / LESSONS.length) * 100) + '%"></div></div><small>' + Object.keys(state.exercisesDone).length + ' / ' + LESSONS.length + ' chapters done</small></div>' +
-    '<h2 class="lernkarten">Lernkarten<small>လေ့လာမှုကတ်များ · အားလုံးဒီမှာပဲ</small></h2>' +
+    '<h2 class="lernkarten">Alle Funktionen<small>လေ့လာမှုကတ်များ · အားလုံးဒီမှာပဲ</small></h2>' +
     '<ul class="hero-features">' +
     '<li><button data-go="today"><b>Today · ဒီနေ့</b><span>စကားလုံး ၅ လုံး + Lesen အသံထွက်ဖတ်</span><span class="arr">›</span></button></li>' +
     '<li><button data-go="words"><b>Words</b><span>စကားလုံး ' + WORDS.length + ' လုံး · အသံ + der/die/das</span><span class="arr">›</span></button></li>' +
@@ -15614,7 +15651,7 @@ if (initialPlace && initialPlace.tab === "speak" &&
 </script>
 <script>
 (function(){
- var BUILD="20261224-0358-whiteui";
+ var BUILD="20261224-0412-minimal4";
  var checking=false;
  function check(){
   if(checking||!navigator.onLine) return; checking=true;
