@@ -1012,6 +1012,8 @@ html,body{overflow-x:clip}
 .yt-card .vid-actions .btn{pointer-events:none}
 
 </style>
+<meta name="lbm-build" content="20261224-0205-speakinglab">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 </head>
 <body>
 <header class="topbar"><div class="wrap topbar-in">
@@ -8254,7 +8256,7 @@ function labRoleHtml() {
   if (!state.labRole) state.labRole = { id: "kita", step: 0, score: 0, answered: false, choice: -1, done: false };
   const r = state.labRole;
   const role = LAB_ROLES.find(x => x.id === r.id) || LAB_ROLES[0];
-  const head = '<p class="sub" style="margin-top:0">အခြေအနေတစ်ခုကို ရွေးပြီး အကောင်းဆုံး အဖြေကို ရွေးပါ။ ပြီးရင် အသံထွက် လိုက်ပြောပါ။ ' +
+  const head = '<p class="small" style="margin:0 0 8px;color:#0f766e;font-weight:700">✓ Update အသစ် · Speaking Lab (1–5 အောက်မှာ တန်းလုပ်လို့ရသည်)</p>' + '<p class="sub" style="margin-top:0">အခြေအနေတစ်ခုကို ရွေးပြီး အကောင်းဆုံး အဖြေကို ရွေးပါ။ ပြီးရင် အသံထွက် လိုက်ပြောပါ။ ' +
     'Choose the best reply, then say it out loud.</p>' +
     '<div class="chips" id="labRoleChips">' + LAB_ROLES.map(x =>
       '<button data-lab-role="' + x.id + '" aria-pressed="' + (r.id === x.id) + '">' + esc(x.title) + ' · ' + esc(x.my) + '</button>').join("") + '</div>';
@@ -15540,6 +15542,37 @@ if (initialPlace && initialPlace.tab === "speak" &&
  d.innerHTML='<div style="background:#111827;color:#fff;border:2px solid #f2c14e;border-radius:18px;padding:22px;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5)"><div style="font-size:42px">🚨</div><h2 style="margin:8px 0">Update လုပ်ရပါမယ်</h2><p style="line-height:1.8">Deutsch Lernen bei mir <b>v'+LATEST+' Official Auto Update</b> ထွက်ပါပြီ။<br>v1.5 သုံးနေသူများ တစ်ခါပဲ Update လုပ်ပါ။ Uninstall မလုပ်ရပါ၊ data/progress မပျောက်ပါ။<br>ပြီးရင် internet ရှိတိုင်း Auto Update ဖြစ်ပါမယ်။</p><a href="'+URL+'" style="display:block;background:#dc2626;color:#fff;font-weight:700;padding:15px;border-radius:999px;text-decoration:none;margin-top:14px">⬇️ v'+LATEST+' Update Download</a>'+(force?'':'<button id="lbm-close" style="margin-top:10px;background:none;border:none;color:#d1d5db;padding:10px">နောက်မှ</button>')+'</div>';
  document.body.appendChild(d);
  var c=document.getElementById("lbm-close"); if(c)c.onclick=function(){sessionStorage.setItem("lbm-v16-banner","1");d.remove()};
+})();
+</script>
+<script>
+(function(){
+ var BUILD="20261224-0205-speakinglab";
+ var checking=false;
+ function check(){
+  if(checking||!navigator.onLine) return; checking=true;
+  var url=location.pathname+"?lbmcheck="+Date.now();
+  fetch(url,{cache:"no-store",headers:{"Cache-Control":"no-cache"}}).then(function(r){
+   if(!r.ok||!r.body) return null;
+   var reader=r.body.getReader(), dec=new TextDecoder(), buf="";
+   function step(){ return reader.read().then(function(x){
+     if(x.value) buf+=dec.decode(x.value,{stream:true});
+     var m=buf.match(/name="lbm-build" content="([^"]+)"/);
+     if(m||x.done||buf.length>262144){ try{reader.cancel()}catch(e){} return m?m[1]:null; }
+     return step();
+   });}
+   return step();
+  }).then(function(live){
+   checking=false;
+   if(live&&live!==BUILD&&sessionStorage.getItem("lbm-reloaded")!==live){
+     sessionStorage.setItem("lbm-reloaded",live);
+     var u=new URL(location.href); u.searchParams.set("lbm",live); location.replace(u.toString());
+   }
+  }).catch(function(){checking=false});
+ }
+ setTimeout(check,1500);
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});
+ window.addEventListener("focus",check);
+ setInterval(check,120000);
 })();
 </script>
 </body></html>
