@@ -8682,27 +8682,23 @@ function labLoopHtml() {
       '<div class="btnrow"><button class="btn primary" data-lab-goto="review">Open Mistake Bank</button>' +
       '<button class="btn" id="labLoopRestart">Loop again · ပြန်စ</button></div>';
   }
-  const step = plan.steps[loop.step];
-  const practice = ({ chunks: labChunksHtml, shadow: labShadowHtml, ladder: labLadderHtml,
-    mission: labMissionHtml, review: labReviewHtml })[step.mode]();
+  const practiceFor = { chunks: labChunksHtml, shadow: labShadowHtml, ladder: labLadderHtml,
+    mission: labMissionHtml, review: labReviewHtml };
   return head +
     '<ol class="lab-steps">' + plan.steps.map((s, i) =>
-      '<li class="' + (i === loop.step ? "now" : loop.done[i] ? "done" : "") + '">' +
-      '<button class="lab-step-btn" data-lab-loop-step="' + i + '" aria-expanded="' + (i === loop.step) + '">' +
+      '<li class="' + (loop.done[i] ? "done" : "") + '">' +
+      '<div class="lab-step-btn">' +
       '<span class="lab-step-num">' + (loop.done[i] ? "✓" : i + 1) + '</span>' +
       '<span class="lab-step-text"><strong>' + esc(s.title.replace(/^\d+\.\s*/, "").replace("Kita Mission", labInterest()[3])) + '</strong>' +
-      '<small>' + esc(s.my) + '</small></span><span class="badge">' + s.mins + ' MIN</span>' +
-      '<span aria-hidden="true">' + (i === loop.step ? "▾" : "›") + '</span></button>' +
-      (i === loop.step ?
-        '<div class="lab-step-body">' +
-        '<p style="margin:10px 0 0;font-weight:700">' + esc(s.my) + '</p>' +
-        '<p class="muted" style="margin:4px 0 12px">' + esc(s.taskMy) + '<br>' + esc(s.taskEn) + '</p>' +
-        practice +
-        labTimerHtml("loop" + loop.plan + "-" + loop.step, s.mins * 60, "labLoopTimer", "ဒီအဆင့်အတွက် အချိန်") +
-        '<div class="btnrow"><button class="btn primary" id="labLoopDone">' +
-        (loop.step >= plan.steps.length - 1 ? "Finish loop ✓" : "Done, next step →") + '</button>' +
-        (loop.step > 0 ? '<button class="btn" id="labLoopBack">← Back</button>' : "") +
-        '<button class="btn" id="labLoopRestart">Restart</button></div></div>' : "") +
+      '<small>' + esc(s.my) + '</small></span><span class="badge">' + s.mins + ' MIN</span></div>' +
+      '<div class="lab-step-body">' +
+      '<p style="margin:10px 0 0;font-weight:700">' + esc(s.my) + '</p>' +
+      '<p class="muted" style="margin:4px 0 12px">' + esc(s.taskMy) + '<br>' + esc(s.taskEn) + '</p>' +
+      practiceFor[s.mode]() +
+      labTimerHtml("loop" + loop.plan + "-" + i, s.mins * 60, "labLoopTimer" + i, "ဒီအဆင့်အတွက် အချိန်") +
+      '<div class="btnrow"><button class="btn primary" data-lab-loop-done="' + i + '">' +
+      (loop.done[i] ? "Done ✓" : "Done ✓") + '</button>' +
+      '<button class="btn lab-loop-restart">Restart</button></div></div>' +
       '</li>').join("") + '</ol>' +
     '<p class="small muted">အမှားပြင်တာကို နောက်ဆုံးအဆင့်မှာပဲ လုပ်ပါ။ စကားပြောနေတုန်း မရပ်ပါနှင့်။ ' +
     '(Fix mistakes only in the last step. While speaking, keep going. Accent is OK, being understood is the goal.)</p>';
@@ -10448,30 +10444,16 @@ function wireLabPanel(panel) {
       state.labLoop = { plan: b.dataset.labLoopPlan, step: 0, done: {}, finished: false };
       labTimerStop(); drawLabPanel("#labPanel");
     });
-    panel.querySelectorAll("[data-lab-loop-step]").forEach(b => b.addEventListener("click", () => {
-      state.labLoop.step = Number(b.dataset.labLoopStep); state.labLoop.finished = false;
-      labTimerStop(); drawLabPanel();
-      const open = panel.querySelector(".lab-steps li.now .lab-step-btn");
-      if (open) open.scrollIntoView({ block: "start" });
+    panel.querySelectorAll("[data-lab-loop-done]").forEach(b => b.addEventListener("click", () => {
+      state.labLoop.done[Number(b.dataset.labLoopDone)] = true;
+      const plan = LAB_LOOP_PLANS[state.labLoop.plan];
+      if (plan.steps.every((_, i) => state.labLoop.done[i])) state.labLoop.finished = true;
+      drawLabPanel();
     }));
-    const doneBtn = panel.querySelector("#labLoopDone");
-    if (doneBtn) doneBtn.addEventListener("click", () => {
-      const loop = state.labLoop;
-      const plan = LAB_LOOP_PLANS[loop.plan];
-      loop.done[loop.step] = true; labTimerStop();
-      if (loop.step >= plan.steps.length - 1) loop.finished = true;
-      else loop.step++;
-      drawLabPanel("#labPanel");
-    });
-    const backBtn = panel.querySelector("#labLoopBack");
-    if (backBtn) backBtn.addEventListener("click", () => {
-      state.labLoop.step = Math.max(0, state.labLoop.step - 1); labTimerStop(); drawLabPanel("#labPanel");
-    });
-    const restartBtn = panel.querySelector("#labLoopRestart");
-    if (restartBtn) restartBtn.addEventListener("click", () => {
+    panel.querySelectorAll(".lab-loop-restart,#labLoopRestart").forEach(btn => btn.addEventListener("click", () => {
       state.labLoop = { plan: state.labLoop.plan, step: 0, done: {}, finished: false };
       labTimerStop(); drawLabPanel("#labPanel");
-    });
+    }));
   }
   /* Timers (loop + ladder) */
   panel.querySelectorAll("[data-lab-timer]").forEach(b => b.addEventListener("click", () => {
