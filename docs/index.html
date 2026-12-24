@@ -864,9 +864,11 @@ a.tr-ref:active{transform:scale(.99)}
 .lab-loop-hero .arr{margin-left:auto;font-size:1.4rem;flex:none}
 .lab-more{margin:16px 0 8px;font-weight:800}
 .lab-steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
-.lab-steps li{display:flex;gap:10px;align-items:center;background:var(--surface2);border:1px solid var(--border);
-  border-radius:14px;padding:10px 12px}
+.lab-steps li{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:0;overflow:hidden}
+.lab-step-btn{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:12px;min-height:56px}
+.lab-step-body{padding:4px 14px 16px;border-top:1px solid var(--border)}
 .lab-steps li.now{border-color:var(--accent);background:var(--accent-soft)}
+.lab-steps li.now .lab-step-body{background:var(--surface)}
 .lab-steps li.done{opacity:.75}
 .lab-step-num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
   background:var(--surface);border:1.5px solid var(--border);font-weight:800}
@@ -4552,7 +4554,7 @@ const state = {
   qaCat: "all", qaQuery: "", qaAsk: "", qaAnswerHtml: "",
   dictQuery: "", dictKind: "all", dictLevel: "all", dictLetter: "", dictAZ: false,
   dictId: null, dictFavs: {}, dictRecent: [], dictMode: "words", dictTense: "praesens", dictSentLevel: "all",
-  labMode: "chunks", labMistakes: [], labReviewOpen: {}, rcPlace: "hellotalk", rcGroup: "opening", vidCat: "all", vidLevel: "all",
+  labMode: "loop", labMistakes: [], labReviewOpen: {}, rcPlace: "hellotalk", rcGroup: "opening", vidCat: "all", vidLevel: "all",
   ytSel: "D91icSuPYQ4", ytSub: "my", ytPlaying: false, ytTime: 0, // YouTube in-app player, this visit
   survSit: null, survIdx: 0, survSeen: {}, // Survival Phrases card flow, this visit
   labLoop: null, labChunks: null, labChunkPack: "all", labLadder: null, labMission: null, labTimer: null,
@@ -8670,21 +8672,27 @@ function labLoopHtml() {
       '<button class="btn" id="labLoopRestart">Loop again · ပြန်စ</button></div>';
   }
   const step = plan.steps[loop.step];
+  const practice = ({ chunks: labChunksHtml, shadow: labShadowHtml, ladder: labLadderHtml,
+    mission: labMissionHtml, review: labReviewHtml })[step.mode]();
   return head +
     '<ol class="lab-steps">' + plan.steps.map((s, i) =>
       '<li class="' + (i === loop.step ? "now" : loop.done[i] ? "done" : "") + '">' +
+      '<button class="lab-step-btn" data-lab-loop-step="' + i + '" aria-expanded="' + (i === loop.step) + '">' +
       '<span class="lab-step-num">' + (loop.done[i] ? "✓" : i + 1) + '</span>' +
       '<span class="lab-step-text"><strong>' + esc(s.title.replace(/^\d+\.\s*/, "").replace("Kita Mission", labInterest()[3])) + '</strong>' +
-      '<small>' + esc(s.my) + '</small></span><span class="badge">' + s.mins + ' min</span></li>').join("") + '</ol>' +
-    '<div class="lab-stage" style="text-align:left"><p class="lab-big" style="font-size:1.25rem">' + esc(step.title.replace("Kita Mission", labInterest()[3])) + ' · ' + step.mins + ' min</p>' +
-    '<p style="margin:6px 0 0;font-weight:700">' + esc(step.my) + '</p>' +
-    '<p class="muted" style="margin:4px 0 0">' + esc(step.taskMy) + '<br>' + esc(step.taskEn) + '</p>' +
-    labTimerHtml("loop" + loop.plan + "-" + loop.step, step.mins * 60, "labLoopTimer", "ဒီအဆင့်အတွက် အချိန်") +
-    '</div>' +
-    '<div class="btnrow"><button class="btn primary" data-lab-goto="' + step.mode + '">Open this practice →</button>' +
-    '<button class="btn" id="labLoopDone">' + (loop.step >= plan.steps.length - 1 ? "Finish loop ✓" : "Done, next step →") + '</button>' +
-    (loop.step > 0 ? '<button class="btn" id="labLoopBack">← Back</button>' : "") +
-    '<button class="btn" id="labLoopRestart">Restart</button></div>' +
+      '<small>' + esc(s.my) + '</small></span><span class="badge">' + s.mins + ' MIN</span>' +
+      '<span aria-hidden="true">' + (i === loop.step ? "▾" : "›") + '</span></button>' +
+      (i === loop.step ?
+        '<div class="lab-step-body">' +
+        '<p style="margin:10px 0 0;font-weight:700">' + esc(s.my) + '</p>' +
+        '<p class="muted" style="margin:4px 0 12px">' + esc(s.taskMy) + '<br>' + esc(s.taskEn) + '</p>' +
+        practice +
+        labTimerHtml("loop" + loop.plan + "-" + loop.step, s.mins * 60, "labLoopTimer", "ဒီအဆင့်အတွက် အချိန်") +
+        '<div class="btnrow"><button class="btn primary" id="labLoopDone">' +
+        (loop.step >= plan.steps.length - 1 ? "Finish loop ✓" : "Done, next step →") + '</button>' +
+        (loop.step > 0 ? '<button class="btn" id="labLoopBack">← Back</button>' : "") +
+        '<button class="btn" id="labLoopRestart">Restart</button></div></div>' : "") +
+      '</li>').join("") + '</ol>' +
     '<p class="small muted">အမှားပြင်တာကို နောက်ဆုံးအဆင့်မှာပဲ လုပ်ပါ။ စကားပြောနေတုန်း မရပ်ပါနှင့်။ ' +
     '(Fix mistakes only in the last step. While speaking, keep going. Accent is OK, being understood is the goal.)</p>';
 }
@@ -10096,8 +10104,12 @@ function labVideosHtml() {
 /* ----- Lab shell ----- */
 function speakingLabHtml() {
   return '<h2 class="section" id="speakingLab">Speaking Lab · စကားပြော လေ့ကျင့်ခန်း</h2>' +
-    '<p class="sub">လေ့ကျင့်ချင်တဲ့ category တစ်ခုကို ရွေးပါ။ တစ်ခုချင်းစီ သူ့နေရာမှာပဲ ရှိပါတယ်။ (Pick one category. Each practice is in its own place.)</p>' +
+    '<p class="sub">နေ့တိုင်း ဒီအဆင့်တွေအတိုင်း လုပ်ပါ။ အဆင့်တစ်ခုကို နှိပ်ရင် လေ့ကျင့်ခန်း အဲဒီအောက်မှာ တန်းပေါ်မည်။</p>' +
     '<section class="card lab-card">' +
+    '<button class="lab-loop-hero" data-lab-mode="loop" aria-pressed="' + (state.labMode === "loop") + '">' +
+    '<span><b>Daily Speaking Loop · နေ့တိုင်း စကားပြော</b>' +
+    '<small>25 min · အပြည့်အစုံ / 10 min · အလုပ်များတဲ့နေ့ · အဆင့် ၁–၅</small></span>' +
+    '<span class="arr">›</span></button>' +
     '<button class="lab-surv-hero" data-lab-mode="survival" aria-pressed="' + (state.labMode === "survival") + '">' +
     '<span><b>Survival Phrases · နေ့စဉ်သုံး အရေးကြီးဝါကျများ</b>' +
     '<small>20 situations · 300 phrases · တစ်ခုချင်းစီ ကြည့်ရန် (ပေါင်မုန့်ဆိုင်၊ ဆရာဝန်၊ Amt၊ အရေးပေါ် …)</small></span>' +
@@ -10120,8 +10132,7 @@ function speakingLabHtml() {
     '</div><div id="labPanel" style="margin-top:16px"></div></section>';
 }
 function labPanelHtml() {
-  if (state.labMode === "loop") state.labMode = "chunks";
-  return ({ chunks: labChunksHtml, ladder: labLadderHtml, mission: labMissionHtml,
+  return ({ loop: labLoopHtml, chunks: labChunksHtml, ladder: labLadderHtml, mission: labMissionHtml,
     survival: labSurvivalHtml, realchat: labRealChatHtml, videos: labVideosHtml, talk: labTalkHtml, shadow: labShadowHtml, role: labRoleHtml, pron: labPronHtml,
     register: labRegisterHtml, review: labReviewHtml, game: labGameHtml })[state.labMode]();
 }
@@ -10426,6 +10437,12 @@ function wireLabPanel(panel) {
       state.labLoop = { plan: b.dataset.labLoopPlan, step: 0, done: {}, finished: false };
       labTimerStop(); drawLabPanel("#labPanel");
     });
+    panel.querySelectorAll("[data-lab-loop-step]").forEach(b => b.addEventListener("click", () => {
+      state.labLoop.step = Number(b.dataset.labLoopStep); state.labLoop.finished = false;
+      labTimerStop(); drawLabPanel();
+      const open = panel.querySelector(".lab-steps li.now .lab-step-btn");
+      if (open) open.scrollIntoView({ block: "start" });
+    }));
     const doneBtn = panel.querySelector("#labLoopDone");
     if (doneBtn) doneBtn.addEventListener("click", () => {
       const loop = state.labLoop;
@@ -11376,7 +11393,7 @@ function viewToday() {
     '<article class="card"><h3>Learners Dictionary · အဘိဓာန်</h3><p class="small muted">Our own big dictionary inside this app (60,000 words, levels ≈A1–C2 approximate by frequency, + 80,000 example sentences): search in Deutsch, English or မြန်မာ (meanings, der/die/das in colour, full conjugation & declension tables, synonyms, grammar insights and audio). No other app to open.</p><div class="btnrow"><button class="btn primary" data-open-dict>Open dictionary · glass ခလုတ်</button></div></article>' +
     '<article class="card"><h3>Grammar chapters A1–B2</h3><p class="small muted">' + LESSONS.length + ' chapters with highlighted important notes, exercises, a small Prüfung exam, pronunciation drills and a cheat sheet. B1 and B2 are open early (peek ahead and use polite forms today).</p><div class="btnrow"><button class="btn primary" data-go="grammar">Open chapters</button></div></article>' +
     '<article class="card"><h3>Wichtige Grammatik-Notizen A1–B2</h3><p class="small muted">Important grammar notes arranged A1 to B2 in Spektrum Deutsch + Grammatik aktiv order (formula, Burmese explanation, highlighted key parts and an exam tip in every note). Clear for memorising and exam revision.</p><div class="btnrow"><button class="btn primary" data-go="grammar">Open notes</button></div></article>' +
-    '<article class="card"><h3>Speaking Lab + Speak &amp; Write</h3><p class="small muted">Each practice is in its own category: Chunks, Shadowing, Fluency Ladder, Kita Mission and Fix 3. Plus Talk with WangLin, Role Play, Pronunciation, du vs Sie and the Goethe Game.</p><div class="btnrow"><button class="btn primary" data-go="speak" data-anchor="speakingLab">Open Speaking Lab</button></div></article>' +
+    '<article class="card"><h3>Speaking Lab + Speak &amp; Write</h3><p class="small muted">Daily Speaking Loop 25/10 min: tap a step and the practice opens right below it. Chunks, Shadowing, Fluency Ladder, Kita Mission and Fix 3. Plus Talk with WangLin, Role Play, Pronunciation, du vs Sie and the Goethe Game.</p><div class="btnrow"><button class="btn primary" data-go="speak" data-anchor="speakingLab">Open Speaking Lab</button></div></article>' +
     '<article class="card"><h3>Flashcards</h3><p class="small muted">Nouns with Artikel + Plural, verbs with Präsens, Präteritum and Perfekt. Hard words come back sooner.</p><div class="btnrow"><button class="btn primary" data-go="practice">Practice now</button></div></article>' +
     '<article class="card"><h3>School book: Schritte plus Neu A1.1–B1.2</h3><p class="small muted">All 42 Lektionen (Buch 1–6) in book order, each with a lesson and 3 exercises in English and Burmese. Kursbuch in class, Arbeitsbuch at home, then practise here.</p><div class="btnrow"><button class="btn primary" data-go="mentor" data-anchor="schrittePath">Open all 42 Lektionen</button></div></article>' +
     '<article class="card"><h3>Grammatik aktiv: all 100 Kapitel</h3><p class="small muted">A1–B1 Kapitel 1–80 plus B1+ review Kapitel 1–20, in book order. Clear lesson and 3 exercises in every Kapitel, in English and Burmese.</p><div class="btnrow"><button class="btn primary" data-go="grammar" data-anchor="grammatikAktiv">Open all 100 Kapitel</button></div></article>' +
