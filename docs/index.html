@@ -647,6 +647,10 @@ footer .foot-contact{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;jus
 .tr-count{color:var(--dim);font-size:.8rem;font-weight:600}
 .tr-go{width:100%;justify-content:center;min-height:52px;font-size:1.02rem;border-radius:15px;margin-top:12px}
 #trOut{scroll-margin-top:10px}
+.tr-bridge .tr-step{margin-top:10px}
+.tr-bridge .tr-step:first-of-type{margin-top:4px}
+.tr-step-lbl{font-size:.76rem;font-weight:800;letter-spacing:.03em;color:var(--dim);text-transform:uppercase}
+.tr-bridge .tr-open-deepl{width:100%;justify-content:center;min-height:48px;margin-top:12px;text-decoration:none;font-weight:800}
 .tr-result{margin-top:12px;background:var(--surface2);border:1px solid var(--border);
   border-radius:16px;padding:13px 14px}
 .tr-result .tr-rhead{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
@@ -1013,7 +1017,7 @@ html,body{overflow-x:clip}
 .yt-card .vid-actions .btn{pointer-events:none}
 
 </style>
-<meta name="lbm-build" content="20261224-0440-iosguide">
+<meta name="lbm-build" content="20261224-1225-bugcheck">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 </head>
 <body>
@@ -3303,7 +3307,7 @@ LESSONS.push(
       },
       {
         q: "Es ist gesund, viel Wasser ___ trinken.",
-        options: ["zu", "zum", "()"],
+        options: ["zu", "zum", "(nothing)"],
         answer: 0,
         whyEn: "Es ist gesund, … zu trinken.",
         whyMy: "Es ist gesund, … zu trinken။",
@@ -3646,9 +3650,9 @@ Object.assign(CHAPTER_EXTRAS, {
   "b1-zu-infinitiv": {
     exam: [
       { q: "Ich lerne, um die Prüfung ___ bestehen.", options: ["zu", "zum", "für"], answer: 0, whyEn: "um … zu bestehen.", whyMy: "um … zu bestehen။" },
-      { q: "Es ist wichtig, pünktlich ___ sein.", options: ["zu", "zum", "()"], answer: 0, whyEn: "wichtig, … zu sein.", whyMy: "wichtig, … zu sein။" },
+      { q: "Es ist wichtig, pünktlich ___ sein.", options: ["zu", "zum", "(nothing)"], answer: 0, whyEn: "wichtig, … zu sein.", whyMy: "wichtig, … zu sein။" },
       { q: "Er geht, ohne etwas ___ sagen.", options: ["zu", "zum", "für"], answer: 0, whyEn: "ohne … zu sagen.", whyMy: "ohne … zu sagen။" },
-      { q: "Ich habe keine Zeit, lange ___ schlafen.", options: ["zu", "zum", "()"], answer: 0, whyEn: "keine Zeit, … zu schlafen.", whyMy: "keine Zeit, … zu schlafen။" },
+      { q: "Ich habe keine Zeit, lange ___ schlafen.", options: ["zu", "zum", "(nothing)"], answer: 0, whyEn: "keine Zeit, … zu schlafen.", whyMy: "keine Zeit, … zu schlafen။" },
     ],
     realLife: {
       situationEn: "Your goal 🎯",
@@ -7342,6 +7346,16 @@ function renderNav() {
   const done = Object.keys(state.exercisesDone).length;
   document.getElementById("sessionChip").textContent = done + " / " + LESSONS.length + " chapters done";
 }
+document.addEventListener("pointerdown", (e) => {
+  /* Leaving a section must silence it at once: stop lesson sound
+     (and pause the video) on pointerdown, before the click that
+     navigates, so no Lesen/video audio carries into the next tab. */
+  const t = e.target.closest && e.target.closest("[data-tab]");
+  if (!t || t.dataset.tab === state.tab) return;
+  stopAudio();
+  if (state.tab === "speak" && state.labMode === "videos")
+    ytCmd("pauseVideo", []);
+}, { passive: true });
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-tab]");
   if (t) { e.preventDefault(); go(t.dataset.tab, null, null, { keepIfSame: true }); return; }
@@ -9885,6 +9899,24 @@ function ytLoadSubs() {
         '<div class="yt-sub-en">Subtitles could not load. Tap again.</div>';
     });
 }
+function ytAdPlaying() {
+  /* During a YouTube ad the player reports the ad, not the lesson
+     video: getCurrentTime() then runs on ad time and the wall-clock
+     estimate runs ahead, so the Burmese bar showed lines ~20s into
+     the video while the ad was still playing (bug check
+     2026-12-24). Detect the ad and freeze the bar at the saved
+     place until the real video starts. */
+  if (!ytPlayer) return false;
+  try {
+    if (ytPlayer.getAdState && ytPlayer.getAdState() === 1) return true;
+  } catch (e) {}
+  try {
+    const d = ytPlayer.getVideoData && ytPlayer.getVideoData();
+    if (d && d.video_id && state.ytSel && d.video_id !== state.ytSel)
+      return true;
+  } catch (e) {}
+  return false;
+}
 function ytSubTick(force) {
   const bar = document.getElementById("ytSubBar");
   /* Show the Burmese line even before the YouTube API is ready
@@ -9895,7 +9927,11 @@ function ytSubTick(force) {
   if (ytPlayer && ytPlayer.getCurrentTime) {
     try { playerTime = ytPlayer.getCurrentTime() || 0; } catch (e) {}
   }
-  if (playerTime > 0) {
+  if (ytAdPlaying()) {
+    /* Ad: keep the bar at the saved place and keep pushing the
+       estimate base forward so it cannot accumulate ad time. */
+    ytClockBase = { t: t, at: Date.now() + 1000 };
+  } else if (playerTime > 0) {
     t = playerTime;
     ytClockBase = { t: t, at: Date.now() };
   } else if (state.ytPlaying && ytClockBase) {
@@ -10964,7 +11000,7 @@ function analyseReading(frames, frameMs, sentences) {
 function readingFeedback(r) {
   const en = [], my = [];
   if (r.wordsPerMinute >= 65 && r.wordsPerMinute <= 135) {
-    en.push("Your pace is calm and clear ()" + r.wordsPerMinute + " words per minute is a good learner pace.");
+    en.push("Your pace is calm and clear (" + r.wordsPerMinute + " words per minute is a good learner pace).");
     my.push("ဖတ်နှုန်း တည်ငြိမ်ရှင်းလင်းသည် (တစ်မိနစ် စကားလုံး) " + r.wordsPerMinute + " လုံးသည် ကောင်းသော နှုန်းဖြစ်သည်။");
   } else if (r.wordsPerMinute > 135) {
     en.push("You read a little fast (" + r.wordsPerMinute + " words per minute) (some word endings may get swallowed).");
@@ -12027,7 +12063,7 @@ function dictFormsHtml(e) {
     };
     return '<table class="dict-table"><thead><tr><th>Fall · case</th><th>Singular</th><th>Plural</th></tr></thead><tbody>' +
       cases.map((c, i) => "<tr><td>" + c + '</td><td class="font-de">' + cell(d.sg[i]) + "</td><td class=\"font-de\">" +
-        (d.pl ? cell(d.pl[i]) : "()") + "</td></tr>").join("") + "</tbody></table>" +
+        (d.pl ? cell(d.pl[i]) : "—") + "</td></tr>").join("") + "</tbody></table>" +
       (d.pl ? "" : e.word.plural === null
         ? '<p class="small muted" style="margin:8px 0 0">No plural (uncountable) · အများကိန်း မရှိပါ။</p>'
         : '<p class="small muted" style="margin:8px 0 0">Plural not listed for this word.</p>');
@@ -12697,7 +12733,7 @@ function viewDictionary() {
         ? { syn: e.syn, ant: e.ant } : DICT_SYN[e.de.toLowerCase()];
       if (thes && thes.syn) lines.push("Synonyme: " + thes.syn.join(", "));
       if (thes && thes.ant) lines.push("Antonyme: " + thes.ant.join(", "));
-      if (e.ex) lines.push(e.ex + " ()" + e.exEn);
+      if (e.ex) lines.push(e.ex + (e.exEn ? " (" + e.exEn + ")" : ""));
       const done = () => toast("Copied · ကူးပြီးပါပြီ ✓");
       if (navigator.clipboard && navigator.clipboard.writeText)
         navigator.clipboard.writeText(lines.join("\n")).then(done).catch(done);
@@ -13597,7 +13633,7 @@ function wireFills(container, items, prefix, onAllAnswered) {
           doneSet.add(i); input.value = f.answer; input.disabled = true;
           input.classList.remove("no"); input.classList.add("ok");
           fb.className = "feedback show ok";
-          fb.innerHTML = "<strong>Answer: " + esc(f.answer) + "</strong> ()" + esc(f.whyEn) +
+          fb.innerHTML = "<strong>Answer: " + esc(f.answer) + "</strong>" + (f.whyEn ? " (" + esc(f.whyEn) + ")" : "") +
             '<br><span class="muted">' + esc(f.whyMy) + '</span>';
           if (doneSet.size === items.length && onAllAnswered) onAllAnswered(score, items.length);
         });
@@ -14252,7 +14288,7 @@ function qaFindAnswers(question) {
     const score = qaScoreText(l.titleDe + " " + l.titleEn + " " + l.titleMy, toks, expanded, 3) +
                   qaScoreText(l.explainEn + " " + l.explainMy + " " + l.pattern.join(" "), toks, expanded, 1);
     if (score > 0) candidates.push({ score, kind: "Grammar · သဒ္ဒါ", lesson: l,
-      title: l.titleDe + " ()" + l.titleEn });
+      title: l.titleDe + (l.titleMy ? " (" + l.titleMy + ") " : " ") + l.titleEn });
   });
   // 3) Dictionary: exact German word, or English/Burmese meaning search
   const entries = dictEntries();
@@ -15142,7 +15178,7 @@ function viewQA() {
       "<div>" + esc(w.my) + " · " + esc(w.en) + "</div>" +
       (forms ? '<div class="small muted" style="margin-top:4px">' + forms + "</div>" : "") +
       (w.ex ? '<div class="small" style="margin-top:6px"><span class="font-de">' + esc(w.ex) + "</span>" +
-        '<span class="muted"> ()' + esc(w.exEn || "") + "</span></div>" : "") + "</div>";
+        (w.exEn ? '<span class="muted"> (' + esc(w.exEn) + ")</span>" : "") + "</div>" : "") + "</div>";
   }
   function resultHtml(lang, text) {
     let note = "";
@@ -15196,7 +15232,7 @@ function viewQA() {
       "<div>" + esc(e.my ? e.my + " · " + e.en : e.en) + "</div>" +
       (forms ? '<div class="small muted" style="margin-top:4px">' + forms + "</div>" : "") +
       (e.ex ? '<div class="small" style="margin-top:6px"><span class="font-de">' + esc(e.ex) + "</span>" +
-        '<span class="muted"> ()' + esc(e.exEn || "") + "</span></div>" : "") + "</div>";
+        (e.exEn ? '<span class="muted"> (' + esc(e.exEn) + ")</span>" : "") + "</div>" : "") + "</div>";
   }
 
   let trScrollNext = false;
@@ -15397,14 +15433,119 @@ function viewQA() {
       out.innerHTML = '<div class="tr-error">Internet ဘာသာပြန် မရသေးပါ။ DeepL တိုက်ရိုက် ဖွင့်နိုင်ပါတယ်။<br><a href="' + esc(dl) + '" target="_blank" rel="noopener noreferrer">DeepL ဖွင့်ရန် ↗</a></div>';
     }
   }
-  document.getElementById("trDeepL").addEventListener("click", () => { trScrollNext = true; combinedLookup(); });
+  /* --- DeepL bridge (main translator) ---
+     DeepL has no Burmese, so the bridge always goes through English:
+     Burmese → English (in this app) → German (DeepL), and
+     German → English (DeepL) → Burmese (in this app). The instant
+     result below comes from this app's own course/dictionary data
+     and is labelled as such; it is never presented as DeepL output.
+     “Open in DeepL” is a plain prefilled link (no API key): DeepL's
+     own translation appears there, and only that tap sends the
+     English or German text to DeepL. */
+  const BRIDGE_PHRASES = [
+    { de: "Ich brauche Hilfe.", en: "I need help", my: "အကူအညီ လိုပါတယ်။" },
+    { de: "Können Sie mir helfen?", en: "Can you help me?", my: "ကူညီပေးနိုင်မလား။" },
+    { de: "Ich verstehe nicht.", en: "I don't understand", my: "နားမလည်ပါ။" },
+    { de: "Ich spreche kein Deutsch.", en: "I don't speak German", my: "ဂျာမန်စကား မပြောတတ်ပါ။" },
+    { de: "Wo ist die Toilette?", en: "Where is the toilet?", my: "အိမ်သာ ဘယ်မှာလဲ။" },
+    { de: "Wie viel kostet das?", en: "How much does it cost?", my: "ဒါ ဘယ်လောက် ကျသလဲ။" },
+    { de: "Ich bin krank.", en: "I am sick", my: "နေမကောင်းပါ။" },
+    { de: "Ich brauche einen Arzt.", en: "I need a doctor", my: "ဆရာဝန် လိုပါတယ်။" },
+    { de: "Vielen Dank.", en: "Thank you very much", my: "ကျေးဇူး အများကြီး တင်ပါတယ်။" },
+    { de: "Entschuldigung.", en: "Excuse me", my: "ခွင့်လွှတ်ပါ။" }
+  ];
+  function bridgeEntry(text, src, matches) {
+    const q = norm(text);
+    const phrase = BRIDGE_PHRASES.find((p) => norm(p[src]) === q) ||
+      BRIDGE_PHRASES.find((p) => ORDER.some((l) => norm(p[l]) === q));
+    if (phrase) return phrase;
+    const strong = matches.find((m) => m.lang === src && m.score >= 72);
+    if (strong) return strong.entry;
+    const dq = dictNorm(text);
+    const hit = dictEntries()
+      .filter((e) => e._bare === dq || e._full === dq ||
+        variants(e.en).map(norm).includes(q) ||
+        (e.my && variants(e.my).map(norm).includes(q)))
+      .sort((a, b) => (a.open ? 1 : 0) - (b.open ? 1 : 0) || a.rank - b.rank)[0];
+    if (hit) return { de: (hit.article ? hit.article + " " : "") + hit.de, en: hit.en, my: hit.my || "" };
+    return null;
+  }
+  function deeplBridgeUrl(fromLang, toLang, text) {
+    return "https://www.deepl.com/translator#" + fromLang + "/" + toLang + "/" +
+      encodeURIComponent(text);
+  }
+  function bridgeStep(label, lang, text, missing) {
+    return '<div class="tr-step"><div class="tr-step-lbl">' + label + "</div>" +
+      (text
+        ? '<div class="tr-text" data-tr-text="' + lang + '">' + esc(text) + "</div>"
+        : '<div class="tr-note" style="margin-top:2px">' + missing + "</div>") + "</div>";
+  }
+  function deeplBridgeTranslate() {
+    stopAudio();
+    clearTimeout(trTimer); trSeq++; // a pending auto look-up must not overwrite this
+    goBtn.disabled = false;
+    const text = input.value.trim();
+    if (!text) { toast("Type a word or phrase first · စကားလုံး သို့မဟုတ် ဝါကျတို အရင် ရေးပါ"); input.focus({ preventScroll: true }); return; }
+    const src = manualFrom ? from : detect(text);
+    setFrom(src);
+    const matches = ENTRIES.map((e) => scoreEntry(e, norm(text), src))
+      .filter((m) => m.score >= 44)
+      .sort((a, b) => b.score - a.score ||
+        Math.abs(a.entry[a.lang].length - text.length) - Math.abs(b.entry[b.lang].length - text.length));
+    const entry = bridgeEntry(text, src, matches);
+    const enText = src === "en" ? text : (entry ? entry.en : "");
+    const deText = entry ? entry.de : (src === "de" ? text : "");
+    const myText = entry ? entry.my : (src === "my" ? text : "");
+    const deepl = src === "de"
+      ? { href: deeplBridgeUrl("de", "en", text), label: "Open in DeepL ↗ Deutsch → English" }
+      : enText
+        ? { href: deeplBridgeUrl("en", "de", enText), label: "Open in DeepL ↗ English → Deutsch" }
+        : null;
+    const steps = src === "my"
+      ? bridgeStep("မြန်မာ · you typed", "my", text) +
+        bridgeStep("English bridge · တံတား", "en", enText,
+          "No English bridge for this in the app yet. Try a shorter phrase, or a course word below. · ဒီဝါကျအတွက် English တံတား app ထဲမှာ မရှိသေးပါ၊ တိုတိုရေးကြည့်ပါ။") +
+        bridgeStep("Deutsch · in-app result", "de", deText,
+          "No German result in the app yet. · Deutsch ရလဒ် app ထဲမှာ မရှိသေးပါ။")
+      : src === "en"
+        ? bridgeStep("English · you typed", "en", text) +
+          bridgeStep("Deutsch · in-app result", "de", deText,
+            "No German result in the app yet (open DeepL below for DeepL's translation). · Deutsch ရလဒ် app ထဲမှာ မရှိသေးပါ၊ အောက်က DeepL ကို ဖွင့်ပါ။") +
+          (myText ? bridgeStep("မြန်မာ", "my", myText) : "")
+        : bridgeStep("Deutsch · you typed", "de", text) +
+          bridgeStep("English bridge · တံတား", "en", enText,
+            "No English bridge in the app yet (open DeepL below for DeepL's translation). · English တံတား app ထဲမှာ မရှိသေးပါ၊ အောက်က DeepL ကို ဖွင့်ပါ။") +
+          (myText ? bridgeStep("မြန်မာ · in-app result", "my", myText) : "");
+    const copyLang = deText ? "de" : (myText ? "my" : "en");
+    out.innerHTML =
+      '<div class="tr-result tr-bridge"><div class="tr-rhead">' +
+      '<span class="badge">DeepL bridge · DeepL တံတား</span>' +
+      (deText
+        ? '<button type="button" class="speak tr-listen" data-speak="' + esc(deText) +
+          '" aria-label="Listen: ' + esc(deText) + '">' + speakerSvg + "<span>Listen</span></button>"
+        : "") +
+      copyButton(copyLang) + "</div>" +
+      '<div class="tr-note" style="margin-top:0">DeepL has no Burmese, so we bridge through English. ' +
+      "The instant result below is from this app (course data), not from DeepL. · " +
+      "DeepL မှာ မြန်မာ မရှိလို့ English ကို တံတားအဖြစ် သုံးသည်၊ အောက်က ချက်ချင်းရလဒ်က ဒီ app က ဖြစ်သည်၊ DeepL က မဟုတ်ပါ။</div>" +
+      steps +
+      (deepl
+        ? '<a class="btn primary tr-open-deepl" href="' + esc(deepl.href) +
+          '" target="_blank" rel="noopener noreferrer">' + deepl.label + "</a>" +
+          '<div class="tr-note">Tapping this sends the ' + (src === "de" ? "German" : "English") +
+          " text to DeepL and shows DeepL's own translation there. · နှိပ်လိုက်ရင် စာသားကို DeepL သို့ ပို့ပြီး DeepL ရဲ့ ဘာသာပြန်ကို ပြပေးမည်။</div>"
+        : "") +
+      "</div>" +
+      closestHtml(matches.filter((m) => !entry || norm(m.entry.de) !== norm(entry.de)));
+  }
+  document.getElementById("trDeepL").addEventListener("click", () => { trScrollNext = true; deeplBridgeTranslate(); });
   // Look up automatically shortly after typing stops (offline, instant).
   input.addEventListener("input", () => {
     clearTimeout(trTimer);
     if (input.value.trim().length < 2) return;
     trTimer = setTimeout(() => { if (!panel.hidden) lookup(); }, 900);
   });
-  goBtn.addEventListener("click", () => { trScrollNext = true; combinedLookup(); });
+  goBtn.addEventListener("click", () => { trScrollNext = true; lookup(); });
 
 
   out.addEventListener("click", async (e) => {
@@ -15554,7 +15695,7 @@ if (initialPlace && initialPlace.tab === "speak" &&
 </script>
 <script>
 (function(){
- var BUILD="20261224-0440-iosguide";
+ var BUILD="20261224-1225-bugcheck";
  var checking=false;
  function check(){
   if(checking||!navigator.onLine) return; checking=true;
