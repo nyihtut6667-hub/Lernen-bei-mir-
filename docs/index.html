@@ -6820,7 +6820,7 @@ function withTimeout(promise, ms) {
 }
 const clipCache = new Map();    // "bundle:offset" -> Promise<ArrayBuffer> (one clip)
 const decodedCache = new Map(); // "bundle:offset" -> Promise<AudioBuffer>
-const bundleCache = new Map();  // bundle index -> Promise<ArrayBuffer> (only if the host ignores Range)
+const bundleCache = new Map();  // bundle index -> Promise<ArrayBuffer> (whole decoded bundle)
 function inAppBrowser() {
   return /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//i.test(navigator.userAgent || "");
 }
@@ -6878,93 +6878,77 @@ if ("speechSynthesis" in window) {
   if (speechSynthesis.addEventListener)
     speechSynthesis.addEventListener("voiceschanged", () => speechSynthesis.getVoices());
 }
-/* Download only the one clip that was tapped (a few dozen KB) with a
-   Range request, not the whole ~650 KB bundle: on slow connections the
-   full bundle often failed or took so long the tap had expired. Hosts
-   that ignore Range return the full bundle; it is cached and sliced. */
+/* Fetch the whole bundle and slice the clip locally. Never use a Range
+   request here: hosts serve these files gzip-encoded, and a byte range
+   of the compressed stream decodes to corrupted audio (silent/wrong
+   clips). The whole bundle is cached, so repeat taps in the same bundle
+   are instant. Original recorded voice first; the online/device voice
+   is fallback only when no recording can be loaded. */
+function validClipBytes(buf, start, len) {
+  if (!buf || buf.byteLength < start + len) return false;
+  const head = new Uint8Array(buf, start, Math.min(3, len));
+  return (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) ||
+    (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+}
+function loadBundle(clip) {
+  const hit = bundleCache.get(clip[0]);
+  if (hit) { bundleCache.delete(clip[0]); bundleCache.set(clip[0], hit); return hit; }
+  const file = "bundle-" + String(clip[0]).padStart(2, "0") + ".mp3";
+  const stable = "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/assets/audio-bundles/";
+  const bases = [];
+  if (!mp3BundlesMissing) {
+    bases.push({ url: "assets/audio-bundles/" + file, b64: false });
+    if (location.hostname !== "nyihtut6667-hub.github.io")
+      bases.push({ url: stable + file, b64: false });
+  }
+  /* The GitHub copy is base64 text (bundle-XX.mp3.b64): the deploy route
+     accepts text files only. Decode the whole file, then slice. */
+  bases.push({ url: stable + file + ".b64", b64: true });
+  const attempt = (base) => withTimeout(fetchWithTimeout(base.url, {}, 12000)
+    .then((r) => {
+      if (!r.ok) { const e = new Error("bundle " + r.status); e.status = r.status; throw e; }
+      if (!base.b64) return r.arrayBuffer();
+      return r.text().then((text) => {
+        const bin = atob(text.replace(/\s+/g, ""));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+      });
+    }).then((buf) => {
+      if (!validClipBytes(buf, clip[1], clip[2])) throw new Error("bundle clip invalid");
+      return buf;
+    }), 15000);
+  const tryBase = (i) => attempt(bases[i]).catch((err) => {
+    if (err && err.timeout) {
+      if (i + 1 < bases.length) return tryBase(i + 1);
+      throw err;
+    }
+    const missing = err && (err.status === 404 || err.status === 410);
+    if (!missing) return attempt(bases[i]).catch((err2) => {
+      if (i + 1 < bases.length) return tryBase(i + 1);
+      if (err2 && (err2.status === 404 || err2.status === 410)) bundlesMissing = true;
+      throw err2;
+    });
+    if (!bases[i].b64) mp3BundlesMissing = true;
+    if (i + 1 < bases.length) return tryBase(i + 1);
+    bundlesMissing = true;
+    throw err;
+  });
+  const p = tryBase(0);
+  p.catch(() => { if (bundleCache.get(clip[0]) === p) bundleCache.delete(clip[0]); });
+  bundleCache.set(clip[0], p);
+  while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
+  return p;
+}
 function loadClip(clip) {
   const id = clip[0] + ":" + clip[1];
   const hit = clipCache.get(id);
   if (hit) { clipCache.delete(id); clipCache.set(id, hit); return hit; }
   const start = clip[1], len = clip[2];
-  const fromBundle = (buf) => buf.slice(start, start + len);
-  let p;
-  const cachedBundle = bundleCache.get(clip[0]);
-  if (cachedBundle) {
-    p = cachedBundle.then(fromBundle);
-  } else {
-    /* Recorded clips first from beside this page. A single-file copy
-       (for example the exported HTML on GitHub Pages or a downloaded
-       copy) has no assets/ folder next to it, so every relative bundle
-       request 404s there and the buttons used to fall through to the
-       online/device voices, which are silent on some phones. Fall back
-       to the same recorded bundles at their stable GitHub Pages address
-       (it serves CORS + Range) before giving up on the recording. */
-    const file = "bundle-" + String(clip[0]).padStart(2, "0") + ".mp3";
-    const stable = "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/assets/audio-bundles/";
-    const bases = [];
-    if (!mp3BundlesMissing) {
-      bases.push({ url: "assets/audio-bundles/" + file, b64: false });
-      if (location.hostname !== "nyihtut6667-hub.github.io")
-        bases.push({ url: stable + file, b64: false });
-    }
-    /* The GitHub copy of the bundles is stored as base64 text
-       (bundle-XX.mp3.b64, one line, no wrapping): the deploy route to
-       GitHub accepts text files only, so the binary .mp3 bundles
-       cannot be pushed there, and the exported single HTML therefore
-       had no recorded audio beside it. A Range request on the .b64
-       file still downloads only this clip: byte range -> base64
-       character range (aligned to 3-byte groups), decode, slice. */
-    bases.push({ url: stable + file + ".b64", b64: true });
-    const attempt = (base) => {
-      if (!base.b64) return withTimeout(fetchWithTimeout(base.url,
-          { headers: { Range: "bytes=" + start + "-" + (start + len - 1) } }, 6000)
-        .then((r) => {
-          if (r.status === 206) return r.arrayBuffer();
-          if (!r.ok) { const e = new Error("clip " + r.status); e.status = r.status; throw e; }
-          const bp = r.arrayBuffer();
-          bp.catch(() => { if (bundleCache.get(clip[0]) === bp) bundleCache.delete(clip[0]); });
-          bundleCache.set(clip[0], bp);
-          while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
-          return bp.then(fromBundle);
-        }), 8000);
-      const charStart = Math.floor(start / 3) * 4;
-      const charEnd = Math.ceil((start + len) / 3) * 4 - 1;
-      return withTimeout(fetchWithTimeout(base.url,
-          { headers: { Range: "bytes=" + charStart + "-" + charEnd } }, 6000)
-        .then((r) => {
-          if (!r.ok) { const e = new Error("clip " + r.status); e.status = r.status; throw e; }
-          return r.text().then((text) => {
-            const bin = atob(text.replace(/\s+/g, ""));
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            if (r.status === 206) return bytes.buffer.slice(start - charStart / 4 * 3, start - charStart / 4 * 3 + len);
-            const bp = Promise.resolve(bytes.buffer); // host ignored Range: whole bundle, cache and slice
-            bundleCache.set(clip[0], bp);
-            while (bundleCache.size > 8) bundleCache.delete(bundleCache.keys().next().value);
-            return fromBundle(bytes.buffer);
-          });
-        }), 8000);
-    };
-    const tryBase = (i) => attempt(bases[i]).catch((err) => {
-      if (err && err.timeout) { // hung host: never wait on it twice
-        if (i + 1 < bases.length) return tryBase(i + 1);
-        throw err; // caller falls through to the online / device voice
-      }
-      const missing = err && (err.status === 404 || err.status === 410);
-      if (!missing) return attempt(bases[i]).catch((err2) => { // one retry for flaky connections
-        if (i + 1 < bases.length) return tryBase(i + 1);
-        if (err2 && (err2.status === 404 || err2.status === 410)) bundlesMissing = true;
-        throw err2;
-      });
-      if (!bases[i].b64) mp3BundlesMissing = true; // .mp3 bundles are not on this host: base64 bundles from now on
-      if (i + 1 < bases.length) return tryBase(i + 1); // relative copy missing: use the stable recorded bundles
-      bundlesMissing = true; // no recorded bundles anywhere: go straight to the online voice from now on
-      throw err;
-    });
-    p = tryBase(0);
-  }
-  p = p.catch((err) => { clipCache.delete(id); throw err; });
+  const p = loadBundle(clip).then((buf) => {
+    if (!validClipBytes(buf, start, len)) throw new Error("clip invalid");
+    return buf.slice(start, start + len);
+  }).catch((err) => { clipCache.delete(id); throw err; });
   clipCache.set(id, p);
   while (clipCache.size > 24) clipCache.delete(clipCache.keys().next().value);
   return p;
