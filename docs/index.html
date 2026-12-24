@@ -875,6 +875,17 @@ a.tr-ref:active{transform:scale(.99)}
 .lab-steps li.now .lab-step-num{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .lab-step-text{flex:1;min-width:0;line-height:1.35}
 .lab-step-text small{display:block;color:var(--dim)}
+
+/* Clear study boxes: short lines, spacing, German bold, Burmese below */
+.lab-step-body p,.lab-stage p{line-height:1.65;overflow-wrap:anywhere}
+.lab-step-body .sub,.lab-step-body .small{line-height:1.6}
+.lab-stage{padding:18px 16px;margin:12px 0}
+.lab-stage .font-de,.lab-step-body .font-de{font-weight:800}
+.lab-step-body h3,.lab-step-body h4{margin:16px 0 8px;line-height:1.35}
+.lab-step-body .btnrow{margin-top:14px;gap:10px;flex-wrap:wrap}
+.lab-word,.lab-pair,.lab-review-item{line-height:1.6;padding:14px}
+.lab-step-text strong{line-height:1.4}
+.lab-step-text small{line-height:1.55;margin-top:2px}
 .lab-timer{display:flex;gap:10px;align-items:baseline;justify-content:center;margin-top:14px}
 .lab-timer-num{font-size:2.2rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 .lab-timer-label{color:var(--dim);font-size:.9rem}
