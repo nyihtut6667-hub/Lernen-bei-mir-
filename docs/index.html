@@ -554,7 +554,7 @@ footer .foot-contact{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;jus
 .tr-quick-lbl{margin:16px 2px 8px;font-weight:800;font-size:.92rem}
 .tr-panel{position:fixed;right:12px;z-index:56;width:min(440px,calc(100vw - 24px));
   bottom:calc(126px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  max-height:min(76dvh,660px);overflow:auto;overscroll-behavior:contain;
+  max-height:min(92dvh,860px);overflow:auto;scroll-behavior:smooth;overscroll-behavior:contain;
   border-radius:22px;padding:16px;
   border:1.5px solid rgba(255,255,255,.8);
   background:
@@ -645,6 +645,7 @@ footer .foot-contact{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;jus
   padding:6px 13px;font-weight:700;font-size:.85rem;color:var(--dim);min-height:36px}
 .tr-count{color:var(--dim);font-size:.8rem;font-weight:600}
 .tr-go{width:100%;justify-content:center;min-height:52px;font-size:1.02rem;border-radius:15px;margin-top:12px}
+#trOut{scroll-margin-top:10px}
 .tr-result{margin-top:12px;background:var(--surface2);border:1px solid var(--border);
   border-radius:16px;padding:13px 14px}
 .tr-result .tr-rhead{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
@@ -1067,8 +1068,8 @@ html,body{overflow-x:clip}
   </div>
   <button class="btn primary tr-go" id="trGo">Look up · ရှာမယ်</button>
   <button class="btn tr-go" id="trDeepL" type="button" style="background:#0f2b46;color:#fff">DeepL ဘာသာပြန် · DeepL Translate</button>
-  <p class="tr-note" style="text-align:center">DeepL အဓိက · မြန်မာ → English → DeepL Deutsch</p>
   <div id="trOut" aria-live="polite"></div>
+  <p class="tr-note" style="text-align:center">DeepL အဓိက · မြန်မာ → English → DeepL Deutsch</p>
   <div class="tr-refs">
     <a class="tr-ref" href="https://www.deepl.com/en/translator" target="_blank" rel="noopener noreferrer"><span class="tr-ref-name">DeepL ↗</span><span class="tr-ref-desc">Main translator · အဓိက ဘာသာပြန် English ⇄ Deutsch</span></a>
     <a class="tr-ref" href="https://www.linguee.com/" target="_blank" rel="noopener noreferrer">
@@ -15205,6 +15206,17 @@ function viewQA() {
         '<span class="muted"> ()' + esc(e.exEn || "") + "</span></div>" : "") + "</div>";
   }
 
+  let trScrollNext = false;
+  function showTrOut() {
+    if (!trScrollNext) return;
+    trScrollNext = false;
+    requestAnimationFrame(() => {
+      const top = out.offsetTop - 10;
+      panel.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    });
+  }
+  new MutationObserver(showTrOut).observe(out, { childList: true });
+
   async function lookup() {
     stopAudio();
     goBtn.disabled = false;
@@ -15302,6 +15314,7 @@ function viewQA() {
         dl = deeplUrl("en", "de", text);
       }
       if (seq !== trSeq) return;
+      trScrollNext = true;
       const speakDe = de ? '<button type="button" class="speak tr-listen" data-speak="' + esc(de) + '">' + speakerSvg + '<span>Listen</span></button>' : "";
       out.innerHTML =
         '<div class="tr-result"><div class="tr-rhead"><span class="badge">DeepL အဓိက · DeepL main route</span></div>' +
@@ -15316,14 +15329,14 @@ function viewQA() {
       out.innerHTML = '<div class="tr-error">Internet ဘာသာပြန် မရသေးပါ။ DeepL တိုက်ရိုက် ဖွင့်နိုင်ပါတယ်။<br><a href="' + esc(dl) + '" target="_blank" rel="noopener noreferrer">DeepL ဖွင့်ရန် ↗</a></div>';
     }
   }
-  document.getElementById("trDeepL").addEventListener("click", deeplTranslate);
+  document.getElementById("trDeepL").addEventListener("click", () => { trScrollNext = true; deeplTranslate(); });
   // Look up automatically shortly after typing stops (offline, instant).
   input.addEventListener("input", () => {
     clearTimeout(trTimer);
     if (input.value.trim().length < 2) return;
     trTimer = setTimeout(() => { if (!panel.hidden) lookup(); }, 900);
   });
-  goBtn.addEventListener("click", lookup);
+  goBtn.addEventListener("click", () => { trScrollNext = true; lookup(); });
 
 
   out.addEventListener("click", async (e) => {
