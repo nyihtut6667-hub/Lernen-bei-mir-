@@ -6668,6 +6668,9 @@ function loadClip(clip) {
     const file = "bundle-" + String(clip[0]).padStart(2, "0") + ".mp3";
     const stable = "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/assets/audio-bundles/";
     const bases = [];
+    const inInstalledApp = /[?&]app=/.test(location.search);
+    if (location.hostname === "nyihtut6667-hub.github.io" && !inInstalledApp) mp3BundlesMissing = true;
+    if (inInstalledApp && clip[0] >= 87) mp3BundlesMissing = true;
     if (!mp3BundlesMissing) {
       bases.push({ url: "assets/audio-bundles/" + file, b64: false });
       if (location.hostname !== "nyihtut6667-hub.github.io")
@@ -6771,6 +6774,7 @@ function stopAudio() {
        still only revoked when the next clip replaces it. */
     try { audioPlayer.removeAttribute("src"); audioPlayer.load(); } catch (e) {} }
   if ("speechSynthesis" in window) speechSynthesis.cancel();
+  try { if (window.AndroidBridge && AndroidBridge.stopSpeak) AndroidBridge.stopSpeak(); } catch (e) {}
   /* Recordings the learner played back (<audio controls>) stop too:
      leaving a section must never leave any sound behind. */
   document.querySelectorAll("audio, video").forEach((el) => {
@@ -6806,8 +6810,10 @@ function playRecorded(key, slow, clip) {
     if (token !== playToken) return; // stopped or superseded while loading
     const src = audioCtx.createBufferSource();
     src.buffer = buffer;
-    src.playbackRate.value = slow ? 0.65 : 1;
-    src.connect(audioCtx.destination);
+    src.playbackRate.value = slow ? 0.75 : 1;
+    const gain = audioCtx.createGain(); gain.gain.value = 1.9;
+    const comp = audioCtx.createDynamicsCompressor();
+    src.connect(gain); gain.connect(comp); comp.connect(audioCtx.destination);
     bufferSource = src;
     src.onended = () => {
       if (bufferSource === src) bufferSource = null;
@@ -6823,7 +6829,7 @@ function playRecorded(key, slow, clip) {
        "playing" forever. The clip length is known, so cap it. */
     setTimeout(() => {
       if (token === playToken && bufferSource === src) stopAudio();
-    }, Math.ceil((buffer.duration / (slow ? 0.65 : 1)) * 1000) + 4000);
+    }, Math.ceil((buffer.duration / (slow ? 0.75 : 1)) * 1000) + 4000);
     /* Watchdog: if the context never actually starts running (strict
        in-app browsers can leave it suspended/interrupted), the source
        would sit silent forever with no onended. Fall through to the
@@ -6852,7 +6858,7 @@ function playClipElement(key, slow, clip, token) {
     player._online = false;
     player.src = clipUrl;
     if (oldUrl && oldUrl.startsWith("blob:")) URL.revokeObjectURL(oldUrl);
-    player.playbackRate = slow ? 0.65 : 1;
+    player.playbackRate = slow ? 0.7 : 1;
     player.preservesPitch = true;
     /* Stall watchdog: a player that starts then freezes (or whose
        play() never settles) must fall through to the next voice,
@@ -6889,6 +6895,12 @@ function playClipElement(key, slow, clip, token) {
    Referer, Google's voice answers 404 and no sound ever plays. */
 function onlineSpeak(text, slow) {
   const token = playToken;
+  try {
+    if (window.AndroidBridge && AndroidBridge.speak) {
+      window.__ttsDone = () => { if (token === playToken) stopAudio(); };
+      if (AndroidBridge.speak(String(text), !!slow)) return;
+    }
+  } catch (e) {}
   const clean = String(text).replace(/\u{1F642}/gu, "").replace(/\(Ihr Name\)/g, "")
     .replace(/…/g, " ").replace(/\s+/g, " ").trim();
   const parts = [];
@@ -7069,6 +7081,7 @@ function speak(text, slow, btn) {
     playingBtn.setAttribute("aria-pressed", "true"); }
   const clip = resolveClip(key);
   if (!clip || bundlesMissing) { onlineSpeak(key, slow); return; }
+  if (slow) { playClipElement(key, slow, clip, playToken); return; }
   playRecorded(key, slow, clip);
 }
 const speakerSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
