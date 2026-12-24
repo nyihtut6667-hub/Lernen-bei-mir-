@@ -15169,7 +15169,7 @@ function viewQA() {
       '<div class="small muted" style="margin-top:4px">' + esc(entry.my) + "<br>" + esc(entry.en) + "</div></div>";
   }
 
-  const TARGETS = { my: ["en", "de"], en: ["de", "my"], de: ["en", "my"] };
+  const TARGETS = { my: ["de", "en"], en: ["de", "my"], de: ["my", "en"] };
   let trSeq = 0, trTimer = null;
 
   function closestHtml(matches) {
@@ -15217,6 +15217,84 @@ function viewQA() {
   }
   new MutationObserver(showTrOut).observe(out, { childList: true });
 
+
+  /* Most exact first: curated course dictionary exact match, then
+     DeepL route, then native-style suggestion. One tap. */
+  function exactMatches(text) {
+    const q = norm(text);
+    if (!q) return [];
+    return ENTRIES.map((e) => scoreEntry(e, q, from))
+      .filter((m) => m.score >= 96)
+      .sort((a, b) => b.score - a.score ||
+        Math.abs(a.entry[a.lang].length - text.length) - Math.abs(b.entry[b.lang].length - text.length))
+      .slice(0, 3);
+  }
+  function exactHtml(exact) {
+    if (!exact.length) return "";
+    return '<div class="tr-closest">✓ အတိကျဆုံး · Most exact (course dictionary)</div>' +
+      exact.map((m) => {
+        if (m.entry.word) return dictHtml(m.entry.word);
+        return TARGETS[m.lang].map((l) => resultHtml(l, m.entry[l])).join("");
+      }).join("");
+  }
+  async function deeplRoute(text, src) {
+    let en = "", de = "", my = "", dl = "";
+    if (src === "my") {
+      en = await bridgeTranslate(text, "my", "en");
+      de = await bridgeTranslate(en, "en", "de");
+      dl = deeplUrl("en", "de", en);
+    } else if (src === "de") {
+      en = await bridgeTranslate(text, "de", "en");
+      my = await bridgeTranslate(en, "en", "my");
+      de = text;
+      dl = deeplUrl("de", "en", text);
+    } else {
+      en = text;
+      de = await bridgeTranslate(text, "en", "de");
+      my = await bridgeTranslate(text, "en", "my");
+      dl = deeplUrl("en", "de", text);
+    }
+    return { en, de, my, dl };
+  }
+  function deeplResultHtml(r, exactDe) {
+    const same = exactDe && norm(r.de) === norm(exactDe);
+    const label = exactDe
+      ? "Native-style suggestion · သဘာဝကျ အကြံပြု (DeepL route)"
+      : "DeepL အဓိက · DeepL main route";
+    const speakDe = r.de ? '<button type="button" class="speak tr-listen" data-speak="' + esc(r.de) + '">' + speakerSvg + '<span>Listen</span></button>' : "";
+    return '<div class="tr-result"><div class="tr-rhead"><span class="badge">' + label + '</span></div>' +
+      (same ? '<div class="tr-note">✓ DeepL route နဲ့လည်း အတူတူပါပဲ · Same as most exact</div>' : "") +
+      (r.de ? '<div class="tr-note">Deutsch</div><div class="tr-text font-de" data-tr-text="de">' + esc(r.de) + '</div>' + speakDe + copyButton("de") : "") +
+      (r.en ? '<div class="tr-alt"><div class="tr-alt-label">English bridge</div><div class="tr-alt-text" data-tr-text="en">' + esc(r.en) + '</div></div>' + copyButton("en") : "") +
+      (r.my ? '<div class="tr-alt"><div class="tr-alt-label">မြန်မာ</div><div class="tr-alt-text" data-tr-text="my">' + esc(r.my) + '</div></div>' + copyButton("my") : "") +
+      '<a class="btn primary tr-go" style="display:flex;text-decoration:none" href="' + esc(r.dl) + '" target="_blank" rel="noopener noreferrer">DeepL မှာ အတိအကျ ဖွင့်ရန် ↗</a></div>';
+  }
+  /* One tap combined: exact course first (instant, below search),
+     DeepL route appended second as native-style suggestion. */
+  async function combinedLookup() {
+    const text = input.value.trim();
+    if (!text) { toast("Type a word or phrase first · စကားလုံး သို့မဟုတ် ဝါကျတို အရင် ရေးပါ"); input.focus({ preventScroll: true }); return; }
+    const src = detect(text) || from;
+    const exact = exactMatches(text);
+    const exactDe = exact.length ? exact[0].entry.de : "";
+    const seq = ++trSeq;
+    trScrollNext = true;
+    out.innerHTML = exactHtml(exact) +
+      '<div class="tr-result" id="trDeepLPending"><div class="tr-text" style="font-size:1rem">DeepL route… ဘာသာပြန်နေသည်…</div></div>';
+    try {
+      const r = await deeplRoute(text, src);
+      if (seq !== trSeq) return;
+      trScrollNext = true;
+      out.innerHTML = exactHtml(exact) + deeplResultHtml(r, exactDe);
+    } catch (e) {
+      if (seq !== trSeq) return;
+      const dl = src === "de" ? deeplUrl("de", "en", text) : deeplUrl("en", "de", text);
+      out.innerHTML = exactHtml(exact) +
+        '<div class="tr-error">Internet ဘာသာပြန် မရသေးပါ။ DeepL တိုက်ရိုက် ဖွင့်နိုင်ပါတယ်။<br><a href="' + esc(dl) + '" target="_blank" rel="noopener noreferrer">DeepL ဖွင့်ရန် ↗</a></div>';
+      if (!exact.length) lookup();
+    }
+  }
+
   async function lookup() {
     stopAudio();
     goBtn.disabled = false;
@@ -15232,10 +15310,7 @@ function viewQA() {
     const exact = matches.filter((m) => m.score >= 96);
     // Exact course word/phrase: instant curated answer in the other languages.
     if (exact.length) {
-      out.innerHTML = exact.slice(0, 3).map((m) => {
-        if (m.entry.word) return dictHtml(m.entry.word);
-        return TARGETS[m.lang].map((l) => resultHtml(l, m.entry[l])).join("");
-      }).join("");
+      out.innerHTML = exactHtml(exact.slice(0, 3));
       return;
     }
     // Otherwise: the bundled offline dictionary (same data as the Dict tab).
@@ -15329,14 +15404,14 @@ function viewQA() {
       out.innerHTML = '<div class="tr-error">Internet ဘာသာပြန် မရသေးပါ။ DeepL တိုက်ရိုက် ဖွင့်နိုင်ပါတယ်။<br><a href="' + esc(dl) + '" target="_blank" rel="noopener noreferrer">DeepL ဖွင့်ရန် ↗</a></div>';
     }
   }
-  document.getElementById("trDeepL").addEventListener("click", () => { trScrollNext = true; deeplTranslate(); });
+  document.getElementById("trDeepL").addEventListener("click", () => { trScrollNext = true; combinedLookup(); });
   // Look up automatically shortly after typing stops (offline, instant).
   input.addEventListener("input", () => {
     clearTimeout(trTimer);
     if (input.value.trim().length < 2) return;
     trTimer = setTimeout(() => { if (!panel.hidden) lookup(); }, 900);
   });
-  goBtn.addEventListener("click", () => { trScrollNext = true; lookup(); });
+  goBtn.addEventListener("click", () => { trScrollNext = true; combinedLookup(); });
 
 
   out.addEventListener("click", async (e) => {
