@@ -1066,14 +1066,17 @@ html,body{overflow-x:clip}
     <span class="tr-count" id="trCount">0 / 300</span>
   </div>
   <button class="btn primary tr-go" id="trGo">Look up · ရှာမယ်</button>
+  <button class="btn tr-go" id="trDeepL" type="button" style="background:#0f2b46;color:#fff">DeepL ဘာသာပြန် · DeepL Translate</button>
+  <p class="tr-note" style="text-align:center">DeepL အဓိက · မြန်မာ → English → DeepL Deutsch</p>
   <div id="trOut" aria-live="polite"></div>
   <div class="tr-refs">
+    <a class="tr-ref" href="https://www.deepl.com/en/translator" target="_blank" rel="noopener noreferrer"><span class="tr-ref-name">DeepL ↗</span><span class="tr-ref-desc">Main translator · အဓိက ဘာသာပြန် English ⇄ Deutsch</span></a>
     <a class="tr-ref" href="https://www.linguee.com/" target="_blank" rel="noopener noreferrer">
       <span class="tr-ref-name">Linguee ↗</span>
       <span class="tr-ref-desc">Reference: example sentences, English ⇄ German · ကိုးကားရန် နမူနာဝါကျများ</span>
     </a>
   </div>
-  <p class="tr-foot">Type a word or course phrase. Meanings come from the dictionary built into this app (မြန်မာ + English + Deutsch), with article, plural and verb forms. Nothing you type is sent anywhere.<br>စကားလုံး သို့မဟုတ် သင်ခန်းစာ ဝါကျတိုကို ရေးပါ (အဓိပ္ပာယ်ကို ဒီ app ထဲက အဘိဓာန်ကနေပဲ ပြပေးသည်)။ ရေးထားတာကို ဘယ်ကိုမှ မပို့ပါ။<br>Tip: drag the Dict glass button anywhere on the screen. · Dict glass ခလုတ်ကို ဆွဲ၍ နေရာရွှေ့နိုင်သည်။</p>
+  <p class="tr-foot">Type a word or course phrase. Meanings come from the dictionary built into this app (မြန်မာ + English + Deutsch), with article, plural and verb forms. Look up is offline. DeepL Translate sends your text online for translation.<br>စကားလုံး သို့မဟုတ် သင်ခန်းစာ ဝါကျတိုကို ရေးပါ (အဓိပ္ပာယ်ကို ဒီ app ထဲက အဘိဓာန်ကနေပဲ ပြပေးသည်)။ Look up က offline ပါ။ DeepL ဘာသာပြန်နှိပ်ရင် စာကို online ပို့ပါတယ်။<br>Tip: drag the Dict glass button anywhere on the screen. · Dict glass ခလုတ်ကို ဆွဲ၍ နေရာရွှေ့နိုင်သည်။</p>
 </section>
 <script>
 /* Curriculum data: original A1-A2 vocabulary, grammar, readings, slang (Burmese + English). */
@@ -15266,6 +15269,65 @@ function viewQA() {
     }
     out.innerHTML = '<div class="tr-error">Not in the offline dictionary yet. Try a single word, check the spelling (umlauts are optional), or open the full Dictionary below.<br>အဘိဓာန်ထဲမှာ မရှိသေးပါ။ စကားလုံး တစ်လုံးတည်းဖြင့် ရှာကြည့်ပါ၊ စာလုံးပေါင်း စစ်ကြည့်ပါ။</div>';
   }
+
+  /* DeepL main translator route. DeepL has no Burmese in this route:
+     Burmese -> English bridge -> DeepL EN->DE, and
+     German -> DeepL DE->EN -> Burmese bridge.
+     No API key in the app. In-app instant result uses the bridge;
+     the DeepL button opens DeepL prefilled for the exact DeepL text. */
+  async function bridgeTranslate(text, sl, tl) {
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
+      encodeURIComponent(sl) + "&tl=" + encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(text);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("bridge " + r.status);
+    const j = await r.json();
+    const t = (j[0] || []).map((x) => x && x[0] ? x[0] : "").join("").trim();
+    if (!t) throw new Error("empty");
+    return t;
+  }
+  function deeplUrl(sl, tl, text) {
+    return "https://www.deepl.com/en/translator#" + sl + "/" + tl + "/" + encodeURIComponent(text);
+  }
+  async function deeplTranslate() {
+    stopAudio();
+    const text = input.value.trim();
+    if (!text) { toast("Type first · အရင် ရေးပါ"); input.focus({ preventScroll: true }); return; }
+    const src = detect(text) || from;
+    const seq = ++trSeq;
+    out.innerHTML = '<div class="tr-result"><div class="tr-text" style="font-size:1rem">DeepL route… ဘာသာပြန်နေသည်…</div></div>';
+    try {
+      let en = "", de = "", my = "", dl = "";
+      if (src === "my") {
+        en = await bridgeTranslate(text, "my", "en");
+        de = await bridgeTranslate(en, "en", "de");
+        dl = deeplUrl("en", "de", en);
+      } else if (src === "de") {
+        en = await bridgeTranslate(text, "de", "en");
+        my = await bridgeTranslate(en, "en", "my");
+        de = text;
+        dl = deeplUrl("de", "en", text);
+      } else {
+        en = text;
+        de = await bridgeTranslate(text, "en", "de");
+        my = await bridgeTranslate(text, "en", "my");
+        dl = deeplUrl("en", "de", text);
+      }
+      if (seq !== trSeq) return;
+      const speakDe = de ? '<button type="button" class="speak tr-listen" data-speak="' + esc(de) + '">' + speakerSvg + '<span>Listen</span></button>' : "";
+      out.innerHTML =
+        '<div class="tr-result"><div class="tr-rhead"><span class="badge">DeepL အဓိက · DeepL main route</span></div>' +
+        (de ? '<div class="tr-note">Deutsch</div><div class="tr-text font-de" data-tr-text="de">' + esc(de) + '</div>' + speakDe + copyButton("de") : "") +
+        (en ? '<div class="tr-alt"><div class="tr-alt-label">English bridge</div><div class="tr-alt-text" data-tr-text="en">' + esc(en) + '</div></div>' + copyButton("en") : "") +
+        (my ? '<div class="tr-alt"><div class="tr-alt-label">မြန်မာ</div><div class="tr-alt-text" data-tr-text="my">' + esc(my) + '</div></div>' + copyButton("my") : "") +
+        '<a class="btn primary tr-go" style="display:flex;text-decoration:none" href="' + esc(dl) + '" target="_blank" rel="noopener noreferrer">DeepL မှာ အတိအကျ ဖွင့်ရန် ↗</a>' +
+        '<div class="tr-note">အပေါ်က Deutsch က app ထဲ ချက်ချင်းရလဒ်ပါ။ အတိအကျဆုံး DeepL စာအတွက် ခလုတ်နှိပ်ပါ။</div></div>';
+    } catch (e) {
+      if (seq !== trSeq) return;
+      const dl = src === "de" ? deeplUrl("de", "en", text) : deeplUrl("en", "de", text);
+      out.innerHTML = '<div class="tr-error">Internet ဘာသာပြန် မရသေးပါ။ DeepL တိုက်ရိုက် ဖွင့်နိုင်ပါတယ်။<br><a href="' + esc(dl) + '" target="_blank" rel="noopener noreferrer">DeepL ဖွင့်ရန် ↗</a></div>';
+    }
+  }
+  document.getElementById("trDeepL").addEventListener("click", deeplTranslate);
   // Look up automatically shortly after typing stops (offline, instant).
   input.addEventListener("input", () => {
     clearTimeout(trTimer);
