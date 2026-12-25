@@ -150,8 +150,8 @@ h2.section{font-size:1.25rem;margin:26px 0 4px;letter-spacing:-.01em;scroll-marg
 .btn.primary.playing{background:#f0b84a;color:#3a2703;border-color:#b97e10;
   box-shadow:0 0 0 3px color-mix(in srgb,#f0b84a 45%,transparent)}
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  background:var(--text);color:var(--bg);padding:11px 18px;border-radius:999px;font-weight:700;font-size:.92rem;
-  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;max-width:min(92vw,480px);text-align:center}
+  background:var(--text);color:var(--bg);padding:10px 14px;border-radius:14px;font-weight:600;font-size:.88rem;line-height:1.45;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;width:min(92vw,400px);text-align:left}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* words */
@@ -7571,9 +7571,17 @@ const AUDIO = {
 let toastTimer = null;
 function toast(msg) {
   const el = document.getElementById("toast");
+  if (!el) return;
   el.textContent = msg; el.classList.add("show");
+  el.style.pointerEvents = "auto";
+  el.onclick = () => clearToast();
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
+  toastTimer = setTimeout(clearToast, 4000);
+}
+function clearToast() {
+  const el = document.getElementById("toast");
+  if (el) { el.classList.remove("show"); el.style.pointerEvents = "none"; }
+  clearTimeout(toastTimer);
 }
 let audioPlayer = null, playingKey = null, playingBtn = null;
 let playToken = 0, clipUrl = null;
@@ -8459,6 +8467,7 @@ function restoreFormDrafts() {
   });
 }
 function render() {
+  clearToast();
   stopAudio(); // a full redraw leaves the old section: no sound carries over
   captureFormDrafts();
   renderNav();
@@ -8776,7 +8785,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -8800,7 +8809,7 @@ async function getMicStream(constraints){
   await new Promise(r=>setTimeout(r,350));
   try{ return registerMicStream(await navigator.mediaDevices.getUserMedia(constraints)); }
   catch(e){
-    if(e && (e.name==="NotReadableError"||e.name==="AbortError")){
+    if(e && (e.name==="NotReadableError"||e.name==="AbortError"||e.name==="NotAllowedError")){
       releaseAllMic();
       await new Promise(r=>setTimeout(r,700));
       return registerMicStream(await navigator.mediaDevices.getUserMedia(constraints));
@@ -9337,8 +9346,15 @@ async function voskSpeech(opts) {
     stream = await getMicStream({ audio: {
       echoCancellation: true, noiseSuppression: true } });
   } catch (e) {
-    throw sttError("mic-denied",
-      "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ App setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။");
+    const name = e && e.name;
+    if (name === "NotReadableError" || name === "AbortError")
+      throw sttError("mic-busy", "မိုက်ခရိုဖုန်း အလုပ်ရှုပ်နေတယ်။ တခြား အသံသွင်း/ဖုန်းခေါ် App တွေပိတ်ပြီး ထပ်နှိပ်ပါ။");
+    if (name === "NotFoundError" || name === "OverconstrainedError")
+      throw sttError("mic-none", "မိုက်ခရိုဖုန်း မတွေ့ပါ။ နားကြပ်/မိုက် စစ်ပြီး ထပ်နှိပ်ပါ။");
+    if ((name === "NotAllowedError" || name === "SecurityError") &&
+        !window.AndroidBridge)
+      throw sttError("mic-denied", "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ Browser setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။");
+    throw sttError("mic-blocked", "မိုက်ခရိုဖုန်း ဖွင့်မရသေးပါ။ ခဏစောင့်ပြီး Record ထပ်နှိပ်ပါ။ မရရင် App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။");
   }
   const AC = window.AudioContext || window.webkitAudioContext;
   const ctx = new AC();
@@ -9418,7 +9434,7 @@ async function speechToTextDe(opts) {
       !sttHasFailed("lernen-sr-native-fail")) {
     try { return await nativeSpeech(opts); }
     catch (e) {
-      if (e.code === "stopped" || e.code === "mic-denied") throw e;
+      if (e.code === "stopped") throw e;
       sttRememberFail("lernen-sr-native-fail");
       if (opts.onStatus) opts.onStatus("ဖုန်း အသံစစ်တာ မရလို့ ဖုန်းထဲက အသံစစ်ဆေးမှုကို သုံးမယ်။");
     }
@@ -9427,8 +9443,7 @@ async function speechToTextDe(opts) {
   if (SR && !sttIsHuaweiLike() && !sttHasFailed("lernen-sr-web-fail")) {
     try { return await webSpeech(opts); }
     catch (e) {
-      if (e.code === "stopped" || e.code === "no-speech" ||
-          e.code === "mic-denied") throw e;
+      if (e.code === "stopped" || e.code === "no-speech") throw e;
       sttRememberFail("lernen-sr-web-fail");
       if (opts.onStatus) opts.onStatus("Browser အသံစစ်တာ မရလို့ ဖုန်းထဲက အသံစစ်ဆေးမှုကို သုံးမယ်။ ထပ်ပြောပေးပါ။");
     }
@@ -9437,7 +9452,10 @@ async function speechToTextDe(opts) {
 }
 function sttMessageMy(e) {
   if (!e) return "အသံစစ်တာ မရပါ။ ထပ်နှိပ်ပြီး ပြောပါ။";
-  if (e.code === "mic-denied") return "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ App setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။";
+  if (e.code === "mic-denied") return "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ Browser setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။";
+  if (e.code === "mic-busy") return "မိုက်ခရိုဖုန်း အလုပ်ရှုပ်နေတယ်။ တခြား အသံသွင်း/ဖုန်းခေါ် App တွေပိတ်ပြီး ထပ်နှိပ်ပါ။";
+  if (e.code === "mic-blocked") return "မိုက်ခရိုဖုန်း ဖွင့်မရသေးပါ။ ခဏစောင့်ပြီး Record ထပ်နှိပ်ပါ။ မရရင် App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။";
+  if (e.code === "mic-none") return "မိုက်ခရိုဖုန်း မတွေ့ပါ။ နားကြပ်/မိုက် စစ်ပြီး ထပ်နှိပ်ပါ။";
   if (e.code === "no-speech") return "အသံ မကြားရပါ။ ဖုန်းကို နီးနီးထားပြီး ကျယ်ကျယ် ထပ်ပြောပါ။";
   if (e.code === "model-download") return "အသံစစ်ဆေးမှု ဒေါင်းလုဒ် မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။";
   if (e.code === "stopped") return "ရပ်လိုက်ပြီ။ ထပ်စစ်ချင်ရင် ခလုတ် ထပ်နှိပ်ပါ။";
@@ -10074,9 +10092,13 @@ function shdRecord(lineEl, l, btn) {
       if (out) out.innerHTML = '<p class="small">' + esc(t) +
         (phase === "listening" ? '<br>ပြောပါ: <strong class="font-de">' + esc(target) + "</strong>" : "") + "</p>";
     },
+    onLevel: rms => {
+      const bar = out && out.querySelector("[data-shd-level]");
+      if (bar) bar.style.width = Math.min(100, Math.round(rms * 320)) + "%";
+    },
     onPartial: t => {
       if (seq !== shdRecSeq || !out || !t) return;
-      out.innerHTML = '<p class="small">ကြားနေရတယ်: <strong class="font-de">' +
+      out.innerHTML = '<div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0"><div data-shd-level style="height:100%;width:8%;background:#d64545;border-radius:99px;transition:width .12s"></div></div><p class="small">ကြားနေရတယ်: <strong class="font-de">' +
         esc(t) + "</strong><br>ပြောပြီးရင် ရပ်မယ် နှိပ်ပါ။</p>";
     }
   }).then(res => {
@@ -10096,21 +10118,60 @@ function shdRecord(lineEl, l, btn) {
     const extra = Object.keys(left2).filter(w => left2[w] > 0);
     const pct = want.length ? Math.round(matched / want.length * 100) : 0;
     const verdict = pct >= 90 ? "မှန်တယ်။ ကောင်းတယ်။"
-      : pct >= 60 ? "နီးစပ်တယ်။ အောက်က စကားလုံးတွေကို ပြင်ပြောပါ။"
-      : "ထပ်ကြိုးစားပါ။ Listen slow နားထောင်ပြီး တစ်လုံးချင်း လိုက်ပြောပါ။";
-    if (out) out.innerHTML = '<p class="small">ကြားရတာ: <strong class="font-de">' +
-      esc(res.text) + "</strong><br><strong>" + verdict + "</strong> (" + matched +
-      " / " + want.length + " လုံး)" +
-      (missing.length ? '<br>ကျန်ခဲ့တဲ့ စကားလုံး: <strong class="font-de">' +
-        esc(missing.join(", ")) + "</strong>" : "") +
-      (extra.length ? '<br>အပိုပြောမိတာ: <span class="font-de">' +
-        esc(extra.join(", ")) + "</span>" : "") +
-      '<br>အမှန်: <strong class="font-de">' + esc(target) + "</strong></p>" +
-      (res.audioUrl ? '<audio controls src="' + res.audioUrl +
+      : pct >= 60 ? "နီးစပ်တယ်။ အနီရောင် စကားလုံးတွေကို နှိပ်ပြီး ဖြည်းဖြည်း နားထောင်၊ ပြန်ပြောပါ။"
+      : "ထပ်ကြိုးစားပါ။ အနီရောင် စကားလုံးတွေကို နှိပ်ပြီး တစ်လုံးချင်း လိုက်ပြောပါ။";
+    /* Busuu-style word colours, honest Heard-as matching: green heard
+       as target, amber close, red missed. Tap a word to hear it slow. */
+    const pool = heard.slice();
+    const wordHtml = target.split(/\s+/).map(raw => {
+      const w = normW(raw)[0] || "";
+      let cls = "#d64545", at = pool.indexOf(w);
+      if (at >= 0) { cls = "#2e9e5b"; pool.splice(at, 1); }
+      else {
+        at = pool.findIndex(x => editDistance(x, w) <= (w.length > 5 ? 2 : 1));
+        if (at >= 0) { cls = "#d98a00"; pool.splice(at, 1); }
+      }
+      return '<button data-speak-slow="' + esc(raw.replace(/[^A-Za-zÄÖÜäöüß-]/g, "")) +
+        '" style="background:none;border:0;padding:1px 2px;font:inherit;font-weight:700;color:' +
+        cls + ';text-decoration:underline;text-underline-offset:3px">' + esc(raw) + "</button>";
+    }).join(" ");
+    /* Best-so-far for this sentence (Yabla pattern), kept on device. */
+    const bestKey = "lernen-shd-best-" + (state.shdId || "") + "-" + l[0];
+    let best = 0;
+    try { best = Number(localStorage.getItem(bestKey)) || 0; } catch (e) {}
+    if (matched > best) { best = matched;
+      try { localStorage.setItem(bestKey, String(best)); } catch (e) {} }
+    if (pct < 80 && typeof labAddMistake === "function") {
+      labAddMistake("shadowing", res.text, target,
+        "Shadowing ဝါကျကို ပြန်ပြောပါ", "Re-say this Shadowing sentence");
+      if (typeof saveProgressSoon === "function") saveProgressSoon();
+    }
+    if (out) out.innerHTML = '<p class="small">ကြားရတာ (Heard as): <strong class="font-de">' +
+      esc(res.text) + "</strong></p>" +
+      '<p class="font-de" style="font-size:1.05rem;line-height:1.9">' + wordHtml + "</p>" +
+      '<p class="small"><strong>' + verdict + "</strong> (" + matched +
+      " / " + want.length + " လုံး · အကောင်းဆုံး " + best + " / " + want.length + ")" +
+      (pct < 80 ? "<br>Mistake Bank ထဲ သိမ်းထားပြီ။ နောက်မှ ပြန်ပြောနိုင်တယ်။" : "") + "</p>" +
+      (res.audioUrl ? '<audio data-shd-you controls src="' + res.audioUrl +
         '" style="width:100%;max-width:420px"></audio>' : "") +
-      '<div class="shd-pills"><button class="shd-pill" data-speak="' + esc(target) +
-      '">🔊 Listen correct</button><button class="shd-pill" data-speak-slow="' +
-      esc(target) + '">Listen slow</button></div>';
+      '<div class="shd-pills">' +
+      '<button class="shd-pill" data-speak="' + esc(target) + '">▶ Native</button>' +
+      (res.audioUrl ? '<button class="shd-pill" data-shd-ab="' + esc(target) +
+        '">Native → You</button>' : "") +
+      '<button class="shd-pill" data-speak-slow="' + esc(target) + '">Listen slow</button>' +
+      '<button class="shd-pill" data-shd-next>Next sentence →</button></div>';
+    const ab = out && out.querySelector("[data-shd-ab]");
+    if (ab) ab.addEventListener("click", () => {
+      speakGerman(ab.dataset.shdAb);
+      const you = out.querySelector("[data-shd-you]");
+      if (you) setTimeout(() => { you.currentTime = 0; you.play().catch(() => {}); },
+        Math.max(1200, want.length * 480));
+    });
+    const nx = out && out.querySelector("[data-shd-next]");
+    if (nx) nx.addEventListener("click", () => {
+      const next = lineEl.nextElementSibling;
+      if (next && next.dataset && next.dataset.shdLine != null) next.click();
+    });
   }).catch(e => {
     if (seq !== shdRecSeq) return;
     shdRecStop = null;
@@ -14988,6 +15049,7 @@ function viewDictionary() {
     (hasMic ? '<button class="btn dict-mic" id="dictMic" aria-label="Search by voice, speak German · အသံဖြင့်ရှာရန်" title="Speak German · ဂျာမန်လို ပြောပါ">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>' : "") +
     '<button class="btn" id="dictClear" aria-label="Clear search">Clear</button></div>' +
+    '<div id="dictMicMsg" aria-live="polite"></div>' +
     '<div id="dictWordUi">' +
     '<div class="chips" id="dictKinds">' + kinds.map(([id, label]) =>
       '<button data-dkind="' + id + '" aria-pressed="' + (state.dictKind === id) + '">' + label + "</button>").join("") + "</div>" +
@@ -15264,16 +15326,22 @@ function viewDictionary() {
       micBtn.classList.remove("listening");
       micBtn.setAttribute("aria-label", "Search by voice, speak German · အသံဖြင့်ရှာရန်");
     };
+    const msgEl = document.getElementById("dictMicMsg");
+    const showMsg = t => { if (msgEl) msgEl.innerHTML =
+      '<p class="small" style="margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:12px">' +
+      esc(t) + ' <button class="btn" id="dictMicMsgClose" style="min-height:32px;padding:2px 10px">✕</button></p>';
+      const c = document.getElementById("dictMicMsgClose");
+      if (c) c.onclick = () => { msgEl.innerHTML = ""; }; };
     speechToTextDe({
       maxMs: 10000, silenceMs: 1400,
       registerStop: fn => { stopFn = fn; },
-      onStatus: t => toast(t),
+      onStatus: t => showMsg(t),
       onPartial: t => { if (t) searchEl.value = t; }
     }).then(res => {
-      reset();
+      reset(); if (msgEl) msgEl.innerHTML = "";
       searchEl.value = res.text;
       searchEl.dispatchEvent(new Event("input", { bubbles: true }));
-    }).catch(e => { reset(); toast(sttMessageMy(e)); });
+    }).catch(e => { reset(); showMsg(sttMessageMy(e)); });
   });
   document.getElementById("dictClear").addEventListener("click", () => {
     state.dictQuery = ""; state.dictLetter = ""; searchEl.value = ""; draw(); searchEl.focus({ preventScroll: true });
