@@ -11039,7 +11039,7 @@ function ytAdPlaying() {
   try {
     if (typeof ytPlayer.getAdState === "function") {
       const ad = ytPlayer.getAdState();
-      if (ad === 1 || ad === true) return true;
+      if (ad === 1 || ad === true || ad === "1") return true;
     }
   } catch (e) {}
   try {
@@ -11050,6 +11050,25 @@ function ytAdPlaying() {
       const data = ytPlayer.getVideoData();
       const id = data && data.video_id;
       if (id && id !== expected) return true;
+    }
+    /* Some pre-roll ads keep the chosen video id and report no ad
+       state (seen live 2026-12-25: "Sponsored 2 of 2" while the bar
+       walked ahead). The player's duration then is the AD's length,
+       far shorter than the chosen video: compare it with the known
+       length (catalogue dur, else the last subtitle line's end). */
+    if (expected && typeof ytPlayer.getDuration === "function") {
+      const dur = ytPlayer.getDuration() || 0;
+      let known = 0;
+      const v = ytVideoById(expected);
+      if (v && v.dur) {
+        const parts = String(v.dur).split(":").map(Number);
+        if (parts.every(n => isFinite(n)))
+          known = parts.reduce((a, n) => a * 60 + n, 0);
+      }
+      if (!known && ytSubLines && ytSubLines.length && ytSubSel === sel)
+        known = ytSubLines[ytSubLines.length - 1][1] || 0;
+      if (dur > 0 && known > 120 && dur < known - 60 && dur < known * 0.6)
+        return true;
     }
   } catch (e) {}
   return false;
@@ -11229,11 +11248,14 @@ function ytSubTick(force) {
     t = playerTime;
     ytMainTime = playerTime;
     ytClockBase = { t: t, at: Date.now() };
-  } else if (state.ytPlaying && ytClockBase) {
+  } else if (state.ytPlaying && ytClockBase && !ytPlayer) {
     /* Player API not ready (or blocked): estimate from the tap so the
        bar keeps moving with the video instead of freezing on an early
        line far behind the in-player captions. Real player time takes
-       over as soon as it reports. */
+       over as soon as it reports. But once a player object exists and
+       still reports time 0, that is a pre-roll ad (or a stalled
+       player), not the main video: hold the bar at the saved place
+       below instead of letting the estimate walk through the ad. */
     let rate = state.labMode === "shadow" && typeof shdSpeed !== "undefined" ? shdSpeed : 1;
     if (ytPlayer && ytPlayer.getPlaybackRate) {
       try { const r = ytPlayer.getPlaybackRate(); if (r > 0) rate = r; } catch (e) {}
