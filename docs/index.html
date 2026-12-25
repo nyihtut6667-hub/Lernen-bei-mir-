@@ -1517,10 +1517,15 @@ html,body{overflow-x:clip}
 @media(min-width:820px){.tr-fab{bottom:22px}}
 .update-bar{position:fixed;left:12px;right:12px;z-index:58;
   bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  background:var(--surface);border:.5px solid var(--border);border-radius:18px;
-  box-shadow:0 12px 34px rgba(0,0,0,.18);padding:12px 14px;display:flex;
-  gap:10px;align-items:center;font-size:.92rem}
-.update-bar .grow{flex:1;min-width:0}
+  background:var(--surface);border:.5px solid var(--border);border-radius:20px;
+  box-shadow:0 12px 34px rgba(0,0,0,.18);padding:14px 44px 14px 16px;
+  font-size:.95rem;line-height:1.55}
+.update-bar .grow{display:block;width:100%}
+.update-bar .update-actions{display:flex;gap:10px;margin-top:12px}
+.update-bar .update-actions .btn{flex:1;min-height:48px;display:inline-flex;
+  align-items:center;justify-content:center;text-decoration:none}
+.update-bar #updateBarX{position:absolute;top:8px;right:8px;width:36px;height:36px;
+  min-height:36px;padding:0;border-radius:999px}
 .voice-level{display:flex;gap:3px;align-items:flex-end;height:18px;margin:6px 0}
 .voice-level span{width:5px;border-radius:3px;background:var(--border);height:5px}
 .voice-level span.on{background:#2e9e5b}
@@ -5221,6 +5226,7 @@ const state = {
   srs: {},            // Visual Memory 3D spaced repetition, saved on the phone
   activity: {},       // day -> learning counts (streaks), saved on the phone
   aiStats: { turns: 0, voice: 0, corrections: 0, fluencySum: 0, fluencyCount: 0 },
+  aiMemory: { mistakes: [], profile: {}, memoryOn: true },
   aiLevel: "A1", aiTopic: "alltag", vmCat: "all", vmLevel: "all",
 };
 
@@ -5305,6 +5311,7 @@ function saveProgressToPhone() {
       srs: progressPlainObject(state.srs) ? state.srs : {},
       activity: progressPlainObject(state.activity) ? state.activity : {},
       aiStats: progressPlainObject(state.aiStats) ? state.aiStats : {},
+      aiMemory: progressPlainObject(state.aiMemory) ? state.aiMemory : {},
       aiLevel: state.aiLevel, aiTopic: state.aiTopic,
       cards: progressSerializeCards(state.cards)
     };
@@ -5390,6 +5397,28 @@ function loadProgressFromPhone() {
     if (progressPlainObject(data.aiStats)) Object.keys(state.aiStats).forEach(k => {
       state.aiStats[k] = Math.max(0, Number(data.aiStats[k]) || 0);
     });
+    state.aiMemory = { mistakes: [], profile: {}, memoryOn: true };
+    if (progressPlainObject(data.aiMemory)) {
+      state.aiMemory.memoryOn = data.aiMemory.memoryOn !== false;
+      if (progressPlainObject(data.aiMemory.profile))
+        Object.keys(data.aiMemory.profile).slice(0, 20).forEach(k => {
+          if (typeof data.aiMemory.profile[k] === "string")
+            state.aiMemory.profile[k] = data.aiMemory.profile[k].slice(0, 80);
+        });
+      if (Array.isArray(data.aiMemory.mistakes))
+        state.aiMemory.mistakes = data.aiMemory.mistakes
+          .filter(m => progressPlainObject(m) && typeof m.right === "string")
+          .slice(0, 200).map(m => ({
+            key: String(m.key || m.right).slice(0, 160),
+            wrong: String(m.wrong || "").slice(0, 160),
+            right: String(m.right).slice(0, 200),
+            whyMy: String(m.whyMy || "").slice(0, 300),
+            count: Math.max(1, Math.floor(Number(m.count) || 1)),
+            box: Math.max(0, Math.min(5, Math.floor(Number(m.box) || 0))),
+            due: Math.max(0, Number(m.due) || 0),
+            last: Math.max(0, Number(m.last) || 0)
+          }));
+    }
     if (["A1", "A2", "B1", "B2"].includes(data.aiLevel)) state.aiLevel = data.aiLevel;
     if (typeof data.aiTopic === "string" && data.aiTopic) state.aiTopic = data.aiTopic;
     state.cards = progressRestoreCards(data.cards);
@@ -8596,7 +8625,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-voice2";
+const APP_BUILD = "2026-12-25-voice3-coach1";
 window.__APP_BUILD = APP_BUILD;
 const VOSK_BASE = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ||
     location.hostname === "nyihtut6667-hub.github.io"
@@ -19903,9 +19932,54 @@ function aiCorrect(rawInput) {
         whyMy: "ဝါကျအဆုံးမှာ အစက် (.) သို့မဟုတ် မေးခွန်းသင်္ကေတ (?) ထည့်ပါ။" });
     }
   }
+  /* more everyday patterns (applied on the corrected sentence) */
+  const extra = [
+    [/\bich gehe zu Hause\b/gi, "ich gehe nach Hause",
+     "အိမ်ကို သွားတာကို nach Hause လို့ ပြောတယ်။ zu Hause က အိမ်မှာ ရှိတာဖြစ်တယ်။"],
+    [/\bich bin zu Hause gegangen\b/gi, "ich bin nach Hause gegangen",
+     "အိမ်ကို သွားတာကို nach Hause လို့ ပြောတယ်။"],
+    [/\bmit der Bus\b/gi, "mit dem Bus",
+     "mit နောက်မှာ Dativ ဖြစ်တယ်။ der Bus က dem Bus ဖြစ်သွားတယ်။"],
+    [/\bmit die (Frau|Mutter|Schwester)\b/gi, "mit der $1",
+     "mit နောက်မှာ Dativ ဖြစ်တယ်။ die က der ဖြစ်သွားတယ်။"],
+    [/\bbei der Arzt\b/gi, "beim Arzt",
+     "bei dem ကို beim လို့ ချုံ့ရေးတယ်။"],
+    [/\bich brauche ein (Apfel|Tisch|Stuhl|Computer)\b/gi, "ich brauche einen $1",
+     "brauchen နောက်မှာ Akkusativ ဖြစ်တယ်။ der စကားလုံးက einen ဖြစ်သွားတယ်။"],
+    [/\bgestern ich\b/gi, "gestern bin ich",
+     "gestern အရင်လာရင် ကြိယာ ဒုတိယနေရာမှာ ရှိရတယ်။"],
+    [/\bich habe Hunger und ich habe Durst\b/gi, "ich habe Hunger und Durst",
+     "ဒီလိုချုံ့ပြောရင် ပိုသဘာဝကျတယ်။"],
+    [/\bich mache Sport jeden Tag\b/gi, "ich mache jeden Tag Sport",
+     "အချိန်စကား (jeden Tag) ကို ကြိယာနောက် ချက်ချင်းထားရင် ပိုသဘာဝကျတယ်။"],
+    [/\bich lerne Deutsch seit zwei Jahre\b/gi, "ich lerne seit zwei Jahren Deutsch",
+     "seit နောက်မှာ Dativ ဖြစ်တယ် (zwei Jahren)။"],
+    [/\bmit Kinder\b/g, "mit Kindern",
+     "mit နောက်မှာ Dativ ဖြစ်တယ်။ Kinder က Kindern ဖြစ်သွားတယ်။"],
+    [/\bin Kita\b/g, "in der Kita",
+     "Kita မှာ အလုပ်လုပ်တာကို in der Kita လို့ article နဲ့ ပြောတယ်။"],
+    [/([^,])\s+(weil|dass|wenn)\s+/g, (m, a, c) => a + ", " + c + " ",
+     "weil / dass / wenn မတိုင်ခင် ကော်မာ (,) ထည့်ရတယ်။"]
+  ];
+  extra.forEach(([re, out, whyMy]) => {
+    corrected = corrected.replace(re, (m, ...g) => {
+      const raw = typeof out === "function" ? out(m, ...g) : out;
+      const fixed = m.charAt(0) === m.charAt(0).toUpperCase()
+        ? raw.charAt(0).toUpperCase() + raw.slice(1) : raw;
+      if (fixed !== m) fixes.push({ wrong: m, right: fixed, whyMy });
+      return fixed;
+    });
+  });
+  /* better natural version (honest rule-based upgrade, level aware) */
+  let natural = corrected
+    .replace(/^Ich möchte (.+)\.$/, "Ich möchte gern $1.")
+    .replace(/\bsehr gut\b/i, "wirklich gut")
+    .replace(/\bich denke,? dass\b/i, "meiner Meinung nach")
+    .replace(/\baber\b/i, "jedoch");
+  if (natural === corrected) natural = "";
   const better = AI_BETTER.filter(([re]) => re.test(corrected))
     .map(([, from, to, whyMy]) => ({ from, to, whyMy }));
-  return { corrected, fixes, better };
+  return { corrected, fixes, better, natural };
 }
 function aiFluency(text, seconds) {
   const words = String(text || "").trim().split(/\s+/).filter(Boolean);
@@ -19947,6 +20021,17 @@ function aiPartnerHtml() {
     '<div class="chips" id="aiTopics" role="group" aria-label="အကြောင်းအရာ">' + AI_TOPICS.map(t =>
       '<button type="button" data-aitopic="' + t[0] + '" aria-pressed="' + (state.aiTopic === t[0]) + '">' +
       esc(t[1]) + ' · ' + esc(t[2]) + '</button>').join("") + '</div>' +
+    '<div class="ai-mode" style="margin:10px 0;padding:10px 12px;border:.5px solid var(--border);border-radius:14px;background:var(--surface)">' +
+    '<strong>Offline Coach (ဖုန်းထဲမှာ)</strong> · အသံနဲ့ စာကို အပြင် မပို့ပါ။<br>' +
+    '<span class="small muted">Online Advanced AI: လုံခြုံတဲ့ free server မရှိသေးလို့ အခုမရသေးပါ။ ' +
+    'ရလာရင် သင်ခွင့်ပြုမှ စာပို့မယ်။ (No secure free online AI yet, nothing is sent.)</span><br>' +
+    '<label class="small"><input type="checkbox" id="aiMemoryOn" ' +
+    ((state.aiMemory && state.aiMemory.memoryOn === false) ? "" : "checked") +
+    '> အမှားတွေ မှတ်ထားပြီး နောက်နေ့ ပြန်လေ့ကျင့်မယ် (ဒီဖုန်းထဲမှာပဲ)</label> ' +
+    '<button class="btn" type="button" id="aiClearMemory">မှတ်ထားတာ ဖျက်မယ်</button> ' +
+    '<button class="btn" type="button" id="aiReviewDue">ဒီနေ့ ပြန်လေ့ကျင့်ရန် (' +
+    (typeof aiDueMistakes === "function" ? aiDueMistakes().length : 0) + ')</button>' +
+    '<div class="small muted" id="aiMemoryInfo"></div></div>' +
     '<div class="ai-chat" id="aiChat" aria-live="polite"></div>' +
     '<form class="ai-input" id="aiForm">' +
     '<textarea id="aiInput" rows="2" lang="de" aria-label="ဂျာမန်လို ရေးပါ" placeholder="Schreib auf Deutsch … (ဂျာမန်လို ရေးပါ)"></textarea>' +
@@ -19960,7 +20045,9 @@ function aiPartnerHtml() {
 function aiMsgHtml(m) {
   let h = '<div class="ai-msg ' + m.who + '"><div class="font-de" lang="de">' + esc(m.de) + '</div>';
   if (m.my) h += '<div class="my">' + esc(m.my) + '</div>';
-  if (m.who === "partner") h += '<div style="margin-top:6px">' + listenRow(m.de) + '</div>';
+  if (m.who === "partner") h += '<div style="margin-top:6px">' + listenRow(m.de) +
+    ' <button type="button" class="speak" data-speak="' + esc(m.de) +
+    '" aria-label="Replay" title="Replay" style="font-size:.68rem;font-weight:800;width:auto;padding:0 10px;border-radius:999px">↻ Replay</button></div>';
   if (m.fix) {
     const f = m.fix;
     h += '<div class="ai-fix">';
@@ -19970,6 +20057,18 @@ function aiMsgHtml(m) {
           '<strong class="font-de">' + esc(x.right) + '</strong><br>' + esc(x.whyMy) + '</li>').join("") + '</ul>';
     } else {
       h += 'မှန်တယ်။ သဒ္ဒါအမှား မတွေ့ဘူး။ <strong class="font-de" lang="de">' + esc(f.corrected) + '</strong>';
+    }
+    if (f.natural) h += '<div style="margin-top:8px">ပိုသဘာဝကျသော ဝါကျ: <strong class="font-de" lang="de">' +
+      esc(f.natural) + "</strong> " + listenRow(f.natural) + "</div>";
+    if (f.voiceText && f.corrected) {
+      const normW = x => x.toLowerCase().replace(/[^a-zäöüß ]/g, " ").split(/\s+/).filter(Boolean);
+      const heard = normW(f.voiceText), target = normW(f.corrected);
+      const missing = target.filter(w => !heard.includes(w));
+      const extraW = heard.filter(w => !target.includes(w));
+      if (missing.length || extraW.length) h += '<div style="margin-top:8px">အသံထွက် စစ်ချက် (ကြားရတဲ့ စာနဲ့ မှန်တဲ့ဝါကျ နှိုင်းယှဉ်ချက်):' +
+        (missing.length ? '<br>မကြားရတဲ့ စကားလုံး: <strong class="font-de">' + esc(missing.join(", ")) + "</strong>" : "") +
+        (extraW.length ? '<br>ပိုကြားရတဲ့ စကားလုံး: <strong class="font-de">' + esc(extraW.join(", ")) + "</strong>" : "") +
+        "<br>အဲဒီစကားလုံးတွေကို အသံနားထောင်ပြီး ထပ်ပြောပါ။</div>";
     }
     if (f.better.length) h += '<div style="margin-top:8px"><strong>ပိုကောင်းသော စကားလုံး:</strong><ul>' +
       f.better.map(b => '<li><span class="font-de">' + esc(b.from) + '</span> အစား ' +
@@ -19993,8 +20092,73 @@ function aiDraw() {
   box.innerHTML = aiChat.msgs.map(aiMsgHtml).join("");
   box.scrollTop = box.scrollHeight;
 }
+const AI_FOLLOWUPS = [
+  [/kita|kinder|erzieher/i, "Was gefällt dir an der Arbeit mit Kindern am besten?",
+   "ကလေးတွေနဲ့ အလုပ်လုပ်ရတာ ဘာအကြိုက်ဆုံးလဲ။"],
+  [/supermarkt|einkauf|kaufen|markt/i, "Was kaufst du dort meistens?",
+   "အဲဒီမှာ ဘာတွေ အများဆုံး ဝယ်လေ့ရှိလဲ။"],
+  [/krank|müde|schmerz|arzt/i, "Seit wann fühlst du dich so?",
+   "ဘယ်တုန်းကတည်းက ဒီလိုခံစားရတာလဲ။"],
+  [/prüfung|examen|test|kurs/i, "Wie bereitest du dich jeden Tag vor?",
+   "နေ့တိုင်း ဘယ်လိုပြင်ဆင်လေ့ရှိလဲ။"],
+  [/myanmar|heimat/i, "Was vermisst du aus Myanmar am meisten?",
+   "မြန်မာပြည်က ဘာကို အလွမ်းဆုံးလဲ။"],
+  [/essen|kochen|frühstück|mittag/i, "Kochst du oft selbst zu Hause?",
+   "အိမ်မှာ ကိုယ်တိုင် ချက်စားလေ့ရှိလား။"],
+  [/familie|mutter|vater|schwester|bruder/i, "Sprichst du oft mit deiner Familie?",
+   "မိသားစုနဲ့ မကြာခဏ စကားပြောလား။"],
+  [/arbeit|job|beruf/i, "Was ist dein Traumberuf in Deutschland?",
+   "ဂျာမနီမှာ လုပ်ချင်တဲ့ အလုပ်က ဘာလဲ။"],
+  [/reise|stadt|urlaub|berlin|köln/i, "Was möchtest du dort sehen?",
+   "အဲဒီမှာ ဘာတွေ ကြည့်ချင်လဲ။"],
+  [/deutsch|lerne|sprache/i, "Was ist für dich am schwersten: Sprechen, Hören oder Grammatik?",
+   "မင်းအတွက် ဘာအခက်ဆုံးလဲ (ပြောတာ၊ နားထောင်တာ၊ သဒ္ဒါ)။"],
+  [/sport|fußball|laufen/i, "Wie oft machst du Sport in der Woche?",
+   "တစ်ပတ်ကို အားကစား ဘယ်နှစ်ကြိမ် လုပ်လဲ။"],
+  [/musik|film|buch|lesen/i, "Warum gefällt dir das?",
+   "ဘာကြောင့် ကြိုက်တာလဲ။"]
+];
+function aiExtractProfile(text) {
+  if (!state.aiMemory || state.aiMemory.memoryOn === false) return;
+  const p = state.aiMemory.profile;
+  const grab = (re, key) => {
+    const m = text.match(re);
+    if (m && m[1]) p[key] = m[1].trim().slice(0, 60);
+  };
+  grab(/ich heiße ([A-ZÄÖÜ][a-zäöüß]+)/i, "name");
+  grab(/ich wohne in ([A-ZÄÖÜ][a-zäöüß]+)/i, "city");
+  grab(/ich komme aus ([A-ZÄÖÜ][a-zäöüß]+)/i, "country");
+  grab(/ich arbeite als ([A-Za-zÄÖÜäöüß]+)/i, "job");
+  grab(/mein hobby ist ([A-Za-zÄÖÜäöüß ]{2,30})/i, "hobby");
+  grab(/ich lerne deutsch seit ([A-Za-zÄÖÜäöüß0-9 ]{2,30})/i, "learningSince");
+}
+function aiRecordMistakes(fix) {
+  if (!state.aiMemory || state.aiMemory.memoryOn === false || !fix) return;
+  const now = Date.now();
+  (fix.fixes || []).forEach(f => {
+    if (!f.right || f.wrong === "(ဝါကျအဆုံး)") return;
+    const key = (f.wrong + "->" + f.right).toLowerCase();
+    let m = state.aiMemory.mistakes.find(x => x.key === key);
+    if (!m) {
+      m = { key, wrong: f.wrong, right: f.right, whyMy: f.whyMy || "",
+            count: 0, box: 0, due: now + 86400000, last: now };
+      state.aiMemory.mistakes.push(m);
+    }
+    m.count++; m.last = now;
+    m.due = now + [1, 1, 3, 7, 14, 30][Math.min(5, m.box)] * 86400000;
+  });
+  state.aiMemory.mistakes = state.aiMemory.mistakes.slice(-200);
+}
+function aiDueMistakes() {
+  if (!state.aiMemory) return [];
+  const now = Date.now();
+  return state.aiMemory.mistakes.filter(m => m.due <= now)
+    .sort((a, b) => b.count - a.count);
+}
 function aiReply(userText) {
   const t = userText.toLowerCase();
+  aiExtractProfile(userText);
+  const p = (state.aiMemory && state.aiMemory.profile) || {};
   let ack = "Verstehe, danke!", ackMy = "နားလည်ပါတယ်၊ ကျေးဇူးပါ။";
   if (/wie geht/.test(t)) { ack = "Mir geht es gut, danke!"; ackMy = "နေကောင်းပါတယ်၊ ကျေးဇူးပါ။"; }
   else if (/kita|kinder|erzieher/.test(t)) { ack = "Das ist ein schöner Beruf. Kinder brauchen Geduld und Sprache.";
@@ -20007,8 +20171,19 @@ function aiReply(userText) {
     ackMy = "မြန်မာနိုင်ငံက လှတဲ့ နိုင်ငံပါ။"; }
   else if (/deutsch lernen|lerne deutsch/.test(t)) { ack = "Gut! Jeden Tag ein bisschen ist besser als einmal viel.";
     ackMy = "ကောင်းတယ်။ နေ့တိုင်း နည်းနည်းက တစ်ခါတည်း အများကြီးထက် ပိုကောင်းတယ်။"; }
-  const script = AI_SCRIPT[state.aiLevel];
-  const q = script[aiChat.step % script.length];
+  else if (p.name && aiChat.step <= 2) { ack = "Freut mich, " + p.name + "!";
+    ackMy = "တွေ့ရတာ ဝမ်းသာပါတယ်။"; }
+  else if (p.city && /wohne|stadt/.test(t)) { ack = p.city + " ist eine schöne Stadt.";
+    ackMy = "လှတဲ့မြို့လေးပါ။"; }
+  const follow = AI_FOLLOWUPS.find(([re]) => re.test(userText));
+  let q;
+  if (follow && aiChat.lastFollow !== follow[1]) {
+    q = [follow[1], follow[2]];
+    aiChat.lastFollow = follow[1];
+  } else {
+    const script = AI_SCRIPT[state.aiLevel];
+    q = script[aiChat.step % script.length];
+  }
   aiChat.step++;
   return { who: "partner", de: ack + " " + q[0], my: ackMy + " " + q[1] };
 }
@@ -20021,6 +20196,8 @@ function aiSend(text, seconds) {
     state.aiStats.fluencySum = (state.aiStats.fluencySum || 0) + fix.fluency.score;
     state.aiStats.fluencyCount = (state.aiStats.fluencyCount || 0) + 1;
   }
+  if (seconds) fix.voiceText = clean;
+  aiRecordMistakes(fix);
   state.aiStats.turns = (state.aiStats.turns || 0) + 1;
   state.aiStats.corrections = (state.aiStats.corrections || 0) + fix.fixes.length;
   aiChat.msgs.push({ who: "me", de: clean, fix });
@@ -20055,7 +20232,53 @@ function wireAiPartner() {
     aiChat = { msgs: [aiOpening()], step: 1 }; aiDraw();
   });
   document.getElementById("aiRestart").addEventListener("click", () => {
+    stopAudio();
     aiChat = { msgs: [aiOpening()], step: 1 }; aiDraw();
+  });
+  const memInfo = () => {
+    const el = document.getElementById("aiMemoryInfo");
+    if (!el || !state.aiMemory) return;
+    const total = state.aiMemory.mistakes.length;
+    const due = aiDueMistakes().length;
+    el.textContent = total
+      ? "မှတ်ထားသော အမှား " + total + " ခု · ဒီနေ့ ပြန်လေ့ကျင့်ရန် " + due +
+        " ခု · စကားပြော " + (state.aiStats.turns || 0) + " ကြိမ်"
+      : "အမှားမှတ်တမ်း မရှိသေးပါ။ စကားပြောရင် အမှားတွေကို မှတ်ပြီး နောက်နေ့ ပြန်လေ့ကျင့်ပေးမယ်။";
+  };
+  memInfo();
+  const memToggle = document.getElementById("aiMemoryOn");
+  if (memToggle) memToggle.addEventListener("change", () => {
+    if (!state.aiMemory) state.aiMemory = { mistakes: [], profile: {}, memoryOn: true };
+    state.aiMemory.memoryOn = memToggle.checked;
+    saveProgressSoon(); memInfo();
+    toast(memToggle.checked ? "အမှားမှတ်တမ်း ဖွင့်ထားပြီ (ဒီဖုန်းထဲမှာပဲ)"
+                            : "အမှားမှတ်တမ်း ပိတ်ထားပြီ");
+  });
+  const clearBtn = document.getElementById("aiClearMemory");
+  if (clearBtn) clearBtn.addEventListener("click", () => {
+    state.aiMemory = { mistakes: [], profile: {},
+      memoryOn: memToggle ? memToggle.checked : true };
+    saveProgressSoon(); memInfo();
+    toast("မှတ်ထားတာ ဖျက်ပြီးပါပြီ");
+  });
+  const reviewBtn = document.getElementById("aiReviewDue");
+  if (reviewBtn) reviewBtn.addEventListener("click", () => {
+    const due = aiDueMistakes();
+    const out2 = document.getElementById("aiRecOut");
+    if (!due.length) {
+      if (out2) out2.innerHTML = '<p class="small muted">ဒီနေ့ ပြန်လေ့ကျင့်ရန် အမှား မရှိသေးပါ။ ' +
+        'စကားဆက်ပြောပါ။</p>';
+      return;
+    }
+    const m = due[0];
+    m.box = Math.min(5, (m.box || 0) + 1);
+    m.due = Date.now() + [1, 1, 3, 7, 14, 30][m.box] * 86400000;
+    saveProgressSoon(); memInfo();
+    aiChat.msgs.push({ who: "partner",
+      de: "Wiederholung: Sag bitte: " + m.right,
+      my: "ပြန်လေ့ကျင့်ရန် (အရင်မှားခဲ့တာ: " + m.wrong + ")။ " + (m.whyMy || "") +
+        " ဒီဝါကျကို အသံထွက်ပြောပါ: " + m.right });
+    aiDraw();
   });
   const out = document.getElementById("aiRecOut");
   const micBtn = document.getElementById("aiMic");
@@ -20167,7 +20390,8 @@ render();
     const bar = document.createElement("div");
     bar.className = "update-bar"; bar.id = "updateBar"; bar.setAttribute("role", "status");
     bar.innerHTML = '<div class="grow">' + html + "</div>" +
-      '<button class="btn primary" type="button" id="updateBarBtn">' + btnLabel + "</button>" +
+      '<div class="update-actions"><button class="btn primary" type="button" id="updateBarBtn">' +
+      btnLabel + "</button></div>" +
       '<button class="btn" type="button" id="updateBarX" aria-label="Close">✕</button>';
     document.body.appendChild(bar);
     document.getElementById("updateBarBtn").addEventListener("click", onBtn);
@@ -20187,9 +20411,16 @@ render();
       "အသံစစ်တာ ပိုကောင်းဖို့ APK အသစ်ကို တစ်ခါ install လုပ်ပါ။ " +
       "လေ့လာထားတာ မပျောက်ပါ။",
       "APK ဒေါင်းလုဒ်",
-      () => { window.open(
-        "https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/latest",
-        "_blank", "noopener"); }), 2500);
+      () => {
+        try { localStorage.setItem("lernen-update-dismissed", APP_BUILD); } catch (e) {}
+        const bar = document.getElementById("updateBar");
+        if (bar) bar.remove();
+        toast("APK ဒေါင်းလုဒ် စပြီ။ ပြီးရင် ဖွင့်ပြီး Install လုပ်ပါ။");
+        const a = document.createElement("a");
+        a.href = "https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/latest/download/Deutsch.Lernen.bei.mir.v1.8.apk";
+        a.setAttribute("download", "");
+        document.body.appendChild(a); a.click(); a.remove();
+      }), 2500);
   }
   let lastCheck = Date.now();
   async function checkNewBuild() {
