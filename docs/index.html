@@ -8915,7 +8915,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -21927,7 +21927,7 @@ render();
    build exists, show one clear update bar. Old Android apps without
    the v1.9 bridge also get a one-time APK update prompt. */
 (function () {
-  function showUpdateBar(html, btnLabel, onBtn) {
+  function showUpdateBar(html, btnLabel, onBtn, onDismiss) {
     if (document.getElementById("updateBar")) return;
     const bar = document.createElement("div");
     bar.className = "update-bar"; bar.id = "updateBar"; bar.setAttribute("role", "status");
@@ -21939,12 +21939,39 @@ render();
     document.getElementById("updateBarBtn").addEventListener("click", onBtn);
     document.getElementById("updateBarX").addEventListener("click", () => {
       bar.remove();
-      try { localStorage.setItem("lernen-update-dismissed", APP_BUILD); } catch (e) {}
+      if (onDismiss) onDismiss();
+      else try { localStorage.setItem("lernen-update-dismissed", APP_BUILD); } catch (e) {}
     });
   }
   /* Downloaded v1.6+ apps auto-sync this live page on open/resume:
      no APK download and no update popup nagging for them. Only a
      stale browser/PWA copy gets the update bar below. */
+  /* Force update alarm: old native app (v1.8 and earlier live-loader
+     builds) has AndroidBridge but no file chooser, so Phone video
+     cannot work. Browser/PWA and v1.9 (hasFileChooser) never see it.
+     Dismiss reminds again after 24 hours, never reloads the page. */
+  const V19_APK = "https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/download/v1.9/Deutsch.Lernen.bei.mir.v1.9.apk";
+  let needsV19 = false;
+  try {
+    needsV19 = !!window.AndroidBridge &&
+      !(window.AndroidBridge.hasFileChooser && window.AndroidBridge.hasFileChooser());
+  } catch (e) { needsV19 = !!window.AndroidBridge; }
+  if (needsV19) {
+    let dismissedAt = 0;
+    try { dismissedAt = Number(localStorage.getItem("lernen-v19-alarm-dismissed-at") || 0); } catch (e) {}
+    if (!dismissedAt || Date.now() - dismissedAt > 24 * 60 * 60 * 1000) {
+      setTimeout(() => showUpdateBar(
+        "<strong>Update လိုအပ်ပါတယ် · Update needed (v1.9)</strong><br>" +
+        "Phone video ရွေးဖို့ v1.9 လိုပါတယ်။ Download လုပ်ပြီး v1.8 အပေါ်မှာ install လုပ်ပါ။ " +
+        "Uninstall မလုပ်ပါနဲ့၊ လေ့လာထားတာ မပျောက်ပါ။<br>" +
+        "<span class=\"muted\">v1.9 is needed for the phone video picker. Install over v1.8, " +
+        "do not uninstall, your progress stays.</span>",
+        "v1.9 Download / Install",
+        () => { location.href = V19_APK; },
+        () => { try { localStorage.setItem("lernen-v19-alarm-dismissed-at", String(Date.now())); } catch (e) {} }
+      ), 900);
+    }
+  }
   let dismissed = "";
   try { dismissed = localStorage.getItem("lernen-update-dismissed") || ""; } catch (e) {}
   let lastCheck = 0;
