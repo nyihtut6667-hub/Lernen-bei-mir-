@@ -1358,6 +1358,61 @@ html,body{overflow-x:clip}
 .shd-vid h4{margin:8px 2px 0;font-size:1rem;line-height:1.35}
 .shd-vid .chan{margin:4px 2px 0;font-weight:800;color:#0c3b3c;font-size:.92rem}
 .shd-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block;background:#12332a}
+/* Shadowing library (clean, same Dark Teal / Clear iOS design) */
+.shd-lib-tools{display:grid;gap:10px;margin-top:14px}
+.shd-lib-search{width:100%;box-sizing:border-box}
+.shd-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.shd-chips::-webkit-scrollbar{display:none}
+.shd-chip{flex:none;border:1px solid #ddd6c8;background:#fff;color:#33413a;border-radius:999px;
+ font:inherit;font-weight:700;font-size:.9rem;padding:8px 14px;min-height:40px;cursor:pointer}
+.shd-chip[aria-pressed="true"]{background:#0c3b3c;color:#fff;border-color:#0c3b3c}
+.shd-lib-h{display:flex;align-items:baseline;gap:8px;margin:18px 0 0}
+.shd-lib-h h4{margin:0;font-size:1.12rem}
+.shd-lib-h .n{color:#5c665f;font-weight:700;font-size:.9rem}
+.shd-vid-wrap{position:relative}
+.shd-vid-wrap .shd-vid{height:100%}
+.shd-fav{position:absolute;top:16px;right:16px;width:42px;height:42px;border-radius:50%;
+ border:1px solid rgba(255,255,255,.7);background:rgba(11,46,31,.55);color:#fff;
+ font-size:1.15rem;cursor:pointer;line-height:1}
+.shd-fav[aria-pressed="true"]{background:#f2c230;color:#0b2e1f}
+.shd-prog{height:6px;border-radius:99px;background:#e7e1d2;overflow:hidden;margin-top:8px}
+.shd-prog i{display:block;height:100%;background:#14b8a6;border-radius:99px}
+.shd-badge-slow{background:#ccfbf1;color:#0c3b3c}
+.shd-badge-lines{background:#eef2e9;color:#33413a}
+.shd-my-row{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #e7e1d2;
+ border-radius:16px;padding:10px;margin-top:10px}
+.shd-my-row img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;flex:none;background:#12332a}
+.shd-my-row .grow{flex:1;min-width:0}
+.shd-my-row .t{font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.shd-my-row .s{color:#5c665f;font-size:.9rem;margin-top:2px}
+.shd-del{flex:none;border:1px solid #e7e1d2;background:#fff;border-radius:12px;width:42px;height:42px;
+ cursor:pointer;font-size:1rem;color:#33413a}
+.shd-empty{color:#5c665f;line-height:1.7;margin:12px 2px}
+.shd-manual{display:grid;gap:10px;margin-top:8px}
+.shd-manual .card{background:rgba(255,255,255,.6);border:1px solid #e7e1d2;border-radius:16px;padding:14px}
+.shd-manual h4{margin:0 0 6px}
+.shd-manual p{margin:0;line-height:1.7;color:#33413a}
+.shd-manual textarea{width:100%;box-sizing:border-box;border:1px solid #ddd6c8;border-radius:14px;
+ padding:12px;font:inherit;min-height:52px;background:#fff;color:#17201c}
+.shd-ab{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.shd-ab button{flex:1;min-width:96px;border:1px solid #ddd6c8;background:#fff;border-radius:14px;
+ font:inherit;font-weight:800;padding:10px 6px;min-height:48px;cursor:pointer;color:#17201c}
+.shd-ab button[aria-pressed="true"]{background:#0c3b3c;color:#fff;border-color:#0c3b3c}
+.shd-sent{display:grid;gap:8px;margin-top:10px}
+.shd-sent .row{background:#fff;border:1px solid #e7e1d2;border-radius:14px;padding:12px}
+.shd-sent .de{font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.shd-sent .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+html[data-theme="dark"] .shd-chip,html[data-theme="dark"] .shd-my-row,
+html[data-theme="dark"] .shd-sent .row,html[data-theme="dark"] .shd-ab button,
+html[data-theme="dark"] .shd-manual textarea{background:#171d1d;border-color:#2b3535;color:#f4f7f7}
+html[data-theme="dark"] .shd-chip[aria-pressed="true"],
+html[data-theme="dark"] .shd-ab button[aria-pressed="true"]{background:#14b8a6;color:#06231f;border-color:#14b8a6}
+html[data-theme="dark"] .shd-manual .card{background:rgba(23,29,29,.7);border-color:#2b3535}
+html[data-theme="dark"] .shd-manual p,html[data-theme="dark"] .shd-empty,
+html[data-theme="dark"] .shd-lib-h .n,html[data-theme="dark"] .shd-my-row .s{color:#aebbbc}
+html[data-theme="dark"] .shd-del{background:#171d1d;border-color:#2b3535;color:#f4f7f7}
+html[data-theme="dark"] .shd-badge-lines{background:#243030;color:#d7e3e3}
+
 .shd-word-grid{display:grid;gap:10px;margin-top:12px}
 @media(min-width:700px){.shd-word-grid{grid-template-columns:1fr 1fr}}
 .shd-word{background:#fff;border:1px solid #e7e1d2;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center}
@@ -8385,7 +8440,7 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-tab]");
   if (t) { e.preventDefault(); go(t.dataset.tab, null, null, { keepIfSame: true }); return; }
   const labOpen = e.target.closest("[data-lab-open]");
-  if (labOpen) { e.preventDefault(); state.labMode = labOpen.dataset.labOpen; go("speak", null, "labPanel"); return; }
+  if (labOpen) { e.preventDefault(); state.labMode = labOpen.dataset.labOpen; if (state.labMode === "shadow") { state.shdTab = "videos"; state.shdLesson = false; } go("speak", null, "labPanel"); return; }
   const sv = e.target.closest("[data-survival-open]");
   if (sv) {
     e.preventDefault();
@@ -8785,7 +8840,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -10190,9 +10245,14 @@ function shdRenderLines() {
   const box = document.getElementById("shdLines"); if (!box) return;
   if (!ytSubLines) {
     shdUpdateNow(-1);
-    box.innerHTML = '<p class="small" style="color:#555">' + (ytVideoById(state.ytSel)
-      ? "▶ နှိပ်ပါ · Press play. ဝါကျတွေ ပေါ်လာမယ်။"
-      : "ကိုယ့် link အတွက် ဝါကျစာကြောင်း မရှိသေးပါ။ Video ကိုပဲ ကြည့်ပြီး လိုက်ပြောပါ။ (No sentence lines for your own link yet, watch and shadow along.)") + '</p>';
+    const v = ytVideoById(state.ytSel);
+    if (v && !v.noLines) {
+      box.innerHTML = '<p class="small" style="color:#555">▶ နှိပ်ပါ · Press play. ဝါကျတွေ ပေါ်လာမယ်။</p>';
+    } else {
+      box.innerHTML = shdManualHtml();
+      delete box.dataset.shdManualWired;
+      shdWireManual(box);
+    }
     return;
   }
   /* A re-render (မြန်မာ toggle, lines just loaded) keeps
@@ -10247,8 +10307,26 @@ function wireShdLines(box) {
       if (row) {
         row.hidden = !shdWordsOpen;
         row.innerHTML = shdWordsOpen && l[2] ? l[2].split(/\s+/).filter(Boolean).map(w =>
-          '<button data-speak="' + esc(w.replace(/[.,!?;:„"()]/g, "")) + '">' + esc(w) + '</button>').join("") : "";
+          '<button data-shd-word="' + esc(w.replace(/[.,!?;:„"()]/g, "")) + '">' + esc(w) + '</button>').join("") +
+          '<div data-shd-word-sheet></div>' : "";
       }
+      return;
+    }
+    const wordBtn = e.target.closest("[data-shd-word]");
+    if (wordBtn) {
+      ytCmd("pauseVideo", []); state.ytPlaying = false;
+      const w = wordBtn.dataset.shdWord;
+      const sheet = lineEl.querySelector("[data-shd-word-sheet]");
+      let found = null;
+      try { found = dictEntries().find(en => en._bare === dictNorm(w)); } catch (err) {}
+      if (sheet) sheet.innerHTML = '<div class="shd-sent"><div class="row">' +
+        '<div class="de font-de">' + esc(found && found.article ? found.article + " " + found.de : w) + '</div>' +
+        '<p style="margin:4px 0;line-height:1.7">' + (found
+          ? esc(found.my || "") + (found.en ? " · " + esc(found.en) : "")
+          : "အဓိပ္ပာယ် မတွေ့ပါ။ Dict မှာ ရှာကြည့်ပါ။ (Not found. Search in Dict.)") + '</p>' +
+        '<div class="acts"><button type="button" class="shd-pill" data-speak="' + esc(w) + '">🔊 နားထောင်မယ်</button>' +
+        '<button type="button" class="shd-pill" data-speak="' + esc(w) + '" data-slow="1">🐌 နှေးနှေး</button></div>' +
+        '</div></div>';
       return;
     }
     if (e.target.closest("button")) return; // Record / word speak
@@ -10267,6 +10345,8 @@ function wireShdLines(box) {
 }
 function shdSync(idx, t, force) {
   const wrap = document.getElementById("shdWrap"); if (!wrap || !ytSubLines || idx < 0) return;
+  if (ytVideoById(state.ytSel) && t > 10 && Math.abs(t - (shdSync._saved || 0)) > 10) {
+    shdSync._saved = t; shdLibTouch(state.ytSel, t, ytKnownDuration() || 0); }
   shdUpdateNow(idx);
   const offset = ytSubOffset();
   const count = document.getElementById("shdCount");
@@ -10343,17 +10423,29 @@ function shdSeekLine(d) {
      the previous line never flashes) and resume auto-follow. */
   const box = document.getElementById("shdLines");
   shdSetFollow(box, true);
-  if (!ytSubLines || !ytSubLines.length) { ytLoad(true, state.ytTime || 0); return; }
+  if (!ytSubLines || !ytSubLines.length) {
+    const v = document.getElementById("shdVideoEl");
+    const cur = v && isFinite(v.currentTime) ? v.currentTime : (state.ytTime || 0);
+    const target = Math.max(0, cur + d * 5);
+    ytCmd("seekTo", [target, true]); ytCmd("playVideo", []); state.ytPlaying = true;
+    state.ytTime = target; return; }
   const i = Math.min(ytSubLines.length - 1, Math.max(0, (ytSubIdx < 0 ? 0 : ytSubIdx) + d));
   const l = ytSubLines[i];
   if (box) shdScrollToLine(box, i, false);
   shdSeekTo(l);
 }
 function shdOpenLesson(sel) {
-  state.ytSel = sel; state.ytTime = 0; state.shdTab = "videos"; state.shdLesson = true;
+  state.ytSel = sel; state.shdTab = "videos"; state.shdLesson = true;
+  const d = shdLibData();
+  const prog = (d.progress || {})[sel];
+  state.ytTime = prog && prog.t > 10 ? prog.t : 0;
+  shdAbLoop = { a: null, b: null, on: false };
+  const mine = (d.my || []).find(m => shdMySel(m) === sel);
+  if (mine && mine.ab) shdAbLoop = { a: mine.ab.a, b: mine.ab.b, on: false };
+  if (ytVideoById(sel)) shdLibTouch(sel);
   ytSyncOffsetUi();
   ytSubLines = null; ytSubIdx = -1; shdPausedAtLine = -1; shdWordsOpen = false; shdFollow = true;
-  drawLabPanel("#labPanel"); ytLoad(true, 0); historySave(false);
+  drawLabPanel("#labPanel"); ytLoad(true, state.ytTime); historySave(false);
   const w = document.getElementById("shdWrap"); if (w) w.scrollIntoView({ block: "start" });
 }
 function wireShdControls(panel) {
@@ -10370,7 +10462,7 @@ function wireShdControls(panel) {
     drawLabPanel("#labPanel"); historySave(false);
   });
   if (q("shdPlay")) q("shdPlay").addEventListener("click", () => {
-    if (!document.getElementById("ytFrame")) { ytLoad(true, state.ytTime || 0); return; }
+    if (!document.getElementById("ytFrame") && !document.getElementById("shdVideoEl") && !document.getElementById("shdTgFrame")) { ytLoad(true, state.ytTime || 0); return; }
     if (state.ytPlaying) { ytCmd("pauseVideo", []); state.ytPlaying = false; }
     /* Keep shdPausedAtLine on resume: still in the gap after that
        line, clearing it would re-pause at the same line end. shdSync
@@ -10392,7 +10484,7 @@ function wireShdControls(panel) {
     e.currentTarget.setAttribute("aria-pressed", String(shdYourTurn));
     toast(shdYourTurn ? "Your turn: ဝါကျဆုံးရင် ရပ်မယ် · လိုက်ပြောပါ" : "Your turn ပိတ်ပြီ"); });
   if (q("shdSpeed")) q("shdSpeed").addEventListener("click", e => {
-    const speeds = [1, 0.75, 0.5, 1.25]; shdSpeed = speeds[(speeds.indexOf(shdSpeed) + 1) % speeds.length];
+    const speeds = [1, 0.9, 0.75, 0.65, 0.5]; shdSpeed = speeds[(speeds.indexOf(shdSpeed) + 1) % speeds.length];
     /* Rebase at the exact current place first: the new speed applies
        from here on, never backwards over time already played. */
     ytClockBase = { t: ytMainTime != null ? ytMainTime : (state.ytTime || 0), at: Date.now() };
@@ -10401,7 +10493,49 @@ function wireShdControls(panel) {
     e.currentTarget.innerHTML = shdSpeed + "x<small>Speed</small>"; });
   if (q("shdMy")) q("shdMy").addEventListener("click", e => {
     shdShowMy = !shdShowMy; e.currentTarget.setAttribute("aria-pressed", String(shdShowMy)); shdRenderLines(); });
-  panel.querySelectorAll("[data-shd-video]").forEach(b => b.addEventListener("click", () => shdOpenLesson(b.dataset.shdVideo)));
+  if (!panel.dataset.shdLibWired) {
+    panel.dataset.shdLibWired = "1";
+    panel.addEventListener("click", e => {
+      const fav = e.target.closest("[data-shd-fav]");
+      if (fav) {
+        const d = shdLibData(); d.fav = d.fav || [];
+        const id = fav.dataset.shdFav, i = d.fav.indexOf(id);
+        if (i >= 0) d.fav.splice(i, 1); else d.fav.push(id);
+        shdLibSave(d);
+        panel.querySelectorAll('[data-shd-fav="' + id + '"]').forEach(b => {
+          b.setAttribute("aria-pressed", String(i < 0)); b.textContent = i < 0 ? "★" : "☆"; });
+        if (shdLibFilter.kind === "fav") { const g = document.getElementById("shdGrid");
+          if (g) g.innerHTML = shdGridHtml(); }
+        return;
+      }
+      const kind = e.target.closest("[data-shd-kind]");
+      if (kind) { shdLibFilter.kind = kind.dataset.shdKind;
+        panel.querySelectorAll("[data-shd-kind]").forEach(b =>
+          b.setAttribute("aria-pressed", String(b === kind)));
+        const g = document.getElementById("shdGrid"); if (g) g.innerHTML = shdGridHtml();
+        return; }
+      const chan = e.target.closest("[data-shd-chan]");
+      if (chan) { shdLibFilter.chan = chan.dataset.shdChan;
+        panel.querySelectorAll("[data-shd-chan]").forEach(b =>
+          b.setAttribute("aria-pressed", String(b === chan)));
+        const g = document.getElementById("shdGrid"); if (g) g.innerHTML = shdGridHtml();
+        return; }
+      const myOpen = e.target.closest("[data-shd-my-open]");
+      if (myOpen) { const entry = (shdLibData().my || []).find(m => m.id === myOpen.dataset.shdMyOpen);
+        shdOpenLesson(entry ? shdMySel(entry) : "custom:" + myOpen.dataset.shdMyOpen); return; }
+      const myDel = e.target.closest("[data-shd-my-del]");
+      if (myDel) { const d = shdLibData();
+        d.my = (d.my || []).filter(m => m.id !== myDel.dataset.shdMyDel);
+        shdLibSave(d); drawLabPanel("#labPanel"); return; }
+      const card = e.target.closest("[data-shd-video]");
+      if (card) shdOpenLesson(card.dataset.shdVideo);
+    });
+    panel.addEventListener("input", e => {
+      if (e.target.id !== "shdSearch") return;
+      shdLibFilter.q = e.target.value;
+      const g = document.getElementById("shdGrid"); if (g) g.innerHTML = shdGridHtml();
+    });
+  }
   const pasteBtn = q("shdPasteBtn");
   if (pasteBtn) pasteBtn.addEventListener("click", async () => {
     const input = q("shdPaste");
@@ -10410,30 +10544,213 @@ function wireShdControls(panel) {
   });
   const go = q("shdPasteGo");
   if (go) {
-    const run = () => {
+    const run = async () => {
       const raw = (q("shdPaste").value || "").trim(); let sel = null;
+      const errBox = q("shdPasteErr");
+      const showErr = t => { if (errBox) errBox.innerHTML =
+        '<p class="small" style="color:#b91c1c;margin-top:8px">' + esc(t) + '</p>'; };
+      let tgSel = null, fileUrl = null, tgPrivate = false, tgNoPost = false;
       try { const u = new URL(raw); const host = u.hostname.replace(/^(www\.|m\.)/, "");
-        const idOk = x => /^[A-Za-z0-9_\-]{6,20}$/.test(x || "");
-        if (host === "youtu.be" && idOk(u.pathname.slice(1))) sel = u.pathname.slice(1);
-        else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+        const idOk = x => /^[A-Za-z0-9_\-]{11}$/.test(x || "");
+        if (host === "youtu.be" && idOk(u.pathname.split("/")[1])) sel = u.pathname.split("/")[1];
+        else if (host === "youtube.com" || host === "youtube-nocookie.com" || host === "music.youtube.com") {
           if (idOk(u.searchParams.get("v"))) sel = u.searchParams.get("v");
           else { const parts = u.pathname.split("/").filter(Boolean);
-            if ((parts[0] === "shorts" || parts[0] === "live" || parts[0] === "embed") && idOk(parts[1])) sel = parts[1]; }
+            if ((parts[0] === "shorts" || parts[0] === "live" || parts[0] === "embed" || parts[0] === "clip") && idOk(parts[1])) sel = parts[1]; }
         }
+        else if (host === "t.me" || host === "telegram.me" || host === "telegram.dog") {
+          const parts = u.pathname.split("/").filter(Boolean);
+          if (parts[0] === "c" && parts[1]) tgPrivate = true;
+          else if (parts[0] === "s" && parts[1] && /^\d+$/.test(parts[2] || "")) tgSel = parts[1] + "/" + parts[2];
+          else if (parts[0] && /^\d+$/.test(parts[1] || "")) tgSel = parts[0] + "/" + parts[1];
+          else if (parts[0]) tgNoPost = true;
+        }
+        else if (/\.(mp4|webm|mov|m4v)$/i.test(u.pathname)) fileUrl = raw;
       } catch (e) {}
-      if (!sel) { toast("YouTube link ပဲ ထည့်ပါ · Paste a YouTube link"); return; }
-      shdOpenLesson(ytVideoById(sel) ? sel : "custom:" + sel);
+      if (tgPrivate) { showErr("ဒါက private Telegram link ပါ။ App ထဲမှာ တိုက်ရိုက်မဖွင့်နိုင်ပါ။ Telegram မှာ video ကို download လုပ်ပြီး အောက်က (ဖုန်းထဲက video ရွေးမယ်) နဲ့ ရွေးပါ။ (Private Telegram link. Download the video in Telegram, then choose it with the file button below.)"); return; }
+      if (tgNoPost) { showErr("Telegram channel link ပဲ ဖြစ်နေတယ်။ Video ပါတဲ့ post ကို ဖွင့်ပြီး အဲဒီ post ရဲ့ link ကို copy လုပ်ပါ။ (That is only a channel link. Copy the link of the post with the video.)"); return; }
+      if (tgSel || fileUrl) {
+        if (errBox) errBox.innerHTML = "";
+        const d = shdLibData(); d.my = d.my || [];
+        const key = tgSel ? "tg-" + tgSel.replace("/", "-") : "file-" + Math.abs(Array.from(fileUrl).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7));
+        let entry = d.my.find(m => m.id === key);
+        if (!entry) {
+          entry = tgSel
+            ? { id: key, kind: "telegram", tg: tgSel, title: "Telegram · " + tgSel, at: Date.now(), sentences: [] }
+            : { id: key, kind: "fileurl", url: fileUrl, title: "Video file link", at: Date.now(), sentences: [] };
+          d.my.unshift(entry); shdLibSave(d);
+        }
+        shdOpenLesson(shdMySel(entry));
+        return;
+      }
+      if (!sel) { showErr("YouTube / Telegram post / .mp4 link မှန်မှန် ထည့်ပါ။ Paste a correct YouTube, Telegram post, or .mp4 link."); return; }
+      if (errBox) errBox.innerHTML = "";
+      if (ytVideoById(sel)) { shdOpenLesson(sel); return; }
+      const d = shdLibData(); d.my = d.my || [];
+      let entry = d.my.find(m => m.id === sel);
+      if (!entry) { entry = { id: sel, title: "My YouTube video", at: Date.now(), sentences: [] };
+        d.my.unshift(entry); shdLibSave(d); }
+      shdOpenLesson("custom:" + sel);
+      /* Real title if YouTube allows it, never invented. */
+      try {
+        const r = await fetch("https://www.youtube.com/oembed?url=" +
+          encodeURIComponent("https://www.youtube.com/watch?v=" + sel) + "&format=json");
+        if (r.ok) { const j = await r.json();
+          if (j && j.title) { const d2 = shdLibData();
+            const e2 = (d2.my || []).find(m => m.id === sel);
+            if (e2) { e2.title = String(j.title).slice(0, 140); shdLibSave(d2); }
+            const t = document.querySelector(".shd-title");
+            if (t && state.ytSel === "custom:" + sel) t.textContent = e2 ? e2.title : j.title; } }
+      } catch (e) {}
     };
     go.addEventListener("click", run);
     q("shdPaste").addEventListener("keydown", e => {
       if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); run(); } });
   }
+  const fileBtn = q("shdFileBtn"), fileInput = q("shdFileInput");
+  if (fileBtn && fileInput) {
+    fileBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      if (shdLocalFileUrl) { try { URL.revokeObjectURL(shdLocalFileUrl); } catch (e) {} }
+      shdLocalFileUrl = URL.createObjectURL(f);
+      shdLocalFileName = f.name || "video";
+      const d = shdLibData(); d.my = d.my || [];
+      const key = "local-" + shdLocalFileName.replace(/[^A-Za-z0-9]+/g, "-").slice(0, 60);
+      let entry = d.my.find(m => m.id === key);
+      if (!entry) { entry = { id: key, kind: "localfile", title: shdLocalFileName,
+        at: Date.now(), sentences: [] }; d.my.unshift(entry); shdLibSave(d); }
+      shdOpenLesson(shdMySel(entry));
+    });
+  }
+}
+
+function shdMySel(m) {
+  if (m.kind === "telegram") return "tg:" + m.tg;
+  if (m.kind === "fileurl") return "fileurl:" + encodeURIComponent(m.url);
+  if (m.kind === "localfile") return "localfile:" + encodeURIComponent(m.title || "video");
+  return "custom:" + m.id;
+}
+function shdMyEntry(sel) {
+  return (shdLibData().my || []).find(m => shdMySel(m) === sel) || null;
+}
+let shdLocalFileUrl = null, shdLocalFileName = "";
+function shdManualHtml() {
+  const sel = state.ytSel || "";
+  const d = shdLibData();
+  const mine = shdMyEntry(sel);
+  const sentences = mine ? (mine.sentences || []) : ((d.manual || {})[sel] || []);
+  const isTg = sel.startsWith("tg:");
+  const isFile = sel.startsWith("fileurl:") || sel.startsWith("localfile:");
+  return '<div class="shd-manual">' +
+    '<div class="card"><h4>ကိုယ်တိုင် shadowing လုပ်ရန်</h4>' +
+    '<p>' + (isTg
+      ? "Telegram post ကို ဒီမှာ ပြထားတယ်။ Video ဖွင့်ပြီး နားထောင်ပါ၊ အောက်မှာ ဝါကျရေးထည့်ပြီး Record နဲ့ တိုက်စစ်လို့ရတယ်။ (Telegram post shown here. Play it, type a sentence below, then Record.)"
+      : isFile
+      ? "Video ကို ဖွင့်ပြီး နားထောင်ပါ။ ဝါကျရေးထည့်ပြီး Record နဲ့ တိုက်စစ်လို့ရတယ်။ (Play the video, type a sentence, then Record.)"
+      : "ဒီ video အတွက် မြန်မာ ဝါကျလိုင်း မရှိသေးပါ။ German caption ရရင် အလိုအလျောက် ပေါ်မယ်။ မရရင် ဝါကျကိုယ်တိုင်ရေးပြီး Record လုပ်လို့ရတယ်။ (No Burmese lines yet. German captions appear if available, otherwise type a sentence and Record.)") +
+    '</p>' +
+    '<div class="shd-ab">' +
+    '<button type="button" id="shdAbA">A မှတ်မယ်' + (shdAbLoop.a != null ? " (" + shdFmt(shdAbLoop.a) + ")" : "") + '</button>' +
+    '<button type="button" id="shdAbB">B မှတ်မယ်' + (shdAbLoop.b != null ? " (" + shdFmt(shdAbLoop.b) + ")" : "") + '</button>' +
+    '<button type="button" id="shdAbLoop" aria-pressed="' + shdAbLoop.on + '">A-B Loop ' + (shdAbLoop.on ? "ဖွင့်ထား" : "ပိတ်ထား") + '</button></div>' +
+    '<p class="small" style="margin-top:8px">A နဲ့ B ကြား ထပ်ခါထပ်ခါ နားထောင်ပြီး လိုက်ပြောပါ။ Speed ခလုတ်နဲ့ နှေးအောင်လည်း လုပ်လို့ရတယ်။</p></div>' +
+    '<div class="card"><h4>ဝါကျထည့်ရန် · Add a sentence</h4>' +
+    '<textarea id="shdSentInput" rows="2" placeholder="German ဝါကျ ရေးပါ (ဥပမာ Ich lerne Deutsch.)" aria-label="German sentence"></textarea>' +
+    '<button type="button" class="shd-make" id="shdSentAdd">ထည့်မယ် · Add</button>' +
+    '<div class="shd-sent" id="shdSentList">' +
+    (sentences.length ? sentences.map((t, i) =>
+      '<div class="row" data-shd-sent="' + i + '"><div class="de font-de">' + esc(t) + '</div>' +
+      '<div class="acts"><button type="button" class="shd-pill" data-shd-sent-record>🎙 Record · အသံသွင်းမယ်</button>' +
+      '<button type="button" class="shd-pill" data-shd-sent-del>✕ ဖျက်မယ်</button></div>' +
+      '<div data-shd-rec-out aria-live="polite"></div></div>').join("")
+      : '<p class="shd-empty">ဝါကျ မရှိသေးပါ။ အပေါ်မှာ တစ်ခုထည့်ပါ။</p>') +
+    '</div></div></div>';
+}
+function shdSaveSentences(list) {
+  const sel = state.ytSel || "", d = shdLibData();
+  const mine = (d.my || []).find(m => shdMySel(m) === sel);
+  if (mine) mine.sentences = list;
+  else { d.manual = d.manual || {}; d.manual[sel] = list; }
+  shdLibSave(d);
+}
+function shdWireManual(box) {
+  if (!box || box.dataset.shdManualWired) return;
+  box.dataset.shdManualWired = "1";
+  const nowT = () => {
+    const v = document.getElementById("shdVideoEl");
+    if (v && isFinite(v.currentTime)) return v.currentTime;
+    if (ytPlayer && ytPlayer.getCurrentTime) { try { return ytPlayer.getCurrentTime() || 0; } catch (e) {} }
+    return state.ytTime || 0;
+  };
+  box.addEventListener("click", e => {
+    const sel = state.ytSel || "", d = shdLibData();
+    const mine = (d.my || []).find(m => shdMySel(m) === sel);
+    const sentences = mine ? (mine.sentences || []) : ((d.manual || {})[sel] || []);
+    if (e.target.closest("#shdAbA") || e.target.closest("#shdAbB")) {
+      if (e.target.closest("#shdAbA")) shdAbLoop.a = Math.floor(nowT() * 10) / 10;
+      else shdAbLoop.b = Math.floor(nowT() * 10) / 10;
+      if (mine) { mine.ab = { a: shdAbLoop.a, b: shdAbLoop.b }; shdLibSave(d); }
+      shdRenderLines(); return;
+    }
+    if (e.target.closest("#shdAbLoop")) {
+      if (shdAbLoop.a == null || shdAbLoop.b == null || shdAbLoop.b <= shdAbLoop.a) {
+        toast("A နဲ့ B အရင် မှတ်ပါ (B က A နောက်မှာ ရှိရမယ်)"); return; }
+      shdAbLoop.on = !shdAbLoop.on;
+      if (shdAbLoop.on) { ytCmd("seekTo", [shdAbLoop.a, true]); ytCmd("playVideo", []);
+        state.ytPlaying = true; }
+      shdRenderLines(); return;
+    }
+    if (e.target.closest("#shdSentAdd")) {
+      const input = document.getElementById("shdSentInput");
+      const t = (input && input.value || "").trim();
+      if (!t) { toast("German ဝါကျ အရင် ရေးပါ"); return; }
+      sentences.push(t.slice(0, 300)); shdSaveSentences(sentences); shdRenderLines(); return;
+    }
+    const row = e.target.closest("[data-shd-sent]");
+    if (!row) return;
+    const i = Number(row.dataset.shdSent), t = sentences[i];
+    if (e.target.closest("[data-shd-sent-del]")) {
+      sentences.splice(i, 1); shdSaveSentences(sentences); shdRenderLines(); return; }
+    const rec = e.target.closest("[data-shd-sent-record]");
+    if (rec && t) shdRecord(row, [0, 0, t, "", ""], rec);
+  });
+}
+/* German captions for pasted / new videos, only if YouTube really
+   serves them to this page. Failure is honest: manual mode stays. */
+function shdTryCaptions(sel) {
+  const id = sel.replace(/^custom:/, "");
+  if (!/^[A-Za-z0-9_\-]{11}$/.test(id)) return;
+  const listUrl = "https://www.youtube.com/api/timedtext?v=" + encodeURIComponent(id) + "&type=list";
+  fetch(listUrl).then(r => r.ok ? r.text() : "").then(xml => {
+    if (!xml || state.ytSel !== sel) return;
+    const tracks = Array.from(xml.matchAll(/<track[^>]*lang_code="([^"]+)"[^>]*>/g)).map(m => m[1]);
+    const lang = tracks.includes("de") ? "de" : (tracks.find(t => t.startsWith("de")) || null);
+    if (!lang) return;
+    return fetch("https://www.youtube.com/api/timedtext?v=" + encodeURIComponent(id) +
+      "&lang=" + encodeURIComponent(lang) + "&fmt=json3")
+      .then(r => r.ok ? r.json() : null).then(j => {
+        if (!j || !j.events || state.ytSel !== sel) return;
+        const lines = j.events.filter(ev => ev.segs && ev.tStartMs != null).map(ev => {
+          const text = ev.segs.map(sg => sg.utf8 || "").join("").replace(/\s+/g, " ").trim();
+          const start = ev.tStartMs / 1000;
+          const end = start + ((ev.dDurationMs || 2000) / 1000);
+          return [start, end, text, "", ""];
+        }).filter(l => l[2]);
+        if (lines.length < 3) return;
+        ytSubLines = lines; ytSubSel = sel; ytSubIdx = -1;
+        shdRenderLines(); ytSubTick(true);
+        toast("German caption ရပြီ · German captions loaded");
+      });
+  }).catch(() => {});
 }
 function shdLessonHtml() {
   const v = ytVideoById(state.ytSel);
-  const title = v ? v.title : "ကိုယ့် YouTube video · Your YouTube video";
+  const mine = shdMyEntry(state.ytSel || "");
+  const title = v ? v.title : (mine && mine.title ? mine.title : "ကိုယ့် video · Your video");
   return '<div class="shd-lesson">' +
-    '<div class="shd-top"><button class="shd-back" id="shdBack" aria-label="Back to Shadowing videos">‹</button>' +
+    '<div class="shd-top"><button class="shd-back" id="shdBack" aria-label="Back to Shadowing videos" style="width:auto;padding:0 14px;font-size:1rem;font-weight:800">‹ Videos</button>' +
     '<div class="shd-title font-de">' + esc(title) + '</div>' +
     '<button class="shd-mybtn" id="shdMy" aria-pressed="' + shdShowMy + '">မြန်မာ</button>' +
     '<span class="shd-count" id="shdCount">–/' + (ytSubLines ? ytSubLines.length : "–") + '</span></div>' +
@@ -10459,24 +10776,114 @@ function shdRecommended() {
     buckets.forEach(b => { if (b[i]) out.push(b[i]); });
   return out.concat(rest);
 }
+
+/* Shadowing library: many videos, slow first, search and filters,
+   favourites, continue watching, my pasted videos. Saved on device. */
+let shdLibFilter = { q: "", kind: "all", chan: "all" };
+let shdAbLoop = { a: null, b: null, on: false };
+function shdLibData() {
+  try { return JSON.parse(localStorage.getItem("lernen-shd-lib-v1") || "{}") || {}; }
+  catch (e) { return {}; }
+}
+function shdLibSave(d) {
+  try { localStorage.setItem("lernen-shd-lib-v1", JSON.stringify(d)); } catch (e) {}
+}
+function shdIsSlow(v) {
+  return !!(v.slow || /slow|super easy/i.test(v.title || "") || v.channel === "Chill German");
+}
+function shdTopic(v) {
+  if (v.topic) return v.topic;
+  return { easy: "Slow and easy", real: "Real conversation", vlog: "Vlog", news: "News" }[v.cat] || "";
+}
+function shdLibTouch(id, time, dur) {
+  const d = shdLibData();
+  d.recent = (d.recent || []).filter(r => r.id !== id);
+  d.recent.unshift({ id: id, at: Date.now() });
+  d.recent = d.recent.slice(0, 12);
+  if (typeof time === "number" && time > 3) {
+    d.progress = d.progress || {};
+    d.progress[id] = { t: Math.floor(time), dur: dur || (d.progress[id] || {}).dur || 0 };
+  }
+  shdLibSave(d);
+}
+function shdCardHtml(v, d) {
+  const fav = (d.fav || []).includes(v.id);
+  const prog = (d.progress || {})[v.id];
+  const pct = prog && prog.dur > 30 ? Math.min(100, Math.round(prog.t / prog.dur * 100)) : 0;
+  return '<div class="shd-vid-wrap"><button type="button" class="shd-vid" data-shd-video="' + esc(v.id) +
+    '" aria-pressed="' + (state.ytSel === v.id) + '">' +
+    '<img class="shd-thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" />' +
+    '<h4 class="font-de">' + esc(v.title) + '</h4>' +
+    '<div class="chan">' + esc(v.channel) + (shdTopic(v) ? " · " + esc(shdTopic(v)) : "") + '</div>' +
+    '<div class="vid-badges"><span class="badge amber">' + esc(v.level) + '</span>' +
+    (shdIsSlow(v) ? '<span class="badge shd-badge-slow">နှေးနှေး · Slow</span>' : "") +
+    (v.noLines ? '<span class="badge shd-badge-lines">ကိုယ်တိုင်ဝါကျ · Manual</span>'
+               : '<span class="badge shd-badge-lines">မြန်မာ subtitle</span>') +
+    (v.dur ? '<span class="badge">' + esc(v.dur) + '</span>' : "") + '</div>' +
+    (pct > 0 ? '<div class="shd-prog"><i style="width:' + pct + '%"></i></div>' : "") +
+    '</button><button type="button" class="shd-fav" data-shd-fav="' + esc(v.id) +
+    '" aria-pressed="' + fav + '" aria-label="Favourite">' + (fav ? "★" : "☆") + '</button></div>';
+}
+function shdFiltered() {
+  const d = shdLibData(), f = shdLibFilter, q = f.q.trim().toLowerCase();
+  return shdRecommended().filter(v => {
+    if (f.chan !== "all" && v.channel !== f.chan) return false;
+    if (f.kind === "slow" && !shdIsSlow(v)) return false;
+    if (f.kind === "lines" && v.noLines) return false;
+    if (f.kind === "fav" && !(d.fav || []).includes(v.id)) return false;
+    if (["A1", "A2", "B1", "B2"].includes(f.kind) && !String(v.level).includes(f.kind)) return false;
+    if (q && !(v.title + " " + v.channel + " " + shdTopic(v) + " " + (v.my || "") + " " + (v.en || ""))
+        .toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function shdGridHtml() {
+  const d = shdLibData(), list = shdFiltered();
+  if (!list.length) return '<p class="shd-empty">Video မတွေ့ပါ။ Search ကို ပြောင်းကြည့်ပါ။ (No video found. Try another search.)</p>';
+  return '<div class="shd-rec-grid">' + list.map(v => shdCardHtml(v, d)).join("") + '</div>';
+}
 function shdVideosHtml() {
+  const d = shdLibData();
+  const slowN = YT_VIDEOS.filter(shdIsSlow).length;
+  const linesN = YT_VIDEOS.filter(v => !v.noLines).length;
+  const chans = ["all"].concat(Array.from(new Set(YT_VIDEOS.map(v => v.channel))));
+  const kinds = [["all", "အားလုံး · All"], ["slow", "နှေးနှေး · Slow"], ["A1", "A1"], ["A2", "A2"],
+    ["B1", "B1"], ["B2", "B2"], ["lines", "မြန်မာ subtitle"], ["fav", "★ Favourites"]];
+  const recent = (d.recent || []).map(r => ytVideoById(r.id)).filter(Boolean).slice(0, 4);
+  const my = d.my || [];
   return '<div class="shd-banner"><div class="big">Shadowing</div>' +
     '<div class="en">Practise with real German videos</div>' +
-    '<div class="my">Video ကို ရွေးပါ၊ တစ်ကြောင်းချင်း နားထောင်ပြီး လိုက်ပြောပါ။</div></div>' +
-    '<div class="shd-own"><h4>My own videos</h4>' +
-    '<p class="hint">ကြိုက်တဲ့ YouTube video ရဲ့ link ကို ထည့်ပါ။</p>' +
+    '<div class="my">Video ' + YT_VIDEOS.length + ' ပုဒ် (နှေးနှေးပြောတာ ' + slowN +
+    ' ပုဒ်၊ မြန်မာ subtitle ပါတာ ' + linesN + ' ပုဒ်)။ တစ်ခုရွေးပြီး တစ်ကြောင်းချင်း လိုက်ပြောပါ။</div></div>' +
+    '<div class="shd-own"><h4>ကိုယ့် video · My own video</h4>' +
+    '<p class="hint">YouTube / Telegram post / .mp4 link ကို copy paste လုပ်ပါ။</p>' +
     '<div class="vid-paste" style="margin-top:0"><input class="search" id="shdPaste" type="url" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube video link" />' +
     '<button class="shd-paste-btn" id="shdPasteBtn">Paste</button></div>' +
-    '<button class="shd-make" id="shdPasteGo">Make lesson</button>' +
-    '<p class="small" style="color:#555">ကိုယ့် link က video ပဲ ပွင့်မယ်၊ ဝါကျစာကြောင်းက app ထဲက video တွေမှာပဲ ရှိသေးတယ်။</p></div>' +
-    '<h4 class="shd-rec-h" style="margin-top:18px">Recommended</h4><div class="shd-rec-grid">' +
-    shdRecommended().map(x => '<button type="button" class="shd-vid" data-shd-video="' + esc(x.id) + '" aria-pressed="' + (state.ytSel === x.id) + '">' +
-      '<img class="shd-thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/' + esc(x.id) + '/hqdefault.jpg" />' +
-      '<h4 class="font-de">' + esc(x.title) + '</h4>' +
-      '<div class="chan">' + esc(x.channel) + '</div>' +
-      '<div class="vid-badges"><span class="badge amber">' + esc(x.level) + '</span>' +
-      (x.dur ? '<span class="badge">' + esc(x.dur) + '</span>' : "") + '</div></button>').join("") +
-    '</div>';
+    '<button class="shd-make" id="shdPasteGo">Shadowing စမယ် · Start shadowing</button>' +
+    '<div id="shdPasteErr" aria-live="polite"></div>' +
+    '<button class="shd-make" id="shdFileBtn" style="background:#14532d">📁 ဖုန်းထဲက video ရွေးမယ် · Video file from phone</button>' +
+    '<input type="file" id="shdFileInput" accept="video/*" hidden aria-label="Choose a video file" />' +
+    '<p class="small" style="color:#555;margin-top:8px">Telegram က video ကို အရင် download လုပ်ပြီး ဒီကနေ ရွေးလို့လည်း ရတယ်။</p></div>' +
+    (my.length ? '<div class="shd-lib-h"><h4>သိမ်းထားတဲ့ ကိုယ့် video</h4><span class="n">' + my.length + '</span></div>' +
+      my.map(m => '<div class="shd-my-row">' + (!m.kind || m.kind === "youtube"
+        ? '<img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + esc(m.id) + '/hqdefault.jpg" />'
+        : '<div style="width:96px;aspect-ratio:16/9;border-radius:10px;flex:none;background:#0b2e1f;color:#fff;display:grid;place-items:center;font-size:1.6rem">🎬</div>') +
+        '<div class="grow"><div class="t">' + esc(m.title || "My YouTube video") + '</div>' +
+        '<div class="s">' + ((m.sentences || []).length ? "ဝါကျ " + m.sentences.length + " ကြောင်း သိမ်းထားတယ်" : "ကိုယ်တိုင်ဝါကျ ထည့်လို့ရတယ်") + '</div></div>' +
+        '<button type="button" class="shd-paste-btn" data-shd-my-open="' + esc(m.id) + '">ဖွင့်မယ်</button>' +
+        '<button type="button" class="shd-del" data-shd-my-del="' + esc(m.id) + '" aria-label="Delete">✕</button></div>').join("") : "") +
+    (recent.length ? '<div class="shd-lib-h"><h4>ဆက်ကြည့်ရန် · Continue</h4></div>' +
+      '<div class="shd-rec-grid">' + recent.map(v => shdCardHtml(v, d)).join("") + '</div>' : "") +
+    '<div class="shd-lib-tools">' +
+    '<input class="search shd-lib-search" id="shdSearch" type="search" placeholder="ရှာပါ · Search (supermarket, A1, Chill...)" aria-label="Search shadowing videos" value="' + esc(shdLibFilter.q) + '" />' +
+    '<div class="shd-chips" role="group" aria-label="Level and kind">' + kinds.map(k =>
+      '<button type="button" class="shd-chip" data-shd-kind="' + k[0] + '" aria-pressed="' +
+      (shdLibFilter.kind === k[0]) + '">' + k[1] + '</button>').join("") + '</div>' +
+    '<div class="shd-chips" role="group" aria-label="Channel">' + chans.map(c =>
+      '<button type="button" class="shd-chip" data-shd-chan="' + esc(c) + '" aria-pressed="' +
+      (shdLibFilter.chan === c) + '">' + (c === "all" ? "Channel အားလုံး" : esc(c)) + '</button>').join("") + '</div></div>' +
+    '<div class="shd-lib-h"><h4>Video အားလုံး</h4><span class="n" id="shdLibCount"></span></div>' +
+    '<div id="shdGrid">' + shdGridHtml() + '</div>';
 }
 function shdWordsHtml() {
   const seen = new Set(); const words = [];
@@ -12075,6 +12482,133 @@ const YT_VIDEOS = [
       ["die Tür", "တံခါး", "door"],
       ["das Bett", "ကုတင်", "bed"],
       ["schwierig", "ခက်ခဲသော", "difficult"]] },
+  /* Slow / clear additions 2026-12-25 (verified real videos, slow first).
+     noLines: no Burmese sentence file yet, lesson uses caption fetch
+     attempt + manual sentence mode, labelled honestly in the library. */
+  { id: "OZE7_hMNKqw", cat: "easy", level: "A1", channel: "Chill German", slow: true, noLines: true, topic: "Nature",
+    title: "Super EASY German Listening Practice (A1) · Forest",
+    my: "သစ်တောထဲမှာ ဖြည်းဖြည်းပြောပြီး စကားလုံးတွေ ထပ်ခါထပ်ခါ ပြောပြတယ်။ A1 အတွက် အရမ်းသင့်တော်တယ်။",
+    en: "Slow A1 German in the forest, with lots of repetition.", words: [] },
+  { id: "0vKc8QQIjbY", cat: "easy", level: "A1", channel: "Chill German", slow: true, noLines: true, topic: "Doctor and hotel",
+    title: "BEGINNER German SPEAKING Practice (A1) · Doctor and Hotel",
+    my: "ဆရာဝန်ဆီနဲ့ hotel မှာ ပြောရမယ့် စကားပြောခန်းတွေကို ဖြည်းဖြည်းပြောပြီး လိုက်ပြောလို့ရတယ်။",
+    en: "Slow A1 speaking practice: at the doctor and at a hotel.", words: [] },
+  { id: "5XHLsbXz2Hs", cat: "easy", level: "A1-A2", channel: "Chill German", slow: true, noLines: true, topic: "Food",
+    title: "Brunch in SLOW and EASY German (A1 A2)",
+    my: "Brunch စားရင်း အစားအသောက် စကားလုံးတွေကို နှေးနှေးပြောပြတယ်။",
+    en: "Brunch in slow, easy German for A1-A2.", words: [] },
+  { id: "DBOA2lHYFzU", cat: "easy", level: "A1", channel: "Chill German", slow: true, noLines: true, topic: "Food",
+    title: "Absolute BEGINNER German Listening Practice (A1) · Making Lunch",
+    my: "နေ့လယ်စာ ချက်ရင်း A1 စကားလုံးတွေကို ဖြည်းဖြည်းပြောပြတယ်။",
+    en: "Absolute beginner A1 listening while making lunch.", words: [] },
+  { id: "uUfYo5XQbho", cat: "easy", level: "A1", channel: "Chill German", slow: true, noLines: true, topic: "Shopping",
+    title: "Absolute BEGINNER German Listening Practice (A1) · Grocery Shopping",
+    my: "ဈေးဝယ်ရင်း A1 စကားလုံးတွေကို ဖြည်းဖြည်းပြောပြတယ်။",
+    en: "Absolute beginner A1 listening while grocery shopping.", words: [] },
+  { id: "0GAvXO9fffc", cat: "easy", level: "A2", channel: "Chill German", slow: true, noLines: true, topic: "Shopping",
+    title: "A2 BEGINNER German Listening Practice · Groceries",
+    my: "ကုန်စုံဈေးဝယ်ရင်း A2 စကားပြောကို နှေးနှေးနားထောင်လို့ရတယ်။",
+    en: "A2 listening practice while buying groceries.", words: [] },
+  { id: "QEuCBmvvkEY", cat: "easy", level: "A2", channel: "Chill German", slow: true, noLines: true, topic: "Everyday life",
+    title: "Learn BEGINNER German Naturally · A2 Vlog Picnic",
+    my: "Picnic ထွက်ရင်း နေ့တိုင်းဘဝ စကားပြောကို A2 အဆင့် နှေးနှေးပြောပြတယ်။",
+    en: "A2 vlog at a picnic: everyday German, slowly.", words: [] },
+  { id: "X09NKF5Suq0", cat: "easy", level: "A2", channel: "Easy German", slow: true, noLines: true, topic: "Shopping", dur: "13:12",
+    title: "Going to the Supermarket in Slow German | Super Easy German 231",
+    my: "Supermarkt မှာ ဈေးဝယ်တဲ့ စကားလုံးတွေကို အရမ်းနှေးနှေး ပြောပြတယ်။",
+    en: "Supermarket vocabulary in very slow German.", words: [] },
+  { id: "huwi-cjPPXU", cat: "easy", level: "A1", channel: "Easy German", slow: true, noLines: true, topic: "Introduction",
+    title: "Introduce Yourself in Slow German (Absolute Beginners)",
+    my: "ကိုယ့်အကြောင်း မိတ်ဆက်တာကို အခြေခံကနေ နှေးနှေးနဲ့ ထပ်ခါထပ်ခါ ပြောပြတယ်။",
+    en: "Introduce yourself in slow German, for absolute beginners.", words: [] },
+  { id: "CtxKpeYfKvw", cat: "easy", level: "A2", channel: "Easy German", slow: true, noLines: true, topic: "Health",
+    title: "At the Pharmacy in Slow German | Super Easy German 280",
+    my: "ဆေးဆိုင်မှာ ဆေးဝယ်တဲ့ စကားပြောကို နှေးနှေးပြောပြတယ်။",
+    en: "At the pharmacy in slow German.", words: [] },
+  { id: "4ebH7pms42c", cat: "easy", level: "A2", channel: "Easy German", slow: true, noLines: true, topic: "Directions", dur: "09:13",
+    title: "Asking for Directions in Slow German | Super Easy German 240",
+    my: "လမ်းမေးတဲ့ စကားပြောကို အထူးနှေးနှေး ပြောပြတယ်။",
+    en: "Asking for directions, particularly slowly.", words: [] },
+  { id: "jN4Ike7iBVk", cat: "easy", level: "A2", channel: "Easy German", slow: true, noLines: true, topic: "Shopping",
+    title: "At the Mall in Slow German | Super Easy German 276",
+    my: "Shopping mall ထဲမှာ ပြောရမယ့် စကားလုံးတွေကို နှေးနှေးပြောပြတယ်။",
+    en: "At the mall in slow German.", words: [] },
+  { id: "kgyWhILsfqQ", cat: "easy", level: "A1", channel: "German Shadowing", slow: true, noLines: true, topic: "Introduction",
+    title: "Learn German A1: Saying Hello, Names and Where You Are From",
+    my: "နှုတ်ဆက်တာ၊ နာမည်နဲ့ ဘယ်ကလာတာလဲ ပြောတာကို နှေးနှေးနဲ့ shadowing လုပ်လို့ရတယ်။",
+    en: "A1 greetings and introductions at slow, clear speed.", words: [] },
+  { id: "p1dci7nBJRo", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Numbers",
+    title: "Nicos Weg A1 · Episode 9: Numbers from 1 to 100",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ ဂဏန်း ၁ ကနေ ၁၀၀ အထိ လေ့ကျင့်လို့ရတယ်။",
+    en: "Nicos Weg A1 short episode: numbers 1 to 100.", words: [] },
+  { id: "a7LZ0QAG6DQ", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Work",
+    title: "Nicos Weg A1 · Episode 38: My Job",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အလုပ်အကြောင်း ပြောတဲ့ စကားလုံးတွေ။",
+    en: "Nicos Weg A1 short episode: my job.", words: [] },
+  { id: "3tq7bRB9iu0", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Food",
+    title: "Nicos Weg A1 · Episode 45: Food",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အစားအသောက် စကားလုံးတွေ။",
+    en: "Nicos Weg A1 short episode: food.", words: [] },
+  { id: "SRAk_KZlrwY", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Shopping",
+    title: "Nicos Weg A1 · Episode 51: Anything else?",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ ဈေးမှာ ဝယ်တဲ့ စကားပြော။",
+    en: "Nicos Weg A1 short episode: at the market.", words: [] },
+  { id: "3UJeXeiki9g", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Travel",
+    title: "Nicos Weg A1 · Episode 53: How was your vacation?",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အားလပ်ရက် ခရီးအကြောင်း ပြောတာ။",
+    en: "Nicos Weg A1 short episode: how was your vacation?", words: [] },
+  { id: "DiNQle2s1lQ", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Clothing",
+    title: "Nicos Weg A1 · Episode 57: This is fashionable now",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အဝတ်အစား စကားလုံးတွေ။",
+    en: "Nicos Weg A1 short episode: clothing.", words: [] },
+  { id: "9iJnx2PESSk", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Clothing",
+    title: "Nicos Weg A1 · Episode 58: My Favorite Sweater",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အကြိုက်ဆုံး အင်္ကျီအကြောင်း။",
+    en: "Nicos Weg A1 short episode: my favorite sweater.", words: [] },
+  { id: "ppIFbtiL1kQ", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Home",
+    title: "Nicos Weg A1 · Episode 74: Living in Germany",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ ဂျာမနီမှာ နေထိုင်တဲ့အကြောင်း။",
+    en: "Nicos Weg A1 short episode: living in Germany.", words: [] },
+  { id: "k8_8CA5Ls94", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Home",
+    title: "Nicos Weg A1 · Episode 75: Different from Home",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အိမ်နဲ့ မတူတဲ့ အရာတွေ၊ နေထိုင်ခွင့်အကြောင်း။",
+    en: "Nicos Weg A1 short episode: different from home.", words: [] },
+  { id: "bgnox1SRrw8", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Future",
+    title: "Nicos Weg A1 · Episode 76: I dream of...",
+    my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ ဆန္ဒနဲ့ အနာဂတ် အကြောင်း ပြောတာ။",
+    en: "Nicos Weg A1 short episode: I dream of...", words: [] },
+  { id: "rTgkeG4IJJw", cat: "easy", level: "A2", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Travel",
+    title: "Nicos Weg A2 · Episode 17: On the Road",
+    my: "Nico ဇာတ်လမ်း A2 အပိုင်းတို။ ခရီးသွားတဲ့ စကားပြော။",
+    en: "Nicos Weg A2 short episode: on the road.", words: [] },
+  { id: "0ijgOLUE3NQ", cat: "easy", level: "A2", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Travel",
+    title: "Nicos Weg A2 · Episode 18: At the Hotel",
+    my: "Nico ဇာတ်လမ်း A2 အပိုင်းတို။ Hotel မှာ ပြောရမယ့် စကားတွေ။",
+    en: "Nicos Weg A2 short episode: at the hotel.", words: [] },
+  { id: "Dhql0UqC_7U", cat: "easy", level: "A2", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Work",
+    title: "Nicos Weg A2 · Episode 52: Job Interview",
+    my: "Nico ဇာတ်လမ်း A2 အပိုင်းတို။ အလုပ်အင်တာဗျူး လေ့ကျင့်ခန်း။",
+    en: "Nicos Weg A2 short episode: job interview.", words: [] },
+  { id: "UG9DuRk-u8E", cat: "easy", level: "A1", channel: "Learn German with Anja", noLines: true, topic: "Days",
+    title: "GERMAN LESSON 31: Days of the Week (Anja)",
+    my: "Anja နဲ့ ရက်သတ္တပတ် နေ့တွေကို ရှင်းရှင်းလင်းလင်း လေ့ကျင့်လို့ရတယ်။",
+    en: "Days of the week with Anja, clear beginner lesson.", words: [] },
+  { id: "ZGaDIykqmwQ", cat: "easy", level: "A1-A2", channel: "Learn German with Anja", noLines: true, topic: "Daily routine",
+    title: "GERMAN LESSON 51: Tagesablauf / Daily Routine (Anja)",
+    my: "Anja နဲ့ နေ့စဉ် လုပ်ရိုးလုပ်စဉ် (Tagesablauf) ကို လေ့ကျင့်လို့ရတယ်။",
+    en: "Daily routine (Tagesablauf) with Anja.", words: [] },
+  { id: "pSzsFRgqhpw", cat: "easy", level: "A1-A2", channel: "Learn German with Anja", noLines: true, topic: "Shopping",
+    title: "German Supermarket Survival Guide (Anja)",
+    my: "Anja နဲ့ Supermarkt မှာ လိုအပ်တဲ့ စကားလုံးတွေ လေ့ကျင့်လို့ရတယ်။",
+    en: "Supermarket survival vocabulary with Anja.", words: [] },
+  { id: "_SbLR8s_fSE", cat: "real", level: "B1", channel: "German Shadowing", noLines: true, topic: "Travel",
+    title: "Traffic and Commuting · B1 Shadowing (Verkehr und unterwegs)",
+    my: "B1 အဆင့် ယာဉ်ကြောနဲ့ အသွားအလာ အကြောင်း shadowing လုပ်လို့ရတယ်။",
+    en: "B1 shadowing: traffic and commuting.", words: [] },
+  { id: "bLD6hJCOlOY", cat: "real", level: "B1", channel: "German Shadowing", noLines: true, topic: "Hobbies",
+    title: "Learning a New Skill · B1 Conversation Shadowing",
+    my: "B1 အဆင့် အသစ်တစ်ခု သင်ယူတဲ့အကြောင်း စကားပြောကို shadowing လုပ်လို့ရတယ်။",
+    en: "B1 conversation shadowing: learning a new skill.", words: [] },
 ];
 const YT_PLAYLISTS = [
   { list: "PLk1fjOl39-53Sy0xxIHKnQoZLHWb8rbl9", title: "Easy German · Slow German playlist",
@@ -12180,6 +12714,16 @@ function ytForceGermanCaptions() {
   } catch (e) {}
 }
 function ytCmd(func, args) {
+  const vel = document.getElementById("shdVideoEl");
+  if (vel) {
+    try {
+      if (func === "pauseVideo") vel.pause();
+      else if (func === "playVideo") vel.play();
+      else if (func === "seekTo") vel.currentTime = Number((args || [])[0]) || 0;
+      else if (func === "setPlaybackRate") vel.playbackRate = Number((args || [])[0]) || 1;
+    } catch (e) {}
+    return;
+  }
   if (ytPlayer && typeof ytPlayer[func] === "function") {
     try { ytPlayer[func].apply(ytPlayer, args || []); return; } catch (e) {}
   }
@@ -12295,10 +12839,13 @@ function ytLoadSubs() {
   const sel = state.ytSel || "";
   ytSubLines = null; ytSubIdx = -1;
   const bar = document.getElementById("ytSubBar");
-  if (!ytVideoById(sel)) {
+  const catVideo = ytVideoById(sel);
+  if (!catVideo || catVideo.noLines) {
     if (bar) bar.innerHTML = '<div class="yt-sub-my">မြန်မာ subtitle မရှိသေးပါ</div>' +
-      '<div class="yt-sub-en">No Burmese subtitles yet.</div>';
+      '<div class="yt-sub-en">No Burmese subtitles yet. German captions load if available.</div>';
     if (typeof shdRenderLines === "function") shdRenderLines();
+    if (!sel.startsWith("tg:") && !sel.startsWith("fileurl:") && !sel.startsWith("localfile:"))
+      shdTryCaptions(sel);
     return;
   }
   /* Single-file copies have no assets/ beside them: fall back to the
@@ -12358,6 +12905,14 @@ function ytSubTick(force) {
   let playerTime = 0;
   if (ytPlayer && ytPlayer.getCurrentTime) {
     try { playerTime = ytPlayer.getCurrentTime() || 0; } catch (e) {}
+  }
+  const velNow = document.getElementById("shdVideoEl");
+  if (velNow && isFinite(velNow.currentTime)) { playerTime = velNow.currentTime; t = playerTime; }
+  if (typeof shdAbLoop !== "undefined" && shdAbLoop.on && shdAbLoop.a != null &&
+      shdAbLoop.b != null && playerTime >= shdAbLoop.b) {
+    ytCmd("seekTo", [shdAbLoop.a, true]); ytCmd("playVideo", []);
+    state.ytTime = shdAbLoop.a; ytMainTime = shdAbLoop.a;
+    ytClockBase = { t: shdAbLoop.a, at: Date.now() };
   }
   const adSignal = ytAdPlaying();
   let ad = adSignal;
@@ -12512,6 +13067,52 @@ function ytEnsureApi(cb) {
 function ytLoad(autoplay, startSec) {
   const box = document.getElementById("ytPlayerBox");
   if (!box) return;
+  const sel0 = state.ytSel || "";
+  if (sel0.startsWith("tg:") || sel0.startsWith("fileurl:") || sel0.startsWith("localfile:")) {
+    if (ytLoadedSel === sel0 && (document.getElementById("shdVideoEl") ||
+        document.getElementById("shdTgFrame"))) {
+      if (autoplay) ytCmd("playVideo", []);
+      ytStartSyncLoop(); return;
+    }
+    ytLoadedSel = sel0; ytPlayer = null; ytSubLines = null; ytSubIdx = -1;
+    state.ytPlaying = true; state.ytTime = startSec || 0;
+    ytMainTime = startSec || 0; ytAdFrozenT = null;
+    ytClockBase = { t: startSec || 0, at: Date.now() + 1500 };
+    stopAudio();
+    if (sel0.startsWith("tg:")) {
+      /* Official Telegram post embed. Playback inside it is
+         Telegram's own player; A-B/speed apply to file videos. */
+      box.innerHTML = '<iframe id="shdTgFrame" src="https://t.me/' +
+        esc(sel0.slice(3)) + '?embed=1" title="Telegram post" ' +
+        'style="width:100%;height:100%;border:0;background:#0b2e1f" ' +
+        'allow="autoplay; encrypted-media; picture-in-picture"></iframe>';
+    } else {
+      const src = sel0.startsWith("fileurl:")
+        ? decodeURIComponent(sel0.slice(8)) : (shdLocalFileUrl || "");
+      if (src) {
+        box.innerHTML = '<video id="shdVideoEl" src="' + esc(src) + '" controls playsinline ' +
+          'style="width:100%;height:100%;background:#000"></video>';
+        const vel = document.getElementById("shdVideoEl");
+        if (vel) {
+          vel.playbackRate = (typeof shdSpeed !== "undefined" ? shdSpeed : 1);
+          vel.addEventListener("loadedmetadata", () => {
+            if (startSec && startSec > 3) vel.currentTime = startSec;
+            if (autoplay) vel.play().catch(() => {});
+          });
+          vel.addEventListener("timeupdate", () => { state.ytTime = vel.currentTime; });
+        }
+      } else {
+        box.innerHTML = '<div style="display:grid;place-items:center;height:100%;background:#0b2e1f;' +
+          'color:#fff;text-align:center;padding:18px;line-height:1.7">' +
+          'Video file ကို ပြန်ရွေးပါ။ App ပိတ်ပြီးရင် file ကို ပြန်ရွေးရနိုင်တယ်။<br>' +
+          '(Choose the video file again. After closing the app it may need reselecting.)</div>';
+      }
+    }
+    ytLoadSubs();
+    ytStartSyncLoop(true);
+    historySave(false);
+    return;
+  }
   /* The same video is already in the player: never rebuild the iframe,
      rebuilding restarts it from the beginning and looks like it
      disappeared. Just keep playing (or jump to the saved place). */
