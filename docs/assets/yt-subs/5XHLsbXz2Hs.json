@@ -1,0 +1,849 @@
+[
+ [
+  0.16,
+  4.2,
+  "Hallo und herzlich willkommen zu einer",
+  "မင်္ဂလာပါ၊ နွေးထွေးစွာ ကြိုဆိုပါတယ်",
+  "Hello and a warm welcome to a"
+ ],
+ [
+  4.2,
+  15.44,
+  "neuen Folge von Mein Name ist Jam. Das ist",
+  "«ငါ့နာမည် ဂျမ်» အစီအစဉ်ရဲ့ အပိုင်းသစ်တစ်ပိုင်းပါ။ ဒါက",
+  "new episode of My Name is Jam. This is"
+ ],
+ [
+  15.44,
+  20.88,
+  "Kalena und heute haben wir eine",
+  "ခါလီနာ ပါ၊ ဒီနေ့တော့ ကျွန်တော်တို့မှာ",
+  "Kalena and today we have a"
+ ],
+ [
+  20.88,
+  22.8,
+  "Hunger.",
+  "ဗိုက်ဆာတယ်။",
+  "Hunger."
+ ],
+ [
+  22.8,
+  29.72,
+  "Genau, wir haben Hunger. Palina und ich hatten gestern eine lange Nacht. Wir",
+  "ဟုတ်တယ်၊ ကျွန်တော်တို့ ဗိုက်ဆာတယ်။ ပါလီနာနဲ့ ကျွန်တော် မနေ့က ညလုံးပေါက် နိုးနေခဲ့တယ်။ ကျွန်တော်တို့",
+  "Exactly, we're hungry. Palina and I had a long night yesterday. We"
+ ],
+ [
+  29.72,
+  34.08,
+  "haben heute morgen lange geschlafen",
+  "ဒီမနက် အကြာကြီး အိပ်ခဲ့တယ်",
+  "slept long this morning"
+ ],
+ [
+  34.08,
+  37.52,
+  "und jetzt gehen wir zum Brunch.",
+  "အခုတော့ ဘရန်းချ်စားဖို့ သွားကြမယ်။",
+  "and now we're going to brunch."
+ ],
+ [
+  37.52,
+  39.28,
+  "Wir gehen Burgeressen.",
+  "ကျွန်တော်တို့ ဘာဂါစားဖို့ သွားတယ်။",
+  "We're going to eat burgers."
+ ],
+ [
+  39.28,
+  43.16,
+  "Ja, das ist ein bisschen Tradition hier",
+  "ဟုတ်တယ်၊ ဒါက ဒီမှာ နည်းနည်းတော့ ထုံးစံတစ်ခုပါ",
+  "Yes, that's a bit of a tradition here"
+ ],
+ [
+  43.16,
+  46.32,
+  "für uns in Nazare. Das machen wir immer",
+  "နာဇာရေမှာ ကျွန်တော်တို့အတွက်ပေါ့။ ကျွန်တော်တို့ အမြဲ",
+  "for us in Nazare. We always"
+ ],
+ [
+  46.32,
+  52.08,
+  "gerne, wenn wir zu faul sind, um selber Frühstück zu machen.",
+  "ကိုယ်တိုင် မနက်စာလုပ်ဖို့ ပျင်းလွန်းတဲ့အခါ ဒါကို လုပ်ရတာ ကြိုက်တယ်။",
+  "like to do that when we're too lazy to make breakfast ourselves."
+ ],
+ [
+  52.08,
+  55.48,
+  "Ja, wenn Jem zu faul ist, Frühstück zu",
+  "ဟုတ်တယ်၊ ဂျမ် မနက်စာလုပ်ဖို့ ပျင်းတဲ့အခါ",
+  "Yes, when Jem is too lazy to make breakfast,"
+ ],
+ [
+  55.48,
+  61.2,
+  "machen, weil ich normalerweise kein Frühstück mache.",
+  "ဘာလို့လဲဆိုတော့ ကျွန်တော် ပုံမှန်တော့ မနက်စာ မလုပ်ပါဘူး။",
+  "because I normally don't make breakfast."
+ ],
+ [
+  61.2,
+  62.36,
+  "Das stimmt.",
+  "မှန်တယ်။",
+  "That's right."
+ ],
+ [
+  62.36,
+  63.76,
+  "J, ja.",
+  "ဂျ... ဟုတ်တယ်။",
+  "J, yes."
+ ],
+ [
+  63.76,
+  66.04,
+  "Möchtest du was cooles sehen?",
+  "မင်း မိုက်တဲ့အရာ တစ်ခုခု မြင်ချင်လား။",
+  "Do you want to see something cool?"
+ ],
+ [
+  66.04,
+  68.48,
+  "Unbedingt. Bitte zeig mir etwas cooles.",
+  "သေချာပေါက်။ ကျေးဇူးပြုပြီး မိုက်တဲ့အရာ တစ်ခုခု ပြပါ။",
+  "Absolutely. Please show me something cool."
+ ],
+ [
+  68.48,
+  73.36,
+  "Ist sehr laut.",
+  "အရမ်း ဆူညံတယ်။",
+  "It's very loud."
+ ],
+ [
+  73.36,
+  84.0,
+  "[gelächter] Warte, ich zeige dir was cooles.",
+  "[ရယ်သံ] စောင့်ပါ၊ မိုက်တဲ့အရာ တစ်ခု ပြမယ်။",
+  "[laughter] Wait, I'll show you something cool."
+ ],
+ [
+  84.0,
+  84.72,
+  "Gefilmst?",
+  "ရိုက်ထားတာလား?",
+  "Filmed?"
+ ],
+ [
+  84.72,
+  86.88,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  86.88,
+  93.2,
+  "Aber sei nicht zu beeindruckt, Alina. Ich bin immer beeindruckt von",
+  "ဒါပေမယ့် အလွန်အကျွံ မအံ့သြပါနဲ့၊ အလီနာ။ ကျွန်တော်တော့ အမြဲ အထင်ကြီးနေတာပါ",
+  "But don't be too impressed, Alina. I'm always impressed by"
+ ],
+ [
+  93.2,
+  100.84,
+  "dir.",
+  "မင်းကိုပေါ့။",
+  "you."
+ ],
+ [
+  100.84,
+  107.12,
+  "Yeah, du kannst das.",
+  "ဟုတ်တယ်၊ မင်း လုပ်နိုင်တယ်။",
+  "Yeah, you can do it."
+ ],
+ [
+  107.12,
+  110.68,
+  "Nein, ich bin sicher, du kannst das, Paulina.",
+  "မဟုတ်ဘူး၊ မင်း လုပ်နိုင်တယ်ဆိုတာ ငါ သေချာတယ်၊ ပေါ်လီနာ။",
+  "No, I'm sure you can do it, Paulina."
+ ],
+ [
+  110.68,
+  112.92,
+  "Nein, das geht nicht.",
+  "မဟုတ်ဘူး၊ ဒါ မဖြစ်ဘူး။",
+  "No, that doesn't work."
+ ],
+ [
+  112.92,
+  115.44,
+  "Bist du dir sicher?",
+  "သေချာလား?",
+  "Are you sure?"
+ ],
+ [
+  115.44,
+  118.32,
+  "Es ist zu breit hier. Das geht nicht.",
+  "ဒီမှာ အရမ်း ကျယ်တယ်။ ဒါ မဖြစ်ဘူး။",
+  "It's too wide here. That doesn't work."
+ ],
+ [
+  118.32,
+  121.24,
+  "Dann versuchen wir es beim nächsten Mal noch mal.",
+  "ဒါဆို နောက်တစ်ခါ ထပ်ကြိုးစားကြမယ်။",
+  "Then we'll try again next time."
+ ],
+ [
+  121.24,
+  124.2,
+  "Aber ich zeige ein kleines Video. Das",
+  "ဒါပေမယ့် ဗီဒီယိုလေး တစ်ခု ပြမယ်။ ဒါက",
+  "But I'll show a little video. That"
+ ],
+ [
+  124.2,
+  129.6,
+  "meinte ich eigentlich. Yeah.",
+  "ငါ ဆိုလိုတာက ဒါပါ။ ဟုတ်တယ်။",
+  "is what I actually meant. Yeah."
+ ],
+ [
+  129.6,
+  138.8,
+  "Zeig uns ein paar Klimmzüge.",
+  "ကျွန်တော်တို့ကို pull-up နည်းနည်း လုပ်ပြပါ။",
+  "Show us a few pull-ups."
+ ],
+ [
+  138.8,
+  149.34,
+  "Noch ein",
+  "နောက်တစ်ခု",
+  "One more"
+ ],
+ [
+  149.34,
+  154.16,
+  "[gelächter] jetzt können wir essen gehen.",
+  "[ရယ်သံ] အခုတော့ စားဖို့ သွားလို့ရပြီ။",
+  "[laughter] now we can go eat."
+ ],
+ [
+  154.16,
+  156.36,
+  "Ein bisschen Spur.",
+  "နည်းနည်းတော့ သဲလွန်စ။",
+  "A little bit of a trace."
+ ],
+ [
+  156.36,
+  159.24,
+  "Ähm, okay.",
+  "အင်း... အိုကေ။",
+  "Um, okay."
+ ],
+ [
+  159.24,
+  160.92,
+  "Möchtest du Wasser, Prinaina?",
+  "ရေ သောက်မလား၊ ပရီနာအီနာ?",
+  "Do you want water, Prinaina?"
+ ],
+ [
+  160.92,
+  165.16,
+  "Ja, gerne. [seufzt] Habe meine Tasche vergessen.",
+  "ဟုတ်တယ်၊ လိုချင်ပါတယ်။ [သက်ပြင်းချ] ငါ့အိတ် မေ့ကျန်ခဲ့တယ်။",
+  "Yes, please. [sighs] I forgot my bag."
+ ],
+ [
+  165.16,
+  168.0,
+  "Ich nehme sie.",
+  "ငါ ယူလိုက်မယ်။",
+  "I'll take it."
+ ],
+ [
+  168.0,
+  171.0,
+  "Okay.",
+  "အိုကေ။",
+  "Okay."
+ ],
+ [
+  171.0,
+  173.12,
+  "Was siehst du da?",
+  "အဲဒီမှာ ဘာမြင်နေတာလဲ?",
+  "What do you see there?"
+ ],
+ [
+  173.12,
+  175.24,
+  "Ich sehe Meeresfrüchte.",
+  "ပင်လယ်စာတွေ တွေ့နေတယ်။",
+  "I see seafood."
+ ],
+ [
+  175.24,
+  175.8,
+  "Mm.",
+  "အင်။",
+  "Mm."
+ ],
+ [
+  175.8,
+  180.12,
+  "Hier in Portugal essen wir immer ganz ganz viele Meeresfrüchte.",
+  "ပေါ်တူဂီမှာ ကျွန်တော်တို့ အမြဲ ပင်လယ်စာ အရမ်းအရမ်း များများ စားတယ်။",
+  "Here in Portugal we always eat lots and lots of seafood."
+ ],
+ [
+  180.12,
+  182.48,
+  "Ich sehe ein Bier.",
+  "ဘီယာ တစ်ခွက် တွေ့နေတယ်။",
+  "I see a beer."
+ ],
+ [
+  182.48,
+  184.72,
+  "H, ich sehe ein Bier.",
+  "အာ၊ ဘီယာ တစ်ခွက် တွေ့နေတယ်။",
+  "Huh, I see a beer."
+ ],
+ [
+  184.72,
+  186.72,
+  "Ein Bier?",
+  "ဘီယာလား?",
+  "A beer?"
+ ],
+ [
+  186.72,
+  188.0,
+  "Ah, hier in der Werbung.",
+  "အာ၊ ဒီမှာ ကြော်ငြာထဲမှာ။",
+  "Ah, here in the ad."
+ ],
+ [
+  188.0,
+  189.04,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  189.04,
+  195.56,
+  "Ja. Ein Bier. Garnelen, Muscheln, Schnecken,",
+  "ဟုတ်တယ်။ ဘီယာတစ်ခွက်။ ပုစွန်၊ ဂုံးကောင်၊ ခရုတွေ၊",
+  "Yes. A beer. Shrimp, mussels, snails,"
+ ],
+ [
+  195.56,
+  197.68,
+  "Fische.",
+  "ငါးတွေ။",
+  "Fish."
+ ],
+ [
+  197.68,
+  199.76,
+  "Äh, Hummer.",
+  "အဲ၊ ကျောက်ပုစွန်။",
+  "Uh, lobster."
+ ],
+ [
+  199.76,
+  201.72,
+  "Puma, Hummer.",
+  "Puma၊ ကျောက်ပုစွန်။",
+  "Puma, lobster."
+ ],
+ [
+  201.72,
+  202.96,
+  "Puma, Hummer.",
+  "Puma၊ ကျောက်ပုစွန်။",
+  "Puma, lobster."
+ ],
+ [
+  202.96,
+  204.48,
+  "Puma.",
+  "Puma။",
+  "Puma."
+ ],
+ [
+  204.48,
+  209.28,
+  "Und ein Puma ist eine Katze. Das ist ein Hummer. Hm.",
+  "ပြီးတော့ Puma ဆိုတာ ကြောင်တစ်မျိုးပါ။ ဒါက ကျောက်ပုစွန်ပါ။ အင်း။",
+  "And a puma is a cat. This is a lobster. Hm."
+ ],
+ [
+  209.28,
+  212.76,
+  "Ein Krebs. Noch ein Krebs.",
+  "ကဏန်း။ နောက်ထပ် ကဏန်းတစ်ကောင်။",
+  "A crab. Another crab."
+ ],
+ [
+  212.76,
+  215.84,
+  "Ä Würstchen.",
+  "အဲ၊ ဝက်အူချောင်းငယ်တွေ။",
+  "Uh, little sausages."
+ ],
+ [
+  215.84,
+  217.92,
+  "Und wie heißt das hier?",
+  "ပြီးတော့ ဒီဟာကို ဘယ်လိုခေါ်လဲ။",
+  "And what is this called?"
+ ],
+ [
+  217.92,
+  223.6,
+  "Ich habe keine Ahnung. Palina wird den Namen von denen auf den Bildschirm",
+  "ကျွန်တော် မသိပါဘူး။ Palina က သူတို့ရဲ့နာမည်ကို မျက်နှာပြင်ပေါ်မှာ",
+  "I have no idea. Palina will write their name on the screen"
+ ],
+ [
+  223.6,
+  226.48,
+  "schreiben, denn ich kenne den Namen auch nicht.",
+  "ရေးပေးလိမ့်မယ်၊ ဘာလို့လဲဆိုတော့ ကျွန်တော်လည်း နာမည်မသိလို့ပါ။",
+  "because I don't know the name either."
+ ],
+ [
+  226.48,
+  228.68,
+  "Okay, aber das ist nicht, wo wir essen.",
+  "ရပါတယ်၊ ဒါပေမဲ့ ဒါက ကျွန်တော်တို့ စားတဲ့နေရာ မဟုတ်ပါဘူး။",
+  "Okay, but this is not where we eat."
+ ],
+ [
+  228.68,
+  231.2,
+  "Nein.",
+  "မဟုတ်ပါဘူး။",
+  "No."
+ ],
+ [
+  231.2,
+  237.24,
+  "Hier essen wir gerne manchmal Pizza. Das ist die beste Pizza in Nazare.",
+  "ဒီမှာ ကျွန်တော်တို့ တစ်ခါတလေ ပီဇာ စားရတာ ကြိုက်ပါတယ်။ ဒါက Nazare မှာ အကောင်းဆုံး ပီဇာပါ။",
+  "Here we like to eat pizza sometimes. This is the best pizza in Nazare."
+ ],
+ [
+  237.24,
+  242.16,
+  "Warte.",
+  "စောင့်ပါ။",
+  "Wait."
+ ],
+ [
+  242.16,
+  248.0,
+  "Vielen Dank an alle von euch, die uns dabei unterstützen, diese Videos zu",
+  "ကျွန်တော်တို့ကို ဒီဗီဒီယိုတွေ လုပ်နိုင်အောင် ထောက်ပံ့ပေးတဲ့ ခင်ဗျားတို့အားလုံးကို ကျေးဇူးတင်ပါတယ်",
+  "Thank you to all of you who support us in making these videos"
+ ],
+ [
+  248.0,
+  254.72,
+  "machen. Ganz besonders an die Leute, die uns auf Patreon unterstützen.",
+  "လုပ်ဖို့အတွက်ပါ။ အထူးသဖြင့် Patreon မှာ ကျွန်တော်တို့ကို ထောက်ပံ့တဲ့သူတွေကိုပါ။",
+  "especially the people who support us on Patreon."
+ ],
+ [
+  254.72,
+  261.68,
+  "Auf Patreon gibt es jeden Monat ein exklusives Extra Video, alle Videos ohne",
+  "Patreon မှာ လတိုင်း သီးသန့်အပိုဗီဒီယိုတစ်ခု၊ စာတန်းထိုးမပါတဲ့ ဗီဒီယိုအားလုံး",
+  "On Patreon there is an exclusive extra video every month, all videos without"
+ ],
+ [
+  261.68,
+  267.24,
+  "Untertitel, Transkripte und ab und zu auch ein paar andere",
+  "စာတန်းထိုးတွေ၊ စာသားမှတ်တမ်းတွေ၊ ပြီးတော့ တစ်ခါတလေ တခြား",
+  "subtitles, transcripts, and now and then a few other"
+ ],
+ [
+  267.24,
+  273.84,
+  "Sachen. In den extra Videos erzähle ich euch ein bisschen mehr aus meinem Leben.",
+  "အရာတွေ ရှိပါတယ်။ အပိုဗီဒီယိုတွေမှာ ကျွန်တော့်ဘဝအကြောင်း နည်းနည်း ပိုပြောပြပါတယ်။",
+  "things. In the extra videos I tell you a bit more about my life."
+ ],
+ [
+  273.84,
+  277.04,
+  "In den Patreon Videos spreche ich",
+  "Patreon ဗီဒီယိုတွေမှာ ကျွန်တော် ပြောပါတယ်",
+  "In the Patreon videos I speak"
+ ],
+ [
+  277.04,
+  282.56,
+  "schneller, typischer, so wie ich normalerweise",
+  "ပိုမြန်မြန်၊ ပုံမှန်ဆန်ဆန်၊ ကျွန်တော် ပုံမှန်အားဖြင့်",
+  "faster, more typically, the way I normally"
+ ],
+ [
+  282.56,
+  290.92,
+  "in meinem Leben auch spreche.",
+  "ကျွန်တော့်ဘဝမှာလည်း ပြောသလိုပါပဲ။",
+  "speak in my life too."
+ ],
+ [
+  290.92,
+  294.88,
+  "Heute gibt es nicht viel Sonne. Der",
+  "ဒီနေ့ နေရောင် သိပ်မရှိပါဘူး။",
+  "Today there isn't much sun. The"
+ ],
+ [
+  294.88,
+  298.44,
+  "Himmel ist voll mit Wolken,",
+  "ကောင်းကင်မှာ တိမ်တွေ ပြည့်နေပါတယ်၊",
+  "sky is full of clouds,"
+ ],
+ [
+  298.44,
+  303.0,
+  "aber es ist trotzdem sehr heiß. Die",
+  "ဒါပေမဲ့ အရမ်းပူသေးတယ်။",
+  "but it's still very hot. The"
+ ],
+ [
+  303.0,
+  306.08,
+  "Temperatur ist hoch,",
+  "အပူချိန် မြင့်ပါတယ်၊",
+  "temperature is high,"
+ ],
+ [
+  306.08,
+  311.32,
+  "aber es ist eine schwüle Hitze. Ganz",
+  "ဒါပေမဲ့ စိုထိုင်းတဲ့ အပူပါ။ အရမ်း",
+  "but it's a humid heat. Very"
+ ],
+ [
+  311.32,
+  313.96,
+  "wichtig, nicht schwul,",
+  "အရေးကြီးပါတယ်၊ schwul မဟုတ်ပါဘူး၊",
+  "important, not schwul,"
+ ],
+ [
+  313.96,
+  318.96,
+  "schwüle Hitze. Das bedeutet, es ist viel",
+  "စိုထိုင်းတဲ့ အပူပါ။ ဆိုလိုတာက လေထဲမှာ",
+  "humid heat. That means there is a lot of"
+ ],
+ [
+  318.96,
+  322.88,
+  "Feuchtigkeit in der Luft. Es ist keine",
+  "စိုထိုင်းမှု များပါတယ်။ ဒါက",
+  "moisture in the air. It's not"
+ ],
+ [
+  322.88,
+  337.48,
+  "trockene Hitze, es ist schwüle Hitze.",
+  "ခြောက်သွေ့တဲ့ အပူမဟုတ်ပါဘူး၊ စိုထိုင်းတဲ့ အပူပါ။",
+  "dry heat, it's humid heat."
+ ],
+ [
+  337.48,
+  339.6,
+  "Okay, wir sind fast angekommen.",
+  "ရပါတယ်၊ ကျွန်တော်တို့ ရောက်လုနီးပါပြီ။",
+  "Okay, we've almost arrived."
+ ],
+ [
+  339.6,
+  341.52,
+  "Mhm.",
+  "အင်း။",
+  "Mhm."
+ ],
+ [
+  341.52,
+  348.36,
+  "Das Restaurant ist nicht weit von unserem Zuhaus entfernt. Sind vielleicht",
+  "စားသောက်ဆိုင်က ကျွန်တော်တို့အိမ်နဲ့ မဝေးပါဘူး။ ဖြစ်နိုင်တာက",
+  "The restaurant is not far from our home. It's maybe"
+ ],
+ [
+  348.36,
+  350.8,
+  "10 Minuten zu Fuß.",
+  "လမ်းလျှောက် ၁၀ မိနစ်ပါ။",
+  "10 minutes on foot."
+ ],
+ [
+  350.8,
+  353.16,
+  "Es ist viel los.",
+  "လူအရမ်းများနေပါတယ်။",
+  "It's very busy."
+ ],
+ [
+  353.16,
+  356.04,
+  "Anscheinend gibt es hier einen Markt.",
+  "ကြည့်ရတာ ဒီမှာ ဈေးတစ်ခုရှိပုံပါပဲ။",
+  "Apparently there's a market here."
+ ],
+ [
+  356.04,
+  361.36,
+  "Vielleicht können wir hinterher auf den Markt gehen.",
+  "နောက်မှ ဈေးကို သွားနိုင်ကောင်း သွားနိုင်ပါတယ်။",
+  "Maybe we can go to the market afterwards."
+ ],
+ [
+  361.36,
+  367.48,
+  "Als wir im Restaurant angekommen sind und wir das Essen bestellt haben, habe",
+  "ကျွန်တော်တို့ စားသောက်ဆိုင်ကို ရောက်ပြီး အစားအစာ မှာပြီးတဲ့အခါ ကျွန်တော်",
+  "When we arrived at the restaurant and ordered the food, I"
+ ],
+ [
+  367.48,
+  375.8,
+  "ich erstmal ein paar Kommentare auf YouTube beantwortet.",
+  "အရင်ဆုံး YouTube က မှတ်ချက်တချို့ကို ပြန်ဖြေခဲ့ပါတယ်။",
+  "first answered a few comments on YouTube."
+ ],
+ [
+  375.8,
+  381.44,
+  "Diese Blogger ist immer am Händen.",
+  "ဒီဘလော့ဂါက အမြဲတမ်း ဖုန်းကိုင်နေတာပဲ။",
+  "This blogger is always on her phone."
+ ],
+ [
+  381.44,
+  383.32,
+  "Ich muss arbeiten.",
+  "ကျွန်တော် အလုပ်လုပ်ရမယ်။",
+  "I have to work."
+ ],
+ [
+  383.32,
+  388.4,
+  "Palina hat sich einen Sangrea mit Kiwi bestellt.",
+  "Palina က ကီဝီသီးပါတဲ့ Sangria တစ်ခွက် မှာခဲ့ပါတယ်။",
+  "Palina ordered a sangria with kiwi."
+ ],
+ [
+  388.4,
+  393.24,
+  "Das sind die Burger, die wir bestellt haben. Immer wenn wir hier sind,",
+  "ဒါတွေက ကျွန်တော်တို့ မှာခဲ့တဲ့ ဘာဂါတွေပါ။ ကျွန်တော်တို့ ဒီမှာရှိတိုင်း",
+  "These are the burgers we ordered. Whenever we're here,"
+ ],
+ [
+  393.24,
+  399.24,
+  "bestellen wir diese. Wir mögen sie wirklich sehr gerne.",
+  "ဒါတွေကို မှာပါတယ်။ ကျွန်တော်တို့ တကယ် အရမ်းကြိုက်ပါတယ်။",
+  "we order these. We really like them a lot."
+ ],
+ [
+  399.24,
+  402.56,
+  "Wir haben nicht gegessen.",
+  "ကျွန်တော်တို့ မစားရသေးပါဘူး။",
+  "We haven't eaten."
+ ],
+ [
+  402.56,
+  406.08,
+  "Wie hat's dir geschmeckt, Fallina?",
+  "Palina၊ အရသာ ဘယ်လိုရှိလဲ။",
+  "How did it taste, Palina?"
+ ],
+ [
+  406.08,
+  406.96,
+  "Sehr gut.",
+  "အရမ်းကောင်းပါတယ်။",
+  "Very good."
+ ],
+ [
+  406.96,
+  410.56,
+  "Ja, ich glaube, wir sind jetzt beide sehr voll.",
+  "ဟုတ်တယ်၊ ကျွန်တော်တို့ နှစ်ယောက်လုံး အခု အရမ်းဗိုက်ပြည့်နေပြီလို့ ထင်ပါတယ်။",
+  "Yes, I think we're both very full now."
+ ],
+ [
+  410.56,
+  411.68,
+  "Mhm.",
+  "အင်း။",
+  "Mhm."
+ ],
+ [
+  411.68,
+  416.52,
+  "Äh, wir brauchen gleich eine Pause vom Essen.",
+  "အာ၊ ငါတို့ အစာစားတာကို ခဏနားဖို့ လိုတော့မယ်။",
+  "Uh, we need a break from eating soon."
+ ],
+ [
+  416.52,
+  419.92,
+  "Was machen wir in der Pause? Äh, ich",
+  "အနားယူချိန်မှာ ဘာလုပ်ကြမလဲ။ အာ၊ ငါ",
+  "What do we do during the break? Uh, I"
+ ],
+ [
+  419.92,
+  423.72,
+  "werde wahrscheinlich ein bisschen lesen.",
+  "ငါ နည်းနည်းလောက် စာဖတ်ဖြစ်လိမ့်မယ်။",
+  "will probably read a bit."
+ ],
+ [
+  423.72,
+  430.32,
+  "Äh, ich habe vor ein paar Tagen in einem Secondhand Buchgeschäft ein",
+  "အာ၊ လွန်ခဲ့တဲ့ ရက်အနည်းငယ်က ငါ အသုံးပြုပြီး စာအုပ်ဆိုင်မှာ တစ်",
+  "Uh, a few days ago in a secondhand bookstore I"
+ ],
+ [
+  430.32,
+  436.2,
+  "interessantes Buch gefunden und das möchte ich ausprobieren.",
+  "စိတ်ဝင်စားစရာ စာအုပ်တစ်အုပ် တွေ့ခဲ့တယ်၊ အဲဒါကို စမ်းကြည့်ချင်တယ်။",
+  "found an interesting book and I want to try it out."
+ ],
+ [
+  436.2,
+  439.4,
+  "J, ja, möchtest du was cooles sehen?",
+  "ဟုတ်၊ ဟုတ်တယ်၊ မင်း မိုက်တဲ့အရာတစ်ခု ကြည့်ချင်လား။",
+  "Y-yeah, do you want to see something cool?"
+ ],
+ [
+  439.4,
+  441.72,
+  "Unbedingt. Bitte zeig mir was cooles.",
+  "သေချာပေါက်။ ကျေးဇူးပြုပြီး မိုက်တဲ့အရာတစ်ခု ပြပါ။",
+  "Absolutely. Please show me something cool."
+ ],
+ [
+  441.72,
+  444.96,
+  "Komm.",
+  "လာစမ်း။",
+  "Come."
+ ],
+ [
+  444.96,
+  448.92,
+  "Schnelle, schnelle.",
+  "မြန်မြန်၊ မြန်မြန်။",
+  "Quick, quick."
+ ],
+ [
+  448.92,
+  476.16,
+  "Jam schnelle.",
+  "ဂျမ်း၊ မြန်မြန်။",
+  "Jam, quick."
+ ],
+ [
+  476.16,
+  480.36,
+  "Das ist eine wilde Mö.",
+  "ဒါက ရိုင်းတဲ့ Mö ပဲ။",
+  "That's a wild Mö."
+ ],
+ [
+  480.36,
+  485.24,
+  "Wenn man nicht vorsichtig ist, dann greifen sie an und dann kann man schnell",
+  "သတိမထားရင် သူတို့ တိုက်ခိုက်တယ်၊ ပြီးတော့ လျင်လျင်နဲ့",
+  "If you're not careful, they attack and then you can quickly"
+ ],
+ [
+  485.24,
+  487.96,
+  "einen Finger verlieren.",
+  "လက်ချောင်းတစ်ချောင်း ဆုံးရှုံးနိုင်တယ်။",
+  "lose a finger."
+ ],
+ [
+  487.96,
+  493.08,
+  "Diese Vögel sind wahre Bestien der Natur.",
+  "ဒီငှက်တွေက သဘာဝရဲ့ တကယ့် သားရဲတွေပဲ။",
+  "These birds are true beasts of nature."
+ ],
+ [
+  493.08,
+  504.16,
+  "In ihren Augen existiert nichts als Mordlust.",
+  "သူတို့ရဲ့ မျက်လုံးတွေထဲမှာ သတ်ချင်စိတ်ကလွဲလို့ ဘာမှ မရှိဘူး။",
+  "In their eyes nothing exists but bloodlust."
+ ],
+ [
+  504.16,
+  510.48,
+  "Vielen Dank, dass ihr bei diesem kleinen Branch Video dabei wart.",
+  "ဒီသေးငယ်တဲ့ Branch ဗီဒီယိုမှာ ပါဝင်ပေးလို့ ကျေးဇူးအများကြီးတင်ပါတယ်။",
+  "Thank you very much for joining this little Branch video."
+ ],
+ [
+  510.48,
+  516.56,
+  "Es war schön mit euch unterwegs zu sein und ich hoffe, dass ihr ein paar neue",
+  "မင်းတို့နဲ့အတူ လျှောက်လည်ရတာ ကောင်းခဲ့တယ်၊ မင်းတို့ စကားလုံးအသစ်တချို့",
+  "It was nice to be out and about with you and I hope that you a few new"
+ ],
+ [
+  516.56,
+  520.48,
+  "Wörter gelernt habt. Wir sehen uns im",
+  "သင်ယူခဲ့လိမ့်မယ်လို့ မျှော်လင့်ပါတယ်။ နောက် ဗီဒီယိုမှာ",
+  "words learned. We'll see each other in the"
+ ],
+ [
+  520.48,
+  527.08,
+  "nächsten Video und bis dahin Jam out.",
+  "တွေ့ကြမယ်၊ အဲဒီအထိ Jam out လုပ်ပါ။",
+  "next video and until then Jam out."
+ ],
+ [
+  527.08,
+  530.44,
+  "Ciao. Ciao.",
+  "ချောင်။ ချောင်။",
+  "Ciao. Ciao."
+ ]
+]

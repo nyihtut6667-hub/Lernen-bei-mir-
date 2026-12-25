@@ -8871,7 +8871,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -10149,8 +10149,11 @@ function shdFitClass(text, longAt, xlongAt) {
 /* The line being spoken, attached directly under the video so the
    eyes never travel between the picture and the subtitle. */
 function shdNowHtml(line) {
-  if (!line) return '<div class="de">▶ နှိပ်ပါ · Press play</div>' +
-    '<div class="my">သူပြောနေတဲ့ ဝါကျ ဒီမှာ ပေါ်မယ်။</div>';
+  if (!line) return state.ytPlaying
+    ? '<div class="de">▶ ဖွင့်နေတယ် · Playing</div>' +
+      '<div class="my">ဝါကျတွေ စစ်နေတယ်။ ခဏစောင့်ပါ။</div>'
+    : '<div class="de">▶ နှိပ်ပါ · Press play</div>' +
+      '<div class="my">သူပြောနေတဲ့ ဝါကျ ဒီမှာ ပေါ်မယ်။</div>';
   const main = line[2] || line[4] || "";
   const sub = shdShowMy ? (line[3] || line[4] || "") : (line[4] || "");
   return '<div class="de' + shdFitClass(main, 68, 98) + '"' +
@@ -10160,7 +10163,7 @@ function shdNowHtml(line) {
 }
 function shdUpdateNow(idx) {
   const el = document.getElementById("shdNow"); if (!el) return;
-  const key = idx + "|" + shdShowMy + "|" + (state.ytSel || "");
+  const key = idx + "|" + shdShowMy + "|" + !!state.ytPlaying + "|" + (state.ytSel || "");
   if (el.dataset.nowKey === key) return;
   el.dataset.nowKey = key;
   el.innerHTML = shdNowHtml(ytSubLines && idx >= 0 ? ytSubLines[idx] : null);
@@ -10872,7 +10875,7 @@ function shdLessonHtml() {
     '<button class="shd-mybtn" id="shdMy" aria-pressed="' + shdShowMy + '">မြန်မာ</button>' +
     '<span class="shd-count" id="shdCount">–/' + (ytSubLines ? ytSubLines.length : "–") + '</span></div>' +
     shdPlayerBoxHtml() +
-    (isTg ? "" :
+    (isTg ? '<div class="shd-controls" id="shdTgControls" style="display:none">' :
     '<div class="shd-controls"><button class="shd-nav" id="shdPrev" aria-label="Previous line">‹</button>' +
     '<button class="shd-play" id="shdPlay" aria-label="Play or pause">▶</button>' +
     '<button class="shd-nav" id="shdNext" aria-label="Next line">›</button>' +
@@ -12601,129 +12604,129 @@ const YT_VIDEOS = [
       ["das Bett", "ကုတင်", "bed"],
       ["schwierig", "ခက်ခဲသော", "difficult"]] },
   /* Slow / clear additions 2026-12-25 (verified real videos, slow first).
-     noLines: no Burmese sentence file yet, lesson uses caption fetch
-     attempt + manual sentence mode, labelled honestly in the library. */
-  { id: "OZE7_hMNKqw", cat: "easy", level: "A1", channel: "Chill German", slow: true, noLines: true, topic: "Nature",
+     Timed German/Burmese/English subtitle files shipped for every
+     catalog video in assets/yt-subs/. */
+  { id: "OZE7_hMNKqw", cat: "easy", level: "A1", channel: "Chill German", slow: true, topic: "Nature",
     title: "Super EASY German Listening Practice (A1) · Forest",
     my: "သစ်တောထဲမှာ ဖြည်းဖြည်းပြောပြီး စကားလုံးတွေ ထပ်ခါထပ်ခါ ပြောပြတယ်။ A1 အတွက် အရမ်းသင့်တော်တယ်။",
     en: "Slow A1 German in the forest, with lots of repetition.", words: [] },
-  { id: "0vKc8QQIjbY", cat: "easy", level: "A1", channel: "Chill German", slow: true, noLines: true, topic: "Doctor and hotel",
+  { id: "0vKc8QQIjbY", cat: "easy", level: "A1", channel: "Chill German", slow: true, topic: "Doctor and hotel",
     title: "BEGINNER German SPEAKING Practice (A1) · Doctor and Hotel",
     my: "ဆရာဝန်ဆီနဲ့ hotel မှာ ပြောရမယ့် စကားပြောခန်းတွေကို ဖြည်းဖြည်းပြောပြီး လိုက်ပြောလို့ရတယ်။",
     en: "Slow A1 speaking practice: at the doctor and at a hotel.", words: [] },
-  { id: "5XHLsbXz2Hs", cat: "easy", level: "A1-A2", channel: "Chill German", slow: true, noLines: true, topic: "Food",
+  { id: "5XHLsbXz2Hs", cat: "easy", level: "A1-A2", channel: "Chill German", slow: true, topic: "Food",
     title: "Brunch in SLOW and EASY German (A1 A2)",
     my: "Brunch စားရင်း အစားအသောက် စကားလုံးတွေကို နှေးနှေးပြောပြတယ်။",
     en: "Brunch in slow, easy German for A1-A2.", words: [] },
-  { id: "DBOA2lHYFzU", cat: "easy", level: "A1", channel: "Chill German", slow: true, noLines: true, topic: "Food",
+  { id: "DBOA2lHYFzU", cat: "easy", level: "A1", channel: "Chill German", slow: true, topic: "Food",
     title: "Absolute BEGINNER German Listening Practice (A1) · Making Lunch",
     my: "နေ့လယ်စာ ချက်ရင်း A1 စကားလုံးတွေကို ဖြည်းဖြည်းပြောပြတယ်။",
     en: "Absolute beginner A1 listening while making lunch.", words: [] },
-  { id: "uUfYo5XQbho", cat: "easy", level: "A1", channel: "Chill German", slow: true, noLines: true, topic: "Shopping",
+  { id: "uUfYo5XQbho", cat: "easy", level: "A1", channel: "Chill German", slow: true, topic: "Shopping",
     title: "Absolute BEGINNER German Listening Practice (A1) · Grocery Shopping",
     my: "ဈေးဝယ်ရင်း A1 စကားလုံးတွေကို ဖြည်းဖြည်းပြောပြတယ်။",
     en: "Absolute beginner A1 listening while grocery shopping.", words: [] },
-  { id: "0GAvXO9fffc", cat: "easy", level: "A2", channel: "Chill German", slow: true, noLines: true, topic: "Shopping",
+  { id: "0GAvXO9fffc", cat: "easy", level: "A2", channel: "Chill German", slow: true, topic: "Shopping",
     title: "A2 BEGINNER German Listening Practice · Groceries",
     my: "ကုန်စုံဈေးဝယ်ရင်း A2 စကားပြောကို နှေးနှေးနားထောင်လို့ရတယ်။",
     en: "A2 listening practice while buying groceries.", words: [] },
-  { id: "QEuCBmvvkEY", cat: "easy", level: "A2", channel: "Chill German", slow: true, noLines: true, topic: "Everyday life",
+  { id: "QEuCBmvvkEY", cat: "easy", level: "A2", channel: "Chill German", slow: true, topic: "Everyday life",
     title: "Learn BEGINNER German Naturally · A2 Vlog Picnic",
     my: "Picnic ထွက်ရင်း နေ့တိုင်းဘဝ စကားပြောကို A2 အဆင့် နှေးနှေးပြောပြတယ်။",
     en: "A2 vlog at a picnic: everyday German, slowly.", words: [] },
-  { id: "X09NKF5Suq0", cat: "easy", level: "A2", channel: "Easy German", slow: true, noLines: true, topic: "Shopping", dur: "13:12",
+  { id: "X09NKF5Suq0", cat: "easy", level: "A2", channel: "Easy German", slow: true, topic: "Shopping", dur: "13:12",
     title: "Going to the Supermarket in Slow German | Super Easy German 231",
     my: "Supermarkt မှာ ဈေးဝယ်တဲ့ စကားလုံးတွေကို အရမ်းနှေးနှေး ပြောပြတယ်။",
     en: "Supermarket vocabulary in very slow German.", words: [] },
-  { id: "huwi-cjPPXU", cat: "easy", level: "A1", channel: "Easy German", slow: true, noLines: true, topic: "Introduction",
+  { id: "huwi-cjPPXU", cat: "easy", level: "A1", channel: "Easy German", slow: true, topic: "Introduction",
     title: "Introduce Yourself in Slow German (Absolute Beginners)",
     my: "ကိုယ့်အကြောင်း မိတ်ဆက်တာကို အခြေခံကနေ နှေးနှေးနဲ့ ထပ်ခါထပ်ခါ ပြောပြတယ်။",
     en: "Introduce yourself in slow German, for absolute beginners.", words: [] },
-  { id: "CtxKpeYfKvw", cat: "easy", level: "A2", channel: "Easy German", slow: true, noLines: true, topic: "Health",
+  { id: "CtxKpeYfKvw", cat: "easy", level: "A2", channel: "Easy German", slow: true, topic: "Health",
     title: "At the Pharmacy in Slow German | Super Easy German 280",
     my: "ဆေးဆိုင်မှာ ဆေးဝယ်တဲ့ စကားပြောကို နှေးနှေးပြောပြတယ်။",
     en: "At the pharmacy in slow German.", words: [] },
-  { id: "4ebH7pms42c", cat: "easy", level: "A2", channel: "Easy German", slow: true, noLines: true, topic: "Directions", dur: "09:13",
-    title: "Asking for Directions in Slow German | Super Easy German 240",
+  { id: "OV-YbBgwaj8", cat: "easy", level: "A2", channel: "Easy German", slow: true, topic: "Directions", dur: "08:43",
+    title: "How to Give Directions in German | Super Easy German 185",
     my: "လမ်းမေးတဲ့ စကားပြောကို အထူးနှေးနှေး ပြောပြတယ်။",
     en: "Asking for directions, particularly slowly.", words: [] },
-  { id: "jN4Ike7iBVk", cat: "easy", level: "A2", channel: "Easy German", slow: true, noLines: true, topic: "Shopping",
+  { id: "jN4Ike7iBVk", cat: "easy", level: "A2", channel: "Easy German", slow: true, topic: "Shopping",
     title: "At the Mall in Slow German | Super Easy German 276",
     my: "Shopping mall ထဲမှာ ပြောရမယ့် စကားလုံးတွေကို နှေးနှေးပြောပြတယ်။",
     en: "At the mall in slow German.", words: [] },
-  { id: "kgyWhILsfqQ", cat: "easy", level: "A1", channel: "German Shadowing", slow: true, noLines: true, topic: "Introduction",
+  { id: "kgyWhILsfqQ", cat: "easy", level: "A1", channel: "German Shadowing", slow: true, topic: "Introduction",
     title: "Learn German A1: Saying Hello, Names and Where You Are From",
     my: "နှုတ်ဆက်တာ၊ နာမည်နဲ့ ဘယ်ကလာတာလဲ ပြောတာကို နှေးနှေးနဲ့ shadowing လုပ်လို့ရတယ်။",
     en: "A1 greetings and introductions at slow, clear speed.", words: [] },
-  { id: "p1dci7nBJRo", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Numbers",
+  { id: "p1dci7nBJRo", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Numbers",
     title: "Nicos Weg A1 · Episode 9: Numbers from 1 to 100",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ ဂဏန်း ၁ ကနေ ၁၀၀ အထိ လေ့ကျင့်လို့ရတယ်။",
     en: "Nicos Weg A1 short episode: numbers 1 to 100.", words: [] },
-  { id: "a7LZ0QAG6DQ", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Work",
+  { id: "a7LZ0QAG6DQ", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Work",
     title: "Nicos Weg A1 · Episode 38: My Job",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အလုပ်အကြောင်း ပြောတဲ့ စကားလုံးတွေ။",
     en: "Nicos Weg A1 short episode: my job.", words: [] },
-  { id: "3tq7bRB9iu0", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Food",
+  { id: "3tq7bRB9iu0", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Food",
     title: "Nicos Weg A1 · Episode 45: Food",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အစားအသောက် စကားလုံးတွေ။",
     en: "Nicos Weg A1 short episode: food.", words: [] },
-  { id: "SRAk_KZlrwY", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Shopping",
+  { id: "SRAk_KZlrwY", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Shopping",
     title: "Nicos Weg A1 · Episode 51: Anything else?",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ ဈေးမှာ ဝယ်တဲ့ စကားပြော။",
     en: "Nicos Weg A1 short episode: at the market.", words: [] },
-  { id: "3UJeXeiki9g", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Travel",
+  { id: "3UJeXeiki9g", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Travel",
     title: "Nicos Weg A1 · Episode 53: How was your vacation?",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အားလပ်ရက် ခရီးအကြောင်း ပြောတာ။",
     en: "Nicos Weg A1 short episode: how was your vacation?", words: [] },
-  { id: "DiNQle2s1lQ", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Clothing",
+  { id: "DiNQle2s1lQ", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Clothing",
     title: "Nicos Weg A1 · Episode 57: This is fashionable now",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အဝတ်အစား စကားလုံးတွေ။",
     en: "Nicos Weg A1 short episode: clothing.", words: [] },
-  { id: "9iJnx2PESSk", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Clothing",
+  { id: "9iJnx2PESSk", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Clothing",
     title: "Nicos Weg A1 · Episode 58: My Favorite Sweater",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အကြိုက်ဆုံး အင်္ကျီအကြောင်း။",
     en: "Nicos Weg A1 short episode: my favorite sweater.", words: [] },
-  { id: "ppIFbtiL1kQ", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Home",
+  { id: "ppIFbtiL1kQ", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Home",
     title: "Nicos Weg A1 · Episode 74: Living in Germany",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ ဂျာမနီမှာ နေထိုင်တဲ့အကြောင်း။",
     en: "Nicos Weg A1 short episode: living in Germany.", words: [] },
-  { id: "k8_8CA5Ls94", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Home",
+  { id: "k8_8CA5Ls94", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Home",
     title: "Nicos Weg A1 · Episode 75: Different from Home",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ အိမ်နဲ့ မတူတဲ့ အရာတွေ၊ နေထိုင်ခွင့်အကြောင်း။",
     en: "Nicos Weg A1 short episode: different from home.", words: [] },
-  { id: "bgnox1SRrw8", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Future",
+  { id: "bgnox1SRrw8", cat: "easy", level: "A1", channel: "DW Deutsch lernen", slow: true, topic: "Future",
     title: "Nicos Weg A1 · Episode 76: I dream of...",
     my: "Nico ဇာတ်လမ်း A1 အပိုင်းတို။ ဆန္ဒနဲ့ အနာဂတ် အကြောင်း ပြောတာ။",
     en: "Nicos Weg A1 short episode: I dream of...", words: [] },
-  { id: "rTgkeG4IJJw", cat: "easy", level: "A2", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Travel",
+  { id: "rTgkeG4IJJw", cat: "easy", level: "A2", channel: "DW Deutsch lernen", slow: true, topic: "Travel",
     title: "Nicos Weg A2 · Episode 17: On the Road",
     my: "Nico ဇာတ်လမ်း A2 အပိုင်းတို။ ခရီးသွားတဲ့ စကားပြော။",
     en: "Nicos Weg A2 short episode: on the road.", words: [] },
-  { id: "0ijgOLUE3NQ", cat: "easy", level: "A2", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Travel",
+  { id: "0ijgOLUE3NQ", cat: "easy", level: "A2", channel: "DW Deutsch lernen", slow: true, topic: "Travel",
     title: "Nicos Weg A2 · Episode 18: At the Hotel",
     my: "Nico ဇာတ်လမ်း A2 အပိုင်းတို။ Hotel မှာ ပြောရမယ့် စကားတွေ။",
     en: "Nicos Weg A2 short episode: at the hotel.", words: [] },
-  { id: "Dhql0UqC_7U", cat: "easy", level: "A2", channel: "DW Deutsch lernen", slow: true, noLines: true, topic: "Work",
+  { id: "Dhql0UqC_7U", cat: "easy", level: "A2", channel: "DW Deutsch lernen", slow: true, topic: "Work",
     title: "Nicos Weg A2 · Episode 52: Job Interview",
     my: "Nico ဇာတ်လမ်း A2 အပိုင်းတို။ အလုပ်အင်တာဗျူး လေ့ကျင့်ခန်း။",
     en: "Nicos Weg A2 short episode: job interview.", words: [] },
-  { id: "UG9DuRk-u8E", cat: "easy", level: "A1", channel: "Learn German with Anja", noLines: true, topic: "Days",
+  { id: "UG9DuRk-u8E", cat: "easy", level: "A1", channel: "Learn German with Anja", topic: "Days",
     title: "GERMAN LESSON 31: Days of the Week (Anja)",
     my: "Anja နဲ့ ရက်သတ္တပတ် နေ့တွေကို ရှင်းရှင်းလင်းလင်း လေ့ကျင့်လို့ရတယ်။",
     en: "Days of the week with Anja, clear beginner lesson.", words: [] },
-  { id: "ZGaDIykqmwQ", cat: "easy", level: "A1-A2", channel: "Learn German with Anja", noLines: true, topic: "Daily routine",
+  { id: "ZGaDIykqmwQ", cat: "easy", level: "A1-A2", channel: "Learn German with Anja", topic: "Daily routine",
     title: "GERMAN LESSON 51: Tagesablauf / Daily Routine (Anja)",
     my: "Anja နဲ့ နေ့စဉ် လုပ်ရိုးလုပ်စဉ် (Tagesablauf) ကို လေ့ကျင့်လို့ရတယ်။",
     en: "Daily routine (Tagesablauf) with Anja.", words: [] },
-  { id: "pSzsFRgqhpw", cat: "easy", level: "A1-A2", channel: "Learn German with Anja", noLines: true, topic: "Shopping",
+  { id: "pSzsFRgqhpw", cat: "easy", level: "A1-A2", channel: "Learn German with Anja", topic: "Shopping",
     title: "German Supermarket Survival Guide (Anja)",
     my: "Anja နဲ့ Supermarkt မှာ လိုအပ်တဲ့ စကားလုံးတွေ လေ့ကျင့်လို့ရတယ်။",
     en: "Supermarket survival vocabulary with Anja.", words: [] },
-  { id: "_SbLR8s_fSE", cat: "real", level: "B1", channel: "German Shadowing", noLines: true, topic: "Travel",
+  { id: "_SbLR8s_fSE", cat: "real", level: "B1", channel: "German Shadowing", topic: "Travel",
     title: "Traffic and Commuting · B1 Shadowing (Verkehr und unterwegs)",
     my: "B1 အဆင့် ယာဉ်ကြောနဲ့ အသွားအလာ အကြောင်း shadowing လုပ်လို့ရတယ်။",
     en: "B1 shadowing: traffic and commuting.", words: [] },
-  { id: "bLD6hJCOlOY", cat: "real", level: "B1", channel: "German Shadowing", noLines: true, topic: "Hobbies",
+  { id: "bLD6hJCOlOY", cat: "real", level: "B1", channel: "German Shadowing", topic: "Hobbies",
     title: "Learning a New Skill · B1 Conversation Shadowing",
     my: "B1 အဆင့် အသစ်တစ်ခု သင်ယူတဲ့အကြောင်း စကားပြောကို shadowing လုပ်လို့ရတယ်။",
     en: "B1 conversation shadowing: learning a new skill.", words: [] },
@@ -13225,6 +13228,8 @@ function ytLoad(autoplay, startSec) {
           const src = m[1].replace(/&amp;/g, "&");
           box.innerHTML = '<video id="shdVideoEl" src="' + esc(src) +
             '" controls playsinline style="width:100%;height:100%;background:#000"></video>';
+          const tgCtl = document.getElementById("shdTgControls");
+          if (tgCtl) tgCtl.style.display = "";
           const vel = document.getElementById("shdVideoEl");
           if (vel) {
             vel.addEventListener("timeupdate", () => { state.ytTime = vel.currentTime; });

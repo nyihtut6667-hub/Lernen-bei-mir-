@@ -1,0 +1,961 @@
+[
+ [
+  3.08,
+  6.2,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  6.2,
+  8.76,
+  "Hi.",
+  "ဟိုင်း။",
+  "Hi."
+ ],
+ [
+  7.04,
+  12.36,
+  "Lass uns einkaufen gehen.",
+  "ဈေးဝယ် သွားကြရအောင်။",
+  "Let's go shopping."
+ ],
+ [
+  8.76,
+  15.0,
+  "Einkaufen? Ja, das ist eine gute Idee.",
+  "ဈေးဝယ်လား။ ဟုတ်တယ်၊ အဲဒါ အကြံကောင်းတစ်ခုပါ။",
+  "Shopping? Yes, that's a good idea."
+ ],
+ [
+  12.36,
+  16.92,
+  "Los geht's.",
+  "သွားကြစို့။",
+  "Let's go."
+ ],
+ [
+  16.92,
+  27.2,
+  "Aber wenn wir zum Supermarkt fahren, dann sollten wir unseren Pfand mitnehmen.",
+  "ဒါပေမဲ့ စူပါမားကတ်ကို ကားမောင်းသွားရင် အပေါင်ပုလင်းတွေ ယူသွားသင့်ပါတယ်။",
+  "But if we drive to the supermarket, we should take our deposit bottles with us."
+ ],
+ [
+  24.8,
+  34.06,
+  "Wir fahren mit dem Auto, deswegen lege ich die Pfandkiste",
+  "ကျွန်တော်တို့ ကားနဲ့ သွားပါတယ်၊ ဒါကြောင့် အပေါင်ပုလင်းသေတ္တာကို ထည့်လိုက်ပါတယ်",
+  "We go by car, so I put the crate of deposit bottles"
+ ],
+ [
+  31.28,
+  34.96,
+  "in den Kofferraum.",
+  "ကားနောက်ခန်းထဲကိုပါ။",
+  "in the boot."
+ ],
+ [
+  34.06,
+  37.68,
+  "[schnauben] So.",
+  "ကဲ။",
+  "So."
+ ],
+ [
+  37.68,
+  43.84,
+  "Und mache den Kofferraum natürlich wieder zu.",
+  "ပြီးတော့ ကားနောက်ခန်းကို ပြန်ပိတ်ပါတယ်။",
+  "And I close the boot again, of course."
+ ],
+ [
+  50.6,
+  59.36,
+  "Es gibt hier in der Nähe vier verschiedene Supermärkte.",
+  "ဒီအနီးအနားမှာ စူပါမားကတ် လေးခု ရှိပါတယ်။",
+  "There are four different supermarkets near here."
+ ],
+ [
+  55.64,
+  64.36,
+  "Aber heute fahren wir zu Aldi, weil Aldi sehr günstige, gute",
+  "ဒါပေမဲ့ ဒီနေ့ Aldi ကို သွားပါတယ်၊ ဘာလို့လဲဆိုတော့ Aldi မှာ ဈေးချိုပြီး ကောင်းတဲ့",
+  "But today we drive to Aldi, because Aldi has very cheap, good"
+ ],
+ [
+  62.4,
+  67.36,
+  "Wassermelonen hat.",
+  "ဖရဲသီးတွေ ရှိလို့ပါ။",
+  "watermelons."
+ ],
+ [
+  64.36,
+  72.56,
+  "Und ich möchte unbedingt mehr Wassermelonen.",
+  "ပြီးတော့ ကျွန်တော် ဖရဲသီး ပိုလိုချင်ပါတယ်။",
+  "And I really want more watermelons."
+ ],
+ [
+  69.2,
+  73.56,
+  "Ich schließe das Auto.",
+  "ကျွန်တော် ကားကို ပိတ်လိုက်ပါတယ်။",
+  "I lock the car."
+ ],
+ [
+  72.56,
+  76.04,
+  "Kommst du?",
+  "လာမလား။",
+  "Are you coming?"
+ ],
+ [
+  73.56,
+  76.16,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  76.16,
+  82.84,
+  "Los geht's.",
+  "သွားကြစို့။",
+  "Let's go."
+ ],
+ [
+  78.08,
+  84.84,
+  "Als Erstes bringen wir das Pfand weg.",
+  "အရင်ဆုံး အပေါင်ပုလင်းတွေကို ပြန်ပေးကြမယ်။",
+  "First we return the deposit bottles."
+ ],
+ [
+  88.12,
+  97.52,
+  "Hier bekommt man pro Flasche 10 Cent Pfand.",
+  "ဒီမှာ ပုလင်းတစ်လုံးကို ၁၀ ဆင့် ပြန်ရပါတယ်။",
+  "Here you get 10 cents deposit per bottle."
+ ],
+ [
+  94.28,
+  100.88,
+  "In Deutschland ist es ein bisschen mehr.",
+  "ဂျာမနီမှာ နည်းနည်း ပိုများပါတယ်။",
+  "In Germany it's a bit more."
+ ],
+ [
+  97.52,
+  104.16,
+  "In Deutschland bekommt man 25 Cent pro Flasche.",
+  "ဂျာမနီမှာ ပုလင်းတစ်လုံးကို ၂၅ ဆင့် ရပါတယ်။",
+  "In Germany you get 25 cents per bottle."
+ ],
+ [
+  104.16,
+  113.96,
+  "Diese Kiste mit Pfand war jetzt 3,50 Euro wert.",
+  "ဒီအပေါင်ပုလင်းသေတ္တာက အခု ၃.၅၀ ယူရို တန်ဖိုးရှိခဲ့ပါတယ်။",
+  "This crate of deposit bottles was worth 3.50 euros."
+ ],
+ [
+  111.76,
+  118.8,
+  "Das können wir jetzt beim Einkaufen benutzen.",
+  "အဲဒါကို အခု ဈေးဝယ်တဲ့အခါ သုံးနိုင်ပါတယ်။",
+  "We can use that now when shopping."
+ ],
+ [
+  122.36,
+  127.16,
+  "So, wir brauchen Karotten.",
+  "ကဲ၊ ကျွန်တော်တို့ မုန်လာဥနီတွေ လိုအပ်ပါတယ်။",
+  "So, we need carrots."
+ ],
+ [
+  124.76,
+  129.28,
+  "Wir brauchen Karotten, wir brauchen Salat.",
+  "မုန်လာဥနီတွေ လိုအပ်ပါတယ်၊ ဆလတ်ရွက် လိုအပ်ပါတယ်။",
+  "We need carrots, we need lettuce."
+ ],
+ [
+  128.4,
+  130.12,
+  "Und Gurken.",
+  "ပြီးတော့ သခွားသီးတွေပါ။",
+  "And cucumbers."
+ ],
+ [
+  130.12,
+  132.84,
+  "Mhm.",
+  "အင်း။",
+  "Mhm."
+ ],
+ [
+  131.08,
+  135.56,
+  "Kannst du Karotten holen? Ich hole die Gurken.",
+  "မုန်လာဥနီတွေ ယူပေးနိုင်မလား။ ကျွန်တော် သခွားသီးတွေ ယူမယ်။",
+  "Can you get carrots? I'll get the cucumbers."
+ ],
+ [
+  133.4,
+  137.56,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  139.12,
+  145.32,
+  "Okay, ich habe auch die Karotten gefunden.",
+  "ရပါတယ်၊ ကျွန်တော်လည်း မုန်လာဥနီတွေ တွေ့ပါပြီ။",
+  "Okay, I found the carrots too."
+ ],
+ [
+  141.72,
+  146.24,
+  "Dann holst du die Karotten.",
+  "ဒါဆို ခင်ဗျားက မုန်လာဥနီတွေ ယူပါ။",
+  "Then you get the carrots."
+ ],
+ [
+  146.24,
+  151.2,
+  "Was machen wir denn heute?",
+  "ဒီနေ့ ဘာလုပ်ကြမလဲ။",
+  "What are we making today?"
+ ],
+ [
+  147.92,
+  151.28,
+  "Wir kochen Sommerrollen.",
+  "ကျွန်တော်တို့ နွေရာသီကော်ပြန့်လိပ်တွေ ချက်မယ်။",
+  "We're cooking summer rolls."
+ ],
+ [
+  151.28,
+  156.04,
+  "Kochen Sommerrollen oder machen Sommerrollen?",
+  "နွေရာသီကော်ပြန့်လိပ်တွေ ချက်တာလား၊ လုပ်တာလား။",
+  "Cook summer rolls or make summer rolls?"
+ ],
+ [
+  153.48,
+  157.04,
+  "Gut, ich denke, wir machen Sommerrollen.",
+  "ကောင်းပါတယ်၊ ကျွန်တော်တို့ နွေရာသီကော်ပြန့်လိပ်တွေ လုပ်တယ်လို့ ထင်ပါတယ်။",
+  "Good, I think we make summer rolls."
+ ],
+ [
+  156.04,
+  158.88,
+  "Ja, gut.",
+  "ဟုတ်တယ်၊ ကောင်းပါတယ်။",
+  "Yes, good."
+ ],
+ [
+  157.04,
+  161.72,
+  "Ich glaube, kochen muss man da nicht viel.",
+  "အဲဒီမှာ ချက်စရာ အများကြီး မလိုဘူးလို့ ထင်ပါတယ်။",
+  "I think you don't have to cook much there."
+ ],
+ [
+  160.12,
+  163.56,
+  "Ich glaube, die andere Gurke sieht besser aus.",
+  "နောက်သခွားသီးက ပိုကောင်းပုံရတယ်လို့ ထင်ပါတယ်။",
+  "I think the other cucumber looks better."
+ ],
+ [
+  162.72,
+  164.16,
+  "Welche?",
+  "ဘယ်ဟာလဲ။",
+  "Which one?"
+ ],
+ [
+  163.56,
+  165.16,
+  "Die.",
+  "အဲဒီဟာပါ။",
+  "That one."
+ ],
+ [
+  164.16,
+  165.32,
+  "Die oben?",
+  "အပေါ်ကဟာလား။",
+  "The one on top?"
+ ],
+ [
+  165.16,
+  166.04,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  165.32,
+  168.24,
+  "Findest du?",
+  "ထင်လား။",
+  "Do you think so?"
+ ],
+ [
+  166.04,
+  169.68,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  169.68,
+  172.44,
+  "Die hier?",
+  "ဒီဟာလား။",
+  "This one here?"
+ ],
+ [
+  170.2,
+  172.64,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  172.64,
+  175.28,
+  "Okay.",
+  "ရပါတယ်။",
+  "Okay."
+ ],
+ [
+  173.64,
+  178.04,
+  "Und Salat. Ich glaube, Salat ist da drüben?",
+  "ပြီးတော့ ဆလတ်ရွက်ပါ။ ဆလတ်ရွက်က ဟိုဘက်မှာလို့ ထင်ပါတယ်။",
+  "And lettuce. I think lettuce is over there?"
+ ],
+ [
+  175.84,
+  179.04,
+  "Mhm.",
+  "အင်း။",
+  "Mhm."
+ ],
+ [
+  179.04,
+  184.24,
+  "Siehst du Eisbergsalat?",
+  "ရေခဲဆလတ်ရွက် မြင်လား။",
+  "Do you see iceberg lettuce?"
+ ],
+ [
+  182.32,
+  188.2,
+  "Äh, nein.",
+  "အဲ၊ မမြင်ပါဘူး။",
+  "Uh, no."
+ ],
+ [
+  188.2,
+  193.08,
+  "Wie findest du den Klang dieser Wassermelone?",
+  "ဒီဖရဲသီးရဲ့ အသံကို ဘယ်လိုထင်လဲ။",
+  "What do you think of the sound of this watermelon?"
+ ],
+ [
+  193.08,
+  195.88,
+  "Klingt gut?",
+  "အသံကောင်းလား။",
+  "Sounds good?"
+ ],
+ [
+  193.68,
+  197.6,
+  "Mhm.",
+  "အင်း။",
+  "Mhm."
+ ],
+ [
+  197.6,
+  203.32,
+  "Wir haben schon eineinhalb Hä?",
+  "ကျွန်တော်တို့မှာ တစ်လုံးခွဲ ရှိပြီးသားပါ။ ဟင်။",
+  "We already have one and a half. Huh?"
+ ],
+ [
+  201.28,
+  206.88,
+  "Wir haben schon eineinhalb Wassermelone zu Hause.",
+  "အိမ်မှာ ဖရဲသီး တစ်လုံးခွဲ ရှိပြီးသားပါ။",
+  "We already have one and a half watermelons at home."
+ ],
+ [
+  204.68,
+  209.44,
+  "Ja, aber [musik] die sind zum Kochen.",
+  "ဟုတ်တယ်၊ ဒါပေမဲ့ အဲဒါတွေက ချက်ဖို့ပါ။",
+  "Yes, but those are for cooking."
+ ],
+ [
+  206.88,
+  215.28,
+  "Die damit machen wir äh veganen Thunfisch für ein anderes Video.",
+  "အဲဒါတွေနဲ့ တခြားဗီဒီယိုအတွက် သက်သတ်လွတ် တူနာငါး လုပ်မယ်။",
+  "With those we make vegan tuna for another video."
+ ],
+ [
+  212.84,
+  217.28,
+  "Mhm.",
+  "အင်း။",
+  "Mhm."
+ ],
+ [
+  219.68,
+  223.8,
+  "Ich bringe Salat.",
+  "ကျွန်တော် ဆလတ်ရွက် ယူလာမယ်။",
+  "I'll bring lettuce."
+ ],
+ [
+  221.4,
+  223.88,
+  "Mhm.",
+  "အင်း။",
+  "Mhm."
+ ],
+ [
+  223.88,
+  227.88,
+  "Ähm.",
+  "အဲ။",
+  "Um."
+ ],
+ [
+  225.92,
+  229.08,
+  "Wir brauchen noch Wasser.",
+  "ကျွန်တော်တို့ ရေ ထပ်လိုအပ်ပါတယ်။",
+  "We still need water."
+ ],
+ [
+  227.88,
+  230.24,
+  "Oh ja, auf jeden Fall.",
+  "အို ဟုတ်တယ်၊ သေချာပေါက်ပါ။",
+  "Oh yes, definitely."
+ ],
+ [
+  229.08,
+  232.6,
+  "Und Milch.",
+  "ပြီးတော့ နို့ပါ။",
+  "And milk."
+ ],
+ [
+  230.24,
+  234.56,
+  "Ich hole beides.",
+  "ကျွန်တော် နှစ်မျိုးလုံး ယူမယ်။",
+  "I'll get both."
+ ],
+ [
+  232.6,
+  240.96,
+  "Und du guckst, ob du was Leckeres findest.",
+  "ပြီးတော့ ခင်ဗျားက အရသာရှိတာ တွေ့မလား ကြည့်ပါ။",
+  "And you look to see if you find something tasty."
+ ],
+ [
+  237.12,
+  243.8,
+  "Ich suche nach Leckerchen.",
+  "ကျွန်တော် အရသာရှိတဲ့ မုန့်တွေ ရှာနေပါတယ်။",
+  "I'm looking for tasty treats."
+ ],
+ [
+  240.96,
+  245.8,
+  "Schokolinum.",
+  "ချောကလက်လေးပါ။",
+  "Little chocolate."
+ ],
+ [
+  248.2,
+  253.28,
+  "Wasser ist im Anmarsch.",
+  "ရေ လာနေပါပြီ။",
+  "Water is on its way."
+ ],
+ [
+  253.28,
+  260.72,
+  "Zwei große Flaschen Wasser.",
+  "ရေပုလင်း အကြီး နှစ်လုံးပါ။",
+  "Two big bottles of water."
+ ],
+ [
+  262.04,
+  266.24,
+  "Und Enkus.",
+  "ပြီးတော့ Enkus ပါ။",
+  "And Enkus."
+ ],
+ [
+  263.72,
+  269.56,
+  "Gibt's gratis dazu.",
+  "အခမဲ့ ရပါတယ်။",
+  "It comes free with it."
+ ],
+ [
+  266.24,
+  275.0,
+  "In Portugal haben sie leider sehr wenig gute Schokolade.",
+  "ပေါ်တူဂီမှာ ကံမကောင်းစွာပဲ ကောင်းတဲ့ ချောကလက် အရမ်းနည်းပါတယ်။",
+  "In Portugal they unfortunately have very little good chocolate."
+ ],
+ [
+  281.2,
+  284.96,
+  "Und nichts.",
+  "ပြီးတော့ ဘာမှ မရှိပါဘူး။",
+  "And nothing."
+ ],
+ [
+  284.96,
+  290.52,
+  "Ich dachte, du würdest dich ein bisschen mehr ducken.",
+  "ခင်ဗျား နည်းနည်း ပိုငုံ့မယ်လို့ ထင်ခဲ့ပါတယ်။",
+  "I thought you would duck a bit more."
+ ],
+ [
+  290.52,
+  298.44,
+  "6 l Milch für 6 l Kaffee [musik] zum Frühstück für Paulina.",
+  "နို့ ၆ လီတာက Paulina အတွက် မနက်စာ ကော်ဖီ ၆ လီတာအတွက်ပါ။",
+  "6 litres of milk for 6 litres of coffee for breakfast for Paulina."
+ ],
+ [
+  298.44,
+  303.12,
+  "Ich habe das hier genommen.",
+  "ကျွန်တော် ဒီဟာကို ယူခဲ့ပါတယ်။",
+  "I took this here."
+ ],
+ [
+  301.52,
+  304.28,
+  "Milk and Crisp?",
+  "Milk and Crisp လား။",
+  "Milk and Crisp?"
+ ],
+ [
+  303.12,
+  306.24,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  304.28,
+  306.54,
+  "Ein kleiner Snack für zwischendurch.",
+  "ကြားထဲမှာ စားဖို့ သရေစာ အသေးလေးပါ။",
+  "A small snack for in between."
+ ],
+ [
+  306.24,
+  306.64,
+  "Ja.",
+  "ဟုတ်တယ်။",
+  "Yes."
+ ],
+ [
+  306.64,
+  311.08,
+  "Ähm was brauchen wir sonst noch?",
+  "အဲ၊ တခြား ဘာလိုအပ်သေးလဲ။",
+  "Um, what else do we need?"
+ ],
+ [
+  310.08,
+  315.88,
+  "Brauchen wir noch etwas für die Sommerrollen? Avocado?",
+  "နွေရာသီကော်ပြန့်လိပ်တွေအတွက် တခြားတစ်ခုခု လိုအပ်လား။ ထောပတ်သီးလား။",
+  "Do we need anything else for the summer rolls? Avocado?"
+ ],
+ [
+  313.84,
+  318.33,
+  "Wenn es gute Avocados gibt.",
+  "ကောင်းတဲ့ ထောပတ်သီးတွေ ရှိရင်ပါ။",
+  "If there are good avocados."
+ ],
+ [
+  315.88,
+  322.35,
+  "Ich gehe Avocados suchen.",
+  "ကျွန်တော် ထောပတ်သီးတွေ သွားရှာမယ်။",
+  "I'll go look for avocados."
+ ],
+ [
+  324.6,
+  332.36,
+  "Ich glaube, die Avocados sind leider ein bisschen zu hart.",
+  "ထောပတ်သီးတွေက ကံမကောင်းစွာပဲ နည်းနည်း မာလွန်းတယ်လို့ ထင်ပါတယ်။",
+  "I think the avocados are unfortunately a bit too hard."
+ ],
+ [
+  332.36,
+  337.68,
+  "Es tut mir leid, Schatz. Aber die Avocados sind alle ein bisschen zu hart.",
+  "တောင်းပန်ပါတယ် ချစ်ရေ။ ဒါပေမဲ့ ထောပတ်သီးအားလုံးက နည်းနည်း မာလွန်းပါတယ်။",
+  "I'm sorry, darling. But the avocados are all a bit too hard."
+ ],
+ [
+  337.68,
+  341.92,
+  "Es gibt keine reifen.",
+  "မှည့်တာ မရှိပါဘူး။",
+  "There are no ripe ones."
+ ],
+ [
+  339.96,
+  344.04,
+  "Also dann heute Sommerrollen ohne Avocado.",
+  "ဒါဆို ဒီနေ့ ထောပတ်သီးမပါတဲ့ နွေရာသီကော်ပြန့်လိပ်တွေပါ။",
+  "So today summer rolls without avocado."
+ ],
+ [
+  343.2,
+  345.28,
+  "Das ist okay.",
+  "အဲဒါ ရပါတယ်။",
+  "That's okay."
+ ],
+ [
+  344.04,
+  348.96,
+  "Oder möchtest du noch bei einem anderen Laden vorbeischauen?",
+  "ဒါမှမဟုတ် တခြားဆိုင်တစ်ခုကို သွားကြည့်ချင်သေးလား။",
+  "Or would you like to stop by another shop?"
+ ],
+ [
+  346.36,
+  351.04,
+  "Nein, nein. Das lohnt sich nicht.",
+  "မလိုပါဘူး၊ မလိုပါဘူး။ အဲဒါ မတန်ပါဘူး။",
+  "No, no. It's not worth it."
+ ],
+ [
+  348.96,
+  354.36,
+  "Du nimmst den Käse.",
+  "ခင်ဗျားက ချိစ်ကို ယူပါ။",
+  "You take the cheese."
+ ],
+ [
+  351.04,
+  358.84,
+  "Für die Sommerrollen brauchen wir glaube ich nichts mehr.",
+  "နွေရာသီကော်ပြန့်လိပ်တွေအတွက် တခြား ဘာမှ မလိုတော့ဘူးလို့ ထင်ပါတယ်။",
+  "For the summer rolls I think we don't need anything else."
+ ],
+ [
+  356.36,
+  365.08,
+  "Wir haben einen Snack, eine kleine Belohnung. Wir haben Wasser und wir haben Milch.",
+  "ကျွန်တော်တို့မှာ သရေစာ၊ ဆုလာဘ်အသေးလေး ရှိပါတယ်။ ရေ ရှိပြီး နို့ ရှိပါတယ်။",
+  "We have a snack, a little reward. We have water and we have milk."
+ ],
+ [
+  363.0,
+  368.11,
+  "Möchtest du morgen das gleiche zum Frühstück wie heute?",
+  "မနက်ဖြန် ဒီနေ့လိုပဲ မနက်စာ လိုချင်လား။",
+  "Do you want the same for breakfast tomorrow as today?"
+ ],
+ [
+  367.04,
+  368.52,
+  "Ja, das war lecker.",
+  "ဟုတ်တယ်၊ အဲဒါ အရသာရှိခဲ့ပါတယ်။",
+  "Yes, that was tasty."
+ ],
+ [
+  368.11,
+  373.68,
+  "[weinen] Okay, da haben wir noch genug von.",
+  "ရပါတယ်၊ အဲဒါ လုံလောက်အောင် ရှိပါသေးတယ်။",
+  "Okay, we still have enough of that."
+ ],
+ [
+  373.68,
+  381.28,
+  "Vielleicht etwas zu trinken.",
+  "သောက်စရာ တစ်ခုခု ဖြစ်နိုင်ပါတယ်။",
+  "Maybe something to drink."
+ ],
+ [
+  379.0,
+  385.0,
+  "Nee, ich brauche nichts.",
+  "မလိုပါဘူး၊ ကျွန်တော် ဘာမှ မလိုပါဘူး။",
+  "No, I don't need anything."
+ ],
+ [
+  381.28,
+  387.0,
+  "Ich möchte etwas zu trinken haben.",
+  "ကျွန်တော် သောက်စရာ တစ်ခုခု လိုချင်ပါတယ်။",
+  "I want something to drink."
+ ],
+ [
+  387.0,
+  394.08,
+  "Ich bin eine für kleine blaue für kleine pinke Monster.",
+  "ကျွန်တော်က အပြာရောင် အသေးလေးတွေအတွက်၊ ပန်းရောင် အသေးလေးတွေအတွက် တစ်ယောက်ပါ။",
+  "I'm one for little blue, for little pink monsters."
+ ],
+ [
+  404.0,
+  416.16,
+  "Und damit [musik] sind wir mit dem Einkauf fertig. Es hat insgesamt",
+  "ပြီးတော့ အဲဒါနဲ့ ကျွန်တော်တို့ ဈေးဝယ်ပြီးပါပြီ။ စုစုပေါင်း",
+  "And with that we've finished shopping. It cost in total"
+ ],
+ [
+  409.68,
+  418.12,
+  "ungefähr 20 Euro gekostet. Also 16,50",
+  "၂၀ ယူရိုလောက် ကျခဲ့ပါတယ်။ ဒါကြောင့် ၁၆.၅၀",
+  "about 20 euros. So 16.50"
+ ],
+ [
+  416.16,
+  422.0,
+  "mit dem Pfand.",
+  "အပေါင်ပုလင်းတွေနဲ့ပါ။",
+  "with the deposit."
+ ],
+ [
+  418.12,
+  424.44,
+  "Wir bringen den Einkauf jetzt ins Auto.",
+  "ကျွန်တော်တို့ အခု ဝယ်ထားတာတွေကို ကားထဲ ယူသွားပါတယ်။",
+  "We now bring the shopping to the car."
+ ],
+ [
+  422.0,
+  430.2,
+  "Und dann bringe ich den Einkaufswagen zurück.",
+  "ပြီးတော့ ကျွန်တော် ဈေးဝယ်လှည်းကို ပြန်ထားမယ်။",
+  "And then I bring the shopping trolley back."
+ ],
+ [
+  431.12,
+  438.56,
+  "Ich habe hier eine Einkaufstasche.",
+  "ဒီမှာ ကျွန်တော့်မှာ ဈေးဝယ်အိတ် ရှိပါတယ်။",
+  "I have a shopping bag here."
+ ],
+ [
+  436.28,
+  441.92,
+  "Damit bringen wir den Einkauf gleich nach Hause.",
+  "အဲဒါနဲ့ ဝယ်ထားတာတွေကို အိမ်ကို ယူသွားမယ်။",
+  "With that we bring the shopping home in a moment."
+ ],
+ [
+  441.92,
+  451.84,
+  "Die Wassermelone ist sehr schwer.",
+  "ဖရဲသီးက အရမ်းလေးပါတယ်။",
+  "The watermelon is very heavy."
+ ],
+ [
+  447.68,
+  456.84,
+  "Ich lege die Wassermelone zuerst in die Einkaufstasche.",
+  "ကျွန်တော် ဖရဲသီးကို အရင်ဆုံး ဈေးဝယ်အိတ်ထဲ ထည့်ပါတယ်။",
+  "I put the watermelon in the shopping bag first."
+ ],
+ [
+  457.44,
+  467.44,
+  "Ach ja, ich habe auch Kichererbsen gekauft. Die esse ich in letzter Zeit",
+  "အာ ဟုတ်တယ်၊ ကုလားပဲတွေလည်း ဝယ်ခဲ့ပါတယ်။ အဲဒါတွေကို ဒီရက်ပိုင်း",
+  "Oh yes, I also bought chickpeas. I eat them lately"
+ ],
+ [
+  463.16,
+  469.44,
+  "ganz ganz oft zum Frühstück.",
+  "အရမ်းအရမ်း မကြာခဏ မနက်စာအတွက် စားပါတယ်။",
+  "very, very often for breakfast."
+ ],
+ [
+  471.6,
+  480.44,
+  "Jetzt bringe ich noch den Wagen zurück und dann sind wir",
+  "အခု လှည်းကို ပြန်ထားပြီး ကျွန်တော်တို့",
+  "Now I bring the trolley back and then we're"
+ ],
+ [
+  477.52,
+  482.44,
+  "fertig.",
+  "ပြီးပါပြီ။",
+  "done."
+ ],
+ [
+  486.24,
+  496.28,
+  "Ein großes Dankeschön an alle von euch, die uns auf Patreon unterstützen.",
+  "Patreon မှာ ကျွန်တော်တို့ကို ထောက်ပံ့တဲ့ ခင်ဗျားတို့အားလုံးကို ကျေးဇူးအများကြီး တင်ပါတယ်။",
+  "A big thank you to all of you who support us on Patreon."
+ ],
+ [
+  492.76,
+  501.56,
+  "Und noch ein großes Dankeschön an alle von euch, die uns hier auf YouTube",
+  "ပြီးတော့ ဒီ YouTube မှာ ကျွန်တော်တို့ကို ထောက်ပံ့တဲ့ ခင်ဗျားတို့အားလုံးကိုလည်း ကျေးဇူးအများကြီး တင်ပါတယ်",
+  "And also a big thank you to all of you who support us here on YouTube"
+ ],
+ [
+  498.32,
+  507.28,
+  "unterstützen, indem ihr liked, teilt, subscribt, kommentiert",
+  "like လုပ်ပြီး၊ share လုပ်ပြီး၊ subscribe လုပ်ပြီး၊ comment ရေးပြီး",
+  "by liking, sharing, subscribing, commenting"
+ ],
+ [
+  504.24,
+  512.2,
+  "oder einfach dieses Video bis zum Ende anschaut.",
+  "ဒါမှမဟုတ် ဒီဗီဒီယိုကို အဆုံးထိ ကြည့်ရုံနဲ့ပါ။",
+  "or simply watching this video to the end."
+ ],
+ [
+  509.44,
+  518.12,
+  "Auf Patreon bekommt ihr auch exklusive Videos, Transkripte und alle Videos ohne",
+  "Patreon မှာ သီးသန့်ဗီဒီယိုတွေ၊ စာသားမှတ်တမ်းတွေနဲ့ စာတန်းထိုးမပါတဲ့ ဗီဒီယိုအားလုံး",
+  "On Patreon you also get exclusive videos, transcripts and all videos without"
+ ],
+ [
+  516.2,
+  521.16,
+  "Untertitel.",
+  "စာတန်းထိုးတွေ ရရှိပါမယ်။",
+  "subtitles."
+ ],
+ [
+  518.12,
+  528.24,
+  "In den extra Videos auf Patreon spreche ich normal, also mit meiner typischen",
+  "Patreon က အပိုဗီဒီယိုတွေမှာ ကျွန်တော် ပုံမှန်ပြောပါတယ်၊ ဆိုလိုတာက ကျွန်တော့်ရဲ့ ပုံမှန်",
+  "In the extra videos on Patreon I speak normally, so with my typical"
+ ],
+ [
+  524.56,
+  530.56,
+  "Stimme und meinem typischen Tempo.",
+  "အသံနဲ့ ပုံမှန်အမြန်နှုန်းနဲ့ပါ။",
+  "voice and my typical speed."
+ ],
+ [
+  528.24,
+  538.2,
+  "Und ich erzähle euch auch ein bisschen mehr von meinem Leben. Ich gehe ein bisschen mehr ins Detail und ihr könnt",
+  "ပြီးတော့ ကျွန်တော့်ဘဝအကြောင်း နည်းနည်း ပိုပြောပြပါတယ်။ အသေးစိတ် ပိုပြောပြီး ခင်ဗျားတို့",
+  "And I also tell you a bit more about my life. I go a bit more into detail and you can"
+ ],
+ [
+  535.04,
+  543.56,
+  "mehr über mich und über Paulina und über uns lernen.",
+  "ကျွန်တော့်အကြောင်း၊ Paulina အကြောင်းနဲ့ ကျွန်တော်တို့အကြောင်း ပိုလေ့လာနိုင်ပါတယ်။",
+  "learn more about me and about Paulina and about us."
+ ],
+ [
+  544.56,
+  551.96,
+  "Vielen Dank, dass ihr heute wieder dabei wart.",
+  "ဒီနေ့ ထပ်ပါဝင်ပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်။",
+  "Thank you for being here again today."
+ ],
+ [
+  549.2,
+  558.76,
+  "Ich hoffe, ihr habt ein paar neue Dinge gesehen, gehört und gelernt.",
+  "အရာအသစ် နည်းနည်း မြင်ခဲ့၊ ကြားခဲ့၊ သင်ယူခဲ့မယ်လို့ မျှော်လင့်ပါတယ်။",
+  "I hope you saw, heard and learned a few new things."
+ ],
+ [
+  556.04,
+  564.96,
+  "Und ich hoffe, dass Paulina und ich euch im nächsten Video wiedersehen dürfen.",
+  "ပြီးတော့ Paulina နဲ့ ကျွန်တော် နောက်ဗီဒီယိုမှာ ခင်ဗျားတို့ကို ပြန်တွေ့ရမယ်လို့ မျှော်လင့်ပါတယ်။",
+  "And I hope Paulina and I can see you again in the next video."
+ ],
+ [
+  562.24,
+  572.36,
+  "Schreibt unten in die Kommentare, wo ihr normalerweise einkaufen geht. Was",
+  "ပုံမှန် ဘယ်မှာ ဈေးဝယ်လဲ အောက်က မှတ်ချက်တွေမှာ ရေးပေးပါ။ ဘာက",
+  "Write in the comments below where you normally go shopping. What"
+ ],
+ [
+  569.2,
+  575.72,
+  "ist euer Lieblingssupermarkt?",
+  "ခင်ဗျားတို့ရဲ့ အကြိုက်ဆုံး စူပါမားကတ်လဲ။",
+  "is your favourite supermarket?"
+ ],
+ [
+  572.36,
+  579.2,
+  "Und schreibt auch, welche neuen Wörter ihr gelernt habt.",
+  "ပြီးတော့ စကားလုံးအသစ် ဘာတွေ သင်ယူခဲ့လဲလည်း ရေးပေးပါ။",
+  "And also write which new words you learned."
+ ],
+ [
+  577.96,
+  587.16,
+  "Ich gehe jetzt die ganzen Lebensmittel wegpacken",
+  "ကျွန်တော် အခု အစားအသောက်ပစ္စည်းအားလုံးကို သိမ်းဆည်းမယ်",
+  "I'm now going to put all the groceries away"
+ ],
+ [
+  583.12,
+  589.8,
+  "und dann ist dieses Video vorbei.",
+  "ပြီးတော့ ဒီဗီဒီယို ပြီးပါပြီ။",
+  "and then this video is over."
+ ],
+ [
+  587.16,
+  596.04,
+  "Wir sehen uns beim nächsten Mal und bis dahin Jam",
+  "နောက်တစ်ကြိမ် တွေ့ကြမယ်၊ အဲဒီအထိတော့ Jam",
+  "See you next time and until then Jam"
+ ],
+ [
+  593.52,
+  596.04,
+  "out.",
+  "နှုတ်ဆက်ပါတယ်။",
+  "out."
+ ]
+]
