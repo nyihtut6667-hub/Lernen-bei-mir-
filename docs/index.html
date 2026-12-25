@@ -8785,7 +8785,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -8811,7 +8811,7 @@ async function getMicStream(constraints){
   catch(e){
     if(e && (e.name==="NotReadableError"||e.name==="AbortError"||e.name==="NotAllowedError")){
       releaseAllMic();
-      await new Promise(r=>setTimeout(r,700));
+      await new Promise(r=>setTimeout(r,1200));
       return registerMicStream(await navigator.mediaDevices.getUserMedia(constraints));
     }
     throw e;
@@ -9448,6 +9448,8 @@ async function speechToTextDe(opts) {
       if (opts.onStatus) opts.onStatus("Browser အသံစစ်တာ မရလို့ ဖုန်းထဲက အသံစစ်ဆေးမှုကို သုံးမယ်။ ထပ်ပြောပေးပါ။");
     }
   }
+  releaseAllMic();
+  await new Promise(r => setTimeout(r, 900));
   return voskSpeech(opts);
 }
 function sttMessageMy(e) {
@@ -15332,8 +15334,9 @@ function viewDictionary() {
       esc(t) + ' <button class="btn" id="dictMicMsgClose" style="min-height:32px;padding:2px 10px">✕</button></p>';
       const c = document.getElementById("dictMicMsgClose");
       if (c) c.onclick = () => { msgEl.innerHTML = ""; }; };
+    releaseAllMic();
     speechToTextDe({
-      maxMs: 10000, silenceMs: 1400,
+      maxMs: 10000, silenceMs: 1400, preferOnDevice: true,
       registerStop: fn => { stopFn = fn; },
       onStatus: t => showMsg(t),
       onPartial: t => { if (t) searchEl.value = t; }
