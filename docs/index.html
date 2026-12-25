@@ -1609,6 +1609,13 @@ html[data-theme="light"] .tr-fab{background:rgba(255,255,255,.94);border-color:#
 /* Dict always above tab bar (tab z60, Dict pill z90, panel z95). */
 .tr-fab{z-index:90 !important}
 .tr-panel{z-index:95 !important;bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+
+.lab-shadow-hero{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border-radius:22px;padding:18px;margin-top:12px;border:1.5px solid #c9a227;background:linear-gradient(155deg,#3a2f10,#171b1b 72%);color:#fff}
+.lab-shadow-hero b{display:block;font-size:1.15rem}
+.lab-shadow-hero small{display:block;margin-top:4px;color:rgba(255,255,255,.82);line-height:1.45}
+.lab-shadow-hero .arr{margin-left:auto;font-size:1.6rem}
+html[data-theme="light"] .lab-shadow-hero{background:linear-gradient(155deg,#fdf3dd,#ffffff);color:#12262b}
+html[data-theme="light"] .lab-shadow-hero small{color:#54686e}
 </style>
 </head>
 <body>
@@ -8296,6 +8303,8 @@ document.addEventListener("pointerdown", (e) => {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-tab]");
   if (t) { e.preventDefault(); go(t.dataset.tab, null, null, { keepIfSame: true }); return; }
+  const labOpen = e.target.closest("[data-lab-open]");
+  if (labOpen) { e.preventDefault(); state.labMode = labOpen.dataset.labOpen; go("speak", null, "labPanel"); return; }
   const sv = e.target.closest("[data-survival-open]");
   if (sv) {
     e.preventDefault();
@@ -8694,7 +8703,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -12208,6 +12217,10 @@ function speakingLabHtml() {
     '<span><b>▶ Heute sprechen · ဒီနေ့ စကားပြောမယ်</b>' +
     '<small id="labHeroLoopSmall">Daily Speaking Loop · 25 min (busy day 10 min) · Chunks → Shadowing → Ladder → ' + esc(labInterest()[3]) + ' → Fix 3</small></span>' +
     '<span class="arr">›</span></button>' +
+    '<button class="lab-shadow-hero" data-lab-mode="shadow" aria-pressed="' + (state.labMode === "shadow") + '">' +
+    '<span><b>Shadowing · နားထောင်၍ လိုက်ပြော</b>' +
+    '<small>Video နဲ့ အတူ gold German + မြန်မာ subtitle · တစ်ဝါကျစီ လိုက်ပြော</small></span>' +
+    '<span class="arr">›</span></button>' +
     '<button class="lab-surv-hero" data-lab-mode="survival" aria-pressed="' + (state.labMode === "survival") + '">' +
     '<span><b>Survival Phrases · နေ့စဉ်သုံး အရေးကြီးဝါကျများ</b>' +
     '<small>20 situations · 300 phrases · တစ်ခုချင်းစီ ကြည့်ရန် (ပေါင်မုန့်ဆိုင်၊ ဆရာဝန်၊ Amt၊ အရေးပေါ် …)</small></span>' +
@@ -12738,8 +12751,8 @@ function viewSpeakWrite() {
   const speak = SPEAKING_PROMPTS.filter(p => lvl === "all" || p.level === lvl);
   const write = WRITING_PROMPTS.filter(p => lvl === "all" || p.level === lvl);
   $view.innerHTML =
-    aiPartnerHtml() +
     speakingLabHtml() +
+    aiPartnerHtml() +
     '<h2 class="section">Speak &amp; Write · ပြောခြင်း နှင့် ရေးခြင်း လေ့ကျင့်မှု</h2>' +
     '<p class="sub">Speaking: listen to the model (native German man\'s voice), shadow it slowly, record yourself and compare. ' +
     'Writing: use the sentence starters, check your text yourself, then compare with the model answer. ' +
@@ -13480,6 +13493,8 @@ function viewToday() {
     '<button class="home-card teal" data-daily="tasks"><b>Today · ဒီနေ့</b><span>စကားလုံး ၅ လုံး + Lesen အသံထွက်ဖတ်</span><span class="chev">›</span></button>' +
     '<button class="home-card teal" data-go="words"><b>Words</b><span>စကားလုံး ' + WORDS.length + ' လုံး · အသံ + der/die/das</span><span class="chev">›</span></button>' +
     '<button class="home-card" data-go="words" data-anchor="visualMemory"><b>Visual Memory 3D</b><span>ပုံနဲ့ မှတ် · Smart Revision · အဆင့် ၁-၄</span><span class="chev">›</span></button>' +
+    '<button class="home-card" data-go="speak" data-anchor="speakingLab"><b>Speaking Lab</b><span>နေ့တိုင်း စကားပြော လေ့ကျင့်ခန်း · Daily Loop</span><span class="chev">›</span></button>' +
+    '<button class="home-card" data-lab-open="shadow"><b>Shadowing</b><span>နားထောင်၍ လိုက်ပြော · gold German + မြန်မာ</span><span class="chev">›</span></button>' +
     '<button class="home-card" data-go="speak" data-anchor="aiPartner"><b>AI Conversation Partner</b><span>စကားပြောဖော် · သဒ္ဒါ ပြင်ပေး · A1-B2</span><span class="chev">›</span></button>' +
     '<button class="home-card" data-open-dict><b>Dict · အဘိဓာန်</b><span>glass ခလုတ်ထဲမှာ · စကားလုံး 60,000+ ရှာရန်</span><span class="chev">›</span></button>' +
     '<button class="home-card" data-go="grammar"><b>Grammar · သဒ္ဒါ</b><span>A1-B2 အခန်း ' + LESSONS.length + ' ခန်း + အခြေခံ</span><span class="chev">›</span></button>' +
