@@ -1629,6 +1629,65 @@ html[data-theme="light"] .tr-panel .tr-head{background:#edf1f2}
 .lab-shadow-hero small{display:block;margin-top:4px;color:rgba(255,255,255,.82);line-height:1.45}
 .lab-shadow-hero .arr{margin-left:auto;font-size:1.6rem}
 html[data-theme="light"] .lab-shadow-hero{background:linear-gradient(155deg,#fdf3dd,#ffffff);color:#12262b}
+/* Shadowing clean rebuild: calm theme colours, nothing covering the
+   video except a tiny corner ad label, transcript cards separated. */
+.yt-stage .yt-ad-label,.shd-stage .yt-ad-label{top:8px;left:8px;transform:none;
+  max-width:46%;padding:4px 9px;font-size:.72rem;line-height:1.35;
+  background:rgba(10,14,14,.78);border-radius:999px;pointer-events:none}
+.shd-wrap{background:#101414;color:#f4f7f7;border:1px solid #263030;border-radius:18px;
+  padding-bottom:150px}
+.shd-banner{background:#173f3c}
+.shd-tabs{background:#1a2222}.shd-tabs button{color:#b9c6c6}
+.shd-tabs button[aria-pressed="true"]{background:#2a7a6d;color:#fff}
+.shd-back,.shd-top .shd-mybtn,.shd-toggles button{background:#1a2222;color:#e8eeee;border:1px solid #2b3535}
+.shd-top .shd-mybtn[aria-pressed="true"],.shd-toggles button[aria-pressed="true"]{background:#1d4a44;color:#bfe8dc;border-color:#2a7a6d}
+.shd-stage{background:#101414;box-shadow:none}
+.shd-now,.yt-subbar{background:#0d1515;color:#f4f7f7;border-top:2px solid #c99700}
+.shd-now .de{color:#f2c94c}.shd-now .my{color:#eef3f3}
+.yt-sub-my{color:#f4f7f7}.yt-sub-en{color:#b9c6c6}
+.shd-controls .shd-nav,.shd-controls .shd-ctl,.shd-pill{background:#1a2222;color:#eef3f3;
+  border:1px solid #2b3535;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.shd-ctl small{color:#aebbbc}
+.shd-ctl[aria-pressed="true"]{background:#1d4a44;color:#bfe8dc;border-color:#2a7a6d}
+.shd-green{background:#1d4a44;color:#dff5ee;border:1px solid #2a7a6d;backdrop-filter:none}
+.shd-lesson .sub-offset{padding:8px 12px 10px}
+.shd-lines{gap:10px;max-height:min(52dvh,520px);padding:4px 4px 140px}
+.shd-line{background:#171d1d;border:1px solid #2b3535;color:#f4f7f7;opacity:.82;
+  transition:none;animation:none}
+.shd-line.done{opacity:.62}
+.shd-lines.manual .shd-line{opacity:.92}
+.shd-lines.manual .shd-line.done{opacity:.72}
+.shd-line .t{color:#9fb0b0}
+.shd-line .de{color:#f2c94c}
+.shd-line .my{color:#eef3f3}
+.shd-line.on{background:#1c2424;border-color:#c99700;opacity:1;animation:none}
+.shd-line.on .de{color:#f2c94c}
+.shd-actions{display:none;transition:none}
+.shd-line.on .shd-actions{display:block}
+.shd-vid,.shd-word{background:#171d1d;border-color:#2b3535;color:#f4f7f7}
+.shd-vid .chan{color:#8fe3d2}.shd-word .m{color:#b9c6c6}
+.shd-own .hint,.shd-count{color:#aebbbc}
+html[data-theme="light"] .shd-wrap{background:#f7f5ef;color:#17201c;border-color:#e3dcc8}
+html[data-theme="light"] .shd-tabs{background:#eef2e9}
+html[data-theme="light"] .shd-tabs button{color:#33413a}
+html[data-theme="light"] .shd-back,html[data-theme="light"] .shd-top .shd-mybtn,
+html[data-theme="light"] .shd-toggles button{background:#fff;color:#17201c;border-color:#ddd6c8}
+html[data-theme="light"] .shd-stage{background:#f7f5ef}
+html[data-theme="light"] .shd-now,html[data-theme="light"] .yt-subbar{background:#fff;color:#17201c}
+html[data-theme="light"] .shd-now .de{color:#8a5a00}
+html[data-theme="light"] .shd-now .my{color:#111}
+html[data-theme="light"] .yt-sub-my{color:#17201c}
+html[data-theme="light"] .yt-sub-en{color:#54686e}
+html[data-theme="light"] .shd-controls .shd-nav,html[data-theme="light"] .shd-controls .shd-ctl,
+html[data-theme="light"] .shd-pill{background:#fff;color:#17201c;border-color:#ddd6c8}
+html[data-theme="light"] .shd-ctl small{color:#5c665f}
+html[data-theme="light"] .shd-green{background:#dcebe8;color:#0c3b3c;border-color:#9fc6bd}
+html[data-theme="light"] .shd-line{background:#fff;border-color:#e3dcc8;color:#17201c}
+html[data-theme="light"] .shd-line .de{color:#8a5a00}
+html[data-theme="light"] .shd-line .my{color:#111}
+html[data-theme="light"] .shd-line.on{background:#fffaf0;border-color:#c99700}
+html[data-theme="light"] .shd-vid,html[data-theme="light"] .shd-word{background:#fff;border-color:#e7e1d2;color:#17201c}
+
 html[data-theme="light"] .lab-shadow-hero small{color:#54686e}
 </style>
 </head>
@@ -8717,7 +8776,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -12024,23 +12083,6 @@ function ytAdPlaying() {
       const data = ytPlayer.getVideoData();
       const id = data && data.video_id;
       if (id && id !== expected) return true;
-      /* Pre-roll ads can keep the chosen video id and even report the
-         main duration, but the loaded title is the ad's, not the
-         catalogue title. Only trust this at a fresh start or when the
-         reported time has reset backwards (mid-roll), so a catalogue
-         title that differs slightly can never freeze a playing video. */
-      const v = ytVideoById(expected);
-      if (v && data && data.title) {
-        const normT = (x) => String(x).toLowerCase()
-          .replace(/[^a-z0-9]+/g, " ").trim();
-        const t = normT(data.title), exp = normT(v.title);
-        let pt = 0;
-        try { pt = ytPlayer.getCurrentTime() || 0; } catch (e) {}
-        const fresh = ytMainTime == null || ytMainTime <= 3 ||
-          pt < ytMainTime - 1.5;
-        if (fresh && t && exp && !t.includes(exp.slice(0, 30)) &&
-            !exp.includes(t.slice(0, 30))) return true;
-      }
     }
   } catch (e) {}
   try {
@@ -12152,9 +12194,9 @@ function ytSyncLabel(ad, buffering) {
   const el = document.getElementById("ytAdLabel");
   if (!el) return;
   let text = "";
-  if (ad) text = "ကြော်ငြာ · Ad (စာတန်းထိုး ခဏရပ်ထားတယ် · Subtitles paused)";
+  if (ad) text = "ကြော်ငြာ · Ad";
   else if (buffering && ytBufferSince && Date.now() - ytBufferSince > 600)
-    text = "ခဏစောင့်ပါ · Loading (စာတန်းထိုး ရပ်ထားတယ်)";
+    text = "ခဏစောင့်ပါ";
   if (el.textContent !== text) el.textContent = text;
   el.hidden = !text;
 }
@@ -12199,6 +12241,27 @@ function ytSubTick(force) {
     ytAdFrozenT = null; ytAdSuspectSince = null; ytAdFrozenSince = null;
     ytAdResetWall = null; ytAdSuppressUntil = Date.now() + 20000;
     ytMainTime = playerTime; ad = false;
+  }
+  /* False-freeze escape: if the chosen video itself is clearly
+     playing (same video id, duration matches the catalogue, time
+     advancing well past the frozen place), it is lesson content,
+     not an ad. Unfreeze at once and ignore ad signals briefly. */
+  if (ytAdFrozenT != null && playerTime > ytAdFrozenT + 6 &&
+      ytPrevPlayerTime != null && playerTime >= ytPrevPlayerTime) {
+    let mainEvidence = false;
+    try {
+      const sel = (state.ytSel || "").replace(/^custom:/, "");
+      const data = ytPlayer && ytPlayer.getVideoData && ytPlayer.getVideoData();
+      const dur = ytPlayer && ytPlayer.getDuration ? Number(ytPlayer.getDuration()) || 0 : 0;
+      const known = ytKnownDuration();
+      mainEvidence = !!(data && data.video_id === sel &&
+        (!known || !dur || Math.abs(dur - known) <= 45));
+    } catch (e) {}
+    if (mainEvidence) {
+      ytAdFrozenT = null; ytAdSuspectSince = null; ytAdFrozenSince = null;
+      ytAdResetWall = null; ytAdSuppressUntil = Date.now() + 30000;
+      ad = false;
+    }
   }
   ytPrevPlayerTime = playerTime;
   if (ad) {
