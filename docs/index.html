@@ -8218,6 +8218,7 @@ function restoreFormDrafts() {
 }
 function render() {
   stopAudio(); // a full redraw leaves the old section: no sound carries over
+  if (typeof stopPronCheck === "function") stopPronCheck();
   captureFormDrafts();
   renderNav();
   ({ today: viewToday, words: viewWords, dict: viewDictionary, grammar: viewGrammar, practice: viewPractice, speak: viewSpeakWrite, qa: viewQA, mentor: viewMentor })[state.tab]();
@@ -17080,6 +17081,7 @@ function viewPractice() {
   }
   function drawCard() {
     stopAudio(); // old card audio never carries onto the next card
+    if (typeof stopPronCheck === "function") stopPronCheck();
     const c = state.cards;
     if (!c.queue.length) {
       slot.innerHTML = '<section class="card locked"><div class="big">Geschafft! Deck finished.</div>' +
@@ -17104,7 +17106,7 @@ function viewPractice() {
       (cardPictures ? cardPicHtml(w, false) : "") +
       '<div class="de font-de">' + art + esc(w.de) + '</div>' +
       listenRow((w.article ? w.article + " " : "") + w.de) +
-      '<button class="btn" type="button" id="cardSay">အသံထွက်ပြောပြီး စစ်မယ်</button>' +
+      '<button class="btn" type="button" id="cardSay">🎤 အသံထွက်နဲ့ စစ်မယ် / Check pronunciation</button>' +
       '<p class="small muted" id="cardSayOut" role="status" style="text-align:center;margin:8px 0 0"></p>' +
       '<button class="btn primary" id="flipBtn">Show meaning</button></div>' +
       '<div class="flip-face flip-back">' + (cardPictures ? cardPicHtml(w, true) : "") +
@@ -19078,7 +19080,7 @@ function vmCardHtml(w) {
   body += '<div class="vm-dots" aria-label="' + stageMy + '">' +
     [1, 2, 3, 4].map(i => '<i class="' + (i <= stage ? "on" : "") + '"></i>').join("") + '</div>';
   body += '<div class="vm-row">' + listenRow((w.article ? w.article + " " : "") + w.de) +
-    '<button class="btn" type="button" id="vmSay">အသံထွက်ပြောပြီး စစ်မယ်</button></div>' +
+    '<button class="btn" type="button" id="vmSay">🎤 အသံထွက်နဲ့ စစ်မယ် / Check pronunciation</button></div>' +
     '<p class="small muted" id="vmSayOut" role="status" style="text-align:center"></p>';
   if (fb) {
     body += '<div class="vm-feedback ' + (fb.ok ? "ok" : "no") + '" role="status">' +
@@ -19170,6 +19172,10 @@ function wireVmButtons(root) {
   const say = document.getElementById("vmSay");
   if (say) say.addEventListener("click", () => vmRecognize(w));
 }
+let pronActiveStop = null;
+function stopPronCheck() {
+  if (pronActiveStop) { const s = pronActiveStop; pronActiveStop = null; s(); }
+}
 function pronCheck(w, btn, out) {
   const target = (w.article ? w.article + " " : "") + w.de;
   if (!btn || !out) return;
@@ -19179,8 +19185,11 @@ function pronCheck(w, btn, out) {
   const session = (btn._pronSession = (btn._pronSession || 0) + 1);
   const alive = () => btn._pronSession === session && document.body.contains(btn);
   const label = btn.textContent;
+  const setState = s => { out.dataset.state = s; };
+  setState("ready");
   const reset = () => {
     if (btn._pronSession !== session) return;
+    if (pronActiveStop === btn._pronStop) pronActiveStop = null;
     btn._pronStop = null; btn.textContent = label;
     btn.classList.remove("listening"); btn.removeAttribute("aria-pressed");
   };
@@ -19231,6 +19240,7 @@ function pronCheck(w, btn, out) {
         '<br><audio controls src="' + url + '" style="max-width:100%;margin-top:6px"></audio>';
     };
     btn._pronStop = () => { try { recorder.stop(); } catch (e) {} };
+    pronActiveStop = btn._pronStop; setState("listening");
     btn.textContent = "ရပ်မယ် (သွင်းနေတယ်)"; btn.classList.add("listening");
     btn.setAttribute("aria-pressed", "true");
     out.textContent = "သွင်းနေတယ်။ အခု ပြောပါ: " + target + " (ပြီးရင် ရပ်မယ် နှိပ်ပါ)";
@@ -19241,7 +19251,7 @@ function pronCheck(w, btn, out) {
   if (!SR) { recordCompare("ဒီဖုန်းမှာ အသံကို စာပြောင်းစစ်တာ မရပါ။"); return; }
   let rec;
   try { rec = new SR(); } catch (e) { recordCompare("အသံစစ်တာ မရပါ။"); return; }
-  rec.lang = "de-DE"; rec.interimResults = true; rec.continuous = false;
+  rec.lang = "de-DE"; rec.interimResults = false; rec.continuous = false;
   rec.maxAlternatives = 5;
   let settled = false, watchdog = null;
   const finish = fn => {
@@ -19251,10 +19261,12 @@ function pronCheck(w, btn, out) {
     fn();
   };
   btn._pronStop = () => finish(() => { try { rec.stop(); } catch (e) {} reset();
+    setState("ready");
     out.textContent = "ရပ်လိုက်ပြီ။ ထပ်စစ်ချင်ရင် ခလုတ် ထပ်နှိပ်ပါ။"; });
+  pronActiveStop = btn._pronStop; setState("listening");
   btn.textContent = "ရပ်မယ် (နားထောင်နေတယ်)"; btn.classList.add("listening");
   btn.setAttribute("aria-pressed", "true");
-  out.textContent = "နားထောင်နေတယ်။ အခု ပြောပါ: " + target;
+  out.textContent = "Listening · နားထောင်နေတယ်။ အခု ပြောပါ: " + target;
   watchdog = setTimeout(() => finish(() => {
     try { rec.abort(); } catch (e) {}
     recordCompare("အသံကို စာပြောင်းစစ်တာ အလုပ်မလုပ်ပါ။");
@@ -19265,11 +19277,12 @@ function pronCheck(w, btn, out) {
       if (!r.isFinal) { interim += r[0].transcript; continue; }
       const alts = Array.from(r, a => a.transcript).filter(Boolean);
       if (!alts.length) continue;
-      finish(() => { reset();
+      finish(() => { setState("processing");
+        out.textContent = "Processing · စစ်နေတယ်…";
+        reset(); setState("result");
         showResult(alts.find(a => vmAnswerCheck(w, a).ok) || alts[0]); });
       return;
     }
-    if (interim && alive()) out.textContent = "ကြားနေရတယ်: " + interim;
   };
   rec.onerror = e => finish(() => {
     const code = e && e.error;
