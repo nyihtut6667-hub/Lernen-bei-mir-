@@ -19,7 +19,7 @@
 <meta name="build" content="2026-12-24 visual-memory-3d ai-partner saved-progress-streak-backup shd-german-bold flashcards-pictures shd-video-big shd-gold-box-flow bug-check5 ad-subtitle-freeze tab-pointerdown-stop btn-playing-state shadow-amber janusz subtitle-sync-timer shd-video-subtitle-together subtitle-offset android-v1.8 bugcheck-20261224-2200-overnight opening-splash-20261224-2215 phase2-progress-offline-a11y video-full-width shd-text-fit bugcheck-20261225-preroll-ad-duration-freeze bugcheck-20261225-1947-today-ios freemodel-umlaut-search-20261225 bugcheck-20261225-1806 bugcheck-20261225-1947-today-ios" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:light dark;
@@ -47,7 +47,7 @@ button,a,input,select,textarea,summary{touch-action:manipulation}
 #labPanel,.surv-card,#dictDetail,#cardSlot,#builderSlot{scroll-margin-top:84px}
 button,a,summary{scroll-margin-bottom:150px}
 body{margin:0;background:var(--bg);color:var(--text);
-  font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Myanmar","Myanmar Text",sans-serif;
+  font-family:"Noto Sans Myanmar","Myanmar Text",system-ui,-apple-system,"Segoe UI",sans-serif;
   line-height:1.55;padding-bottom:calc(156px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .font-de{font-family:Palatino,"Iowan Old Style","Book Antiqua",Georgia,serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -1776,6 +1776,34 @@ html[data-theme="light"] .shd-vid,html[data-theme="light"] .shd-word{background:
 
 html[data-theme="light"] .lab-shadow-hero small{color:#54686e}
 .shd-manual,.shd-lines,.shd-rec{padding-bottom:96px}
+
+/* Q&A ask-first + screenshot fixes (2026-12-25): clean, not messy */
+body{font-family:"Noto Sans Myanmar","Myanmar Text",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-bottom:calc(178px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+:lang(my) *{letter-spacing:0 !important}
+.font-de{font-family:Palatino,"Iowan Old Style","Book Antiqua",Georgia,"Noto Sans Myanmar",serif}
+#view{padding-bottom:28px}
+button,a,summary{scroll-margin-bottom:178px}
+.qa-title{margin:14px 0 10px}
+.qa-ask{margin-top:0}
+.qa-ask textarea{margin-top:8px}
+#qaExamples{display:flex;flex-wrap:wrap;gap:8px}
+#qaExamples::-webkit-scrollbar{display:none}
+#qaExamples button{white-space:normal;text-align:left}
+.cefr-compact{margin-top:14px;padding:14px 16px}
+.cefr-compact-row{display:flex;align-items:center;gap:12px}
+.cefr-compact h3{margin:0;font-size:1.02rem;line-height:1.45}
+.cefr-compact p{margin:2px 0 0}
+.cefr-openbtn{flex:none;min-height:48px;padding:10px 14px;white-space:nowrap}
+.cefr-skills{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cefr-skill{display:flex;align-items:center;justify-content:center;text-align:center;
+  min-height:40px;padding:7px 8px;line-height:1.45;overflow-wrap:anywhere}
+.cefr-skill.skipped{opacity:1;text-decoration:none;border-style:dashed;
+  color:var(--dim);background:transparent}
+.cefr-path .node{width:32px;height:32px;font-size:.78rem}
+.cefr-path .cap{font-size:.62rem;line-height:1.4;padding:0 1px;overflow-wrap:anywhere}
+.tr-fab{max-width:calc(100vw - 16px)}
+@media(max-width:380px){.cefr-skills{grid-template-columns:1fr 1fr}.cefr-skill{font-size:.76rem}}
 </style>
 </head>
 <body>
@@ -8887,7 +8915,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -17759,6 +17787,19 @@ function cefrInnerHtml() {
   return cefrTestHtml(c);
 }
 function cefrHtml() {
+  const c = state.cefr;
+  const running = c && c.phase === "test";
+  if (!running && !state.cefrOpen) {
+    const last = cefrAttempts.length ? cefrAttempts[cefrAttempts.length - 1] : null;
+    const doneLevel = c && c.phase === "done" ? (cefrResults(c).overall || "") : "";
+    const level = doneLevel || (last ? last.overall : "");
+    return '<section class="card cefr cefr-compact" id="cefrCard" aria-label="AI adaptive CEFR placement test (A1 to C2)">' +
+      '<div class="cefr-compact-row"><div class="grow"><h3>CEFR Test (A1-C2)</h3>' +
+      '<p class="small muted">' + (level
+        ? 'သင့်အဆင့် · Your level: <strong>' + esc(level) + '</strong>'
+        : CEFR_TOTAL_TASKS + ' tasks · 15 min') + '</p></div>' +
+      '<button class="btn primary cefr-openbtn" id="cefrOpen">ဖွင့်ရန် · Open</button></div></section>';
+  }
   return '<section class="card cefr" id="cefrCard" aria-label="AI adaptive CEFR placement test (A1 to C2)">' +
     cefrInnerHtml() + '</section>';
 }
@@ -18191,6 +18232,14 @@ function wireCefr() {
     const delta = card.getBoundingClientRect().top - beforeTop;
     if (delta) window.scrollBy(0, delta);
   };
+  const openBtn = card.querySelector("#cefrOpen");
+  if (openBtn) openBtn.addEventListener("click", () => {
+    state.cefrOpen = true;
+    card.classList.remove("cefr-compact");
+    card.innerHTML = cefrInnerHtml();
+    wireCefr();
+    card.scrollIntoView({ block: "start", behavior: "smooth" });
+  });
   const c = state.cefr;
   const start = card.querySelector("#cefrStart, #cefrRetake");
   if (start) start.addEventListener("click", () => { cefrStart(); redraw(); });
@@ -19829,14 +19878,11 @@ function viewQA() {
   };
 
   $view.innerHTML =
-    '<h2 class="section">Q&amp;A · မေးခွန်းနှင့် အဖြေများ</h2>' +
-    '<p class="sub">Ask any German question (<strong>မြန်မာ, English or Deutsch</strong>). ' +
-    'The best answer shows the same idea from <strong>A1 to B2</strong>, step by step.</p>' +
-    cefrHtml() +
+    '<h2 class="section qa-title">Q&amp;A · မေးခွန်းနှင့် အဖြေများ</h2>' +
 
     '<section class="card qa-ask"><label for="qaAskInput" style="font-weight:800">Your question · သင့်မေးခွန်း</label>' +
     '<textarea id="qaAskInput" rows="2" maxlength="300" ' +
-    'placeholder="e.g. der die das ဘယ်လို မှတ်ရမလဲ? · Was bedeutet Verantwortung? · How do I use Dativ?" ' +
+    'placeholder="မေးခွန်းရေးပါ · Type your question" ' +
     'aria-label="Ask a German question">' + esc(state.qaAsk) + '</textarea>' +
     '<div class="chips" id="qaExamples" style="margin:10px 0 0">' +
     ["der die das ဘယ်လို မှတ်ရမလဲ?", "Was bedeutet Verantwortung?", "Dativ ဆိုတာ ဘာလဲ?", "How do I say appointment in German?"]
@@ -19845,6 +19891,7 @@ function viewQA() {
     '<button class="btn primary" id="qaAskBtn" style="flex:1;justify-content:center;min-height:52px;font-size:1.02rem">Ask · မေးမယ်</button>' +
     '<button class="btn" id="qaAskClear">Clear · ရှင်း</button></div></section>' +
     '<div id="qaAnswer" aria-live="polite" style="margin-top:14px">' + (state.qaAnswerHtml || "") + '</div>' +
+    cefrHtml() +
 
     '<h2 class="section">Search Q&amp;A · ရှာရန်</h2>' +
     '<input class="search" id="qaSearch" type="search" autocomplete="off" autocapitalize="off" ' +
@@ -19995,11 +20042,16 @@ function viewQA() {
     const h = nav ? nav.getBoundingClientRect().height : 74;
     return h + 22;
   }
+  function headerReserve() {
+    const bar = document.querySelector(".topbar");
+    return (bar ? bar.getBoundingClientRect().height : 64) + 10;
+  }
   function clampFab(left, top) {
     const r = fab.getBoundingClientRect();
     const x = Math.min(Math.max(8, left), Math.max(8, window.innerWidth - r.width - 8));
-    const y = Math.min(Math.max(8, top),
-      Math.max(8, window.innerHeight - tabReserve() - r.height));
+    const minY = headerReserve();
+    const y = Math.min(Math.max(minY, top),
+      Math.max(minY, window.innerHeight - tabReserve() - r.height));
     fab.style.left = x + "px"; fab.style.top = y + "px";
     fab.style.right = "auto"; fab.style.bottom = "auto";
   }
@@ -20088,8 +20140,13 @@ function viewQA() {
   try {
     const saved = JSON.parse(localStorage.getItem("lernen-trfab-pos") || "null");
     if (saved && isFinite(saved.x) && isFinite(saved.y)) {
-      requestAnimationFrame(() => clampFab(
-        saved.x * window.innerWidth, saved.y * window.innerHeight));
+      if (saved.y * window.innerHeight < headerReserve()) {
+        try { localStorage.removeItem("lernen-trfab-pos"); } catch (e) {}
+        fab.style.left = fab.style.top = fab.style.right = fab.style.bottom = "";
+      } else {
+        requestAnimationFrame(() => clampFab(
+          saved.x * window.innerWidth, saved.y * window.innerHeight));
+      }
     }
   } catch (e) {}
   let lastFabWidth = window.innerWidth;
