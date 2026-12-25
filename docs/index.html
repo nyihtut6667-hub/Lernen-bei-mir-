@@ -1864,7 +1864,7 @@ timers.push(setTimeout(dismiss,reduced?220:980));
   </div>
   <button class="install-x" id="installClose" type="button" aria-label="လမ်းညွှန် ပိတ်ရန်">✕</button>
   <div id="apkRow" hidden>
-    <a class="btn primary" href="https://muse.ai/files/1364240396783074/2525669327958044/31o50j58w3scduyp9wrhql2q/Deutsch_Lernen_bei_mir_v1.9.apk" target="_blank" rel="noopener noreferrer">↓ Android app download ဆွဲမယ် (v1.9)</a>
+    <button class="btn primary" type="button" onclick="downloadV19(this)">↓ Android app download ဆွဲမယ် (v1.9)</button>
   </div>
   <ol class="install-steps" id="installSteps"></ol>
   <p class="install-alt" id="installAlt" hidden></p>
@@ -7816,15 +7816,15 @@ function loadBundle(clip) {
   if (hit) { bundleCache.delete(clip[0]); bundleCache.set(clip[0], hit); return hit; }
   const file = "bundle-" + String(clip[0]).padStart(2, "0") + ".mp3";
   const stable = "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/assets/audio-bundles/";
-  const bases = [];
-  if (!mp3BundlesMissing) {
-    bases.push({ url: "assets/audio-bundles/" + file, b64: false });
-    if (location.hostname !== "nyihtut6667-hub.github.io")
-      bases.push({ url: stable + file, b64: false });
-  }
-  /* The GitHub copy is base64 text (bundle-XX.mp3.b64): the deploy route
-     accepts text files only. Decode the whole file, then slice. */
-  bases.push({ url: stable + file + ".b64", b64: true });
+  /* Yesterday's original recorded voice lives in the .b64 bundles
+     (unchanged since 2026-12-23). Plain .mp3 bundles do not exist on
+     GitHub Pages, so never waste a 404 round-trip on them: go straight
+     to the recorded bundle, cache-busted so no stale service-worker or
+     HTTP copy can serve a wrong/old bundle. */
+  const bust = "?v=origvoice2";
+  const bases = [{ url: "assets/audio-bundles/" + file + ".b64" + bust, b64: true }];
+  if (location.hostname !== "nyihtut6667-hub.github.io")
+    bases.push({ url: stable + file + ".b64" + bust, b64: true });
   const attempt = (base) => withTimeout(fetchWithTimeout(base.url, {}, 12000)
     .then((r) => {
       if (!r.ok) { const e = new Error("bundle " + r.status); e.status = r.status; throw e; }
@@ -7932,7 +7932,7 @@ function ensurePlayer() {
          playback handles its own errors (next host, then device voice). */
       if (playingKey && !audioPlayer._online && audioPlayer.src && audioPlayer.src === clipUrl) {
         const key = playingKey.replace(/\|slow$/, ""), slow = playingKey.endsWith("|slow");
-        onlineSpeak(key, slow);
+        recordedVoiceFail(key);
       }
     });
   }
@@ -7941,6 +7941,11 @@ function ensurePlayer() {
 /* Recorded clip through WebAudio (unlocked by the tap, see unlockAudio). */
 function playRecorded(key, slow, clip) {
   const token = playToken;
+  /* Audio element first: on Huawei WebView, WebAudio decodeAudioData
+     can succeed yet stay silent/interrupted, which pushed playback
+     into the changed-voice fallback. The blob element plays the exact
+     same recorded clip reliably after the tap unlock. */
+  playClipElement(key, slow, clip, token); return;
   if (!audioCtx) { playClipElement(key, slow, clip, token); return; }
   decodeClip(clip).then((buffer) => {
     if (token !== playToken) return; // stopped or superseded while loading
@@ -8003,7 +8008,7 @@ function playClipElement(key, slow, clip, token) {
       if (t !== lastT) { lastT = t; lastAdvance = Date.now(); return; }
       if (Date.now() - lastAdvance > 6000) {
         clearInterval(stallTimer); stallTimer = null;
-        onlineSpeak(key, slow);
+        recordedVoiceFail(key);
       }
     }, 1000);
     return player.play();
@@ -8015,170 +8020,19 @@ function playClipElement(key, slow, clip, token) {
     if (err && err.name === "NotAllowedError") {
       stopAudio(); toast("🔊 အသံအတွက် တစ်ခါ ထပ်နှိပ်ပါ။ Tap once more for sound."); return;
     }
-    onlineSpeak(key, slow);
+    recordedVoiceFail(key);
   });
 }
-/* Online German voice, used when no recorded clip could play (for
-   example a copy of the app without the audio bundle files, where every
-   bundle request 404s). Three hosts, because each one is unreachable or
-   refuses some networks, referers and in-app browsers; the host that
-   last actually played is tried first, and a watchdog moves to the next
-   host when one hangs instead of leaving the button silent forever.
-   The player sends no Referer (see ensurePlayer): with this page as
-   Referer, Google's voice answers 404 and no sound ever plays. */
-function onlineSpeak(text, slow) {
-  const token = playToken;
-  const clean = String(text).replace(/\u{1F642}/gu, "").replace(/\(Ihr Name\)/g, "")
-    .replace(/…/g, " ").replace(/\s+/g, " ").trim();
-  const parts = [];
-  let rest = clean;
-  while (rest.length > 180) {
-    let cut = rest.lastIndexOf(". ", 180);
-    if (cut < 60) cut = rest.lastIndexOf(" ", 180);
-    if (cut < 60) cut = 180;
-    parts.push(rest.slice(0, cut + 1).trim()); rest = rest.slice(cut + 1).trim();
-  }
-  if (rest) parts.push(rest);
-  if (!parts.length) { stopAudio(); return; }
-  const hosts = [
-    (q) => "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=de&q=" + q,
-    (q) => "https://code.responsivevoice.org/getvoice.php?t=" + q +
-      "&tl=de&sv=g1&vn=&pitch=0.5&rate=" + (slow ? "0.35" : "0.5") + "&vol=1&gender=male",
-    (q) => "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=de&q=" + q
-  ];
-  let order = hosts.map((unused, idx) => idx);
-  if (onlineHostOk > 0) order = [onlineHostOk].concat(order.filter((idx) => idx !== onlineHostOk));
-  const player = ensurePlayer();
-  player._online = true;
-  let i = 0, hi = 0, attempt = 0;
-  const next = () => {
-    if (token !== playToken) return;
-    if (i >= parts.length) { stopAudio(); return; }
-    const host = order[hi];
-    const myAttempt = ++attempt;
-    let settled = false;
-    const bad = (err) => {
-      if (settled || myAttempt !== attempt || token !== playToken) return;
-      settled = true;
-      if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
-      if (onlineStallTimer) { clearInterval(onlineStallTimer); onlineStallTimer = null; }
-      if (err && err.name === "NotAllowedError" && !playerPrimed) { // element not unlocked yet: the next tap primes it
-        stopAudio(); toast("🔊 အသံအတွက် တစ်ခါ ထပ်နှိပ်ပါ။ Tap once more for sound."); return;
-      }
-      if (hi < order.length - 1) { hi++; next(); return; }
-      player.onended = null; player.onerror = null; player.onplaying = null;
-      deviceSpeak(text, slow);
-    };
-    clipUrl = hosts[host](encodeURIComponent(parts[i]));
-    player.src = clipUrl;
-    /* ResponsiveVoice already slows its own rate; the others slow here. */
-    player.playbackRate = host === 1 ? 1 : (slow ? 0.7 : 1);
-    player.preservesPitch = true;
-    player.onplaying = () => {
-      if (myAttempt !== attempt || token !== playToken) return;
-      onlineHostOk = host;
-      if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
-      /* Mid-play stall watchdog: the load timeout above is cleared
-         once sound starts, so a host that freezes halfway would
-         leave the button "playing" forever. If the playhead stops
-         moving, move to the next host / device voice. */
-      if (onlineStallTimer) clearInterval(onlineStallTimer);
-      let lastT = player.currentTime || 0, lastAdvance = Date.now();
-      onlineStallTimer = setInterval(() => {
-        if (myAttempt !== attempt || token !== playToken || settled) {
-          clearInterval(onlineStallTimer); onlineStallTimer = null; return;
-        }
-        const t = player.currentTime || 0;
-        if (t !== lastT) { lastT = t; lastAdvance = Date.now(); return; }
-        if (Date.now() - lastAdvance > 6000)
-          bad(new Error("online voice stalled mid-play"));
-      }, 1000);
-    };
-    player.onended = () => {
-      if (myAttempt !== attempt || token !== playToken) return;
-      settled = true;
-      if (onlineTimer) { clearTimeout(onlineTimer); onlineTimer = null; }
-      if (onlineStallTimer) { clearInterval(onlineStallTimer); onlineStallTimer = null; }
-      i++; hi = 0; next();
-    };
-    player.onerror = () => bad(null);
-    if (onlineTimer) clearTimeout(onlineTimer);
-    onlineTimer = setTimeout(() => bad(new Error("online voice timeout")), 7000);
-    const played = player.play();
-    if (played && played.catch) played.catch(bad);
-  };
-  next();
-}
-function deviceSpeak(text, slow, waited) {
-  const token = playToken; // a stop/navigation after this point cancels the speech
-  if (!("speechSynthesis" in window)) { stopAudio(); soundFailToast(); return; }
-  const voices = speechSynthesis.getVoices();
-  // Voices often load late; wait once for them instead of speaking into silence.
-  if (!voices.length && !waited) {
-    let done = false;
-    const retry = () => {
-      if (done) return;
-      done = true;
-      /* The voice list can arrive after the learner left the section:
-         never start speaking into the next page. */
-      if (token !== playToken || !playingKey) return;
-      deviceSpeak(text, slow, true);
-    };
-    speechSynthesis.addEventListener("voiceschanged", retry, { once: true });
-    setTimeout(retry, 700);
-    return;
-  }
-  const german = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith("de"));
-  const male = german.find(v => /male|markus|stefan|hans|conrad|klaus|martin|yannick|dieter|wolfgang|ralf|michael|thomas|andreas|christoph|florian|lukas|jonas|paul|felix/i.test(v.name));
-  // No German voice listed: still try with lang=de-DE and the default
-  // voice (many phones then read German correctly instead of silence.)
-  // Only the error / no-start handlers below report a real failure.
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "de-DE"; u.rate = slow ? 0.55 : 0.92; u.volume = 1; u.pitch = 1;
-  if (male || german[0]) u.voice = male || german[0];
-  window._liveUtterance = u; // keep a reference so the utterance is not dropped
-  const myKey = playingKey; // late events must not stop a newer playback
-  let started = false;
-  let endTimer = null, resumeTimer = null;
-  const clearVoiceTimers = () => {
-    if (endTimer) { clearTimeout(endTimer); endTimer = null; }
-    if (resumeTimer) { clearInterval(resumeTimer); resumeTimer = null; }
-  };
-  u.onstart = () => { started = true; };
-  u.onend = () => { clearVoiceTimers(); if (token === playToken && playingKey === myKey) stopAudio(); };
-  u.onerror = (e) => {
-    clearVoiceTimers();
-    if (e && (e.error === "interrupted" || e.error === "canceled")) return;
-    if (token !== playToken || playingKey !== myKey) return;
-    stopAudio();
-    soundFailToast();
-  };
-  // Cancelling and speaking in the same tick silently swallows the utterance
-  // on some Android phones (give the engine a beat, then speak.)
-  speechSynthesis.cancel();
-  setTimeout(() => {
-    if (token !== playToken || playingKey !== myKey) return;
-    speechSynthesis.speak(u);
-    speechSynthesis.resume();
-    /* Some phones pause a long utterance mid-sentence and never
-       resume or end it, leaving the button "playing" forever.
-       Nudge resume while it speaks, and cap the whole utterance
-       generously by its length. */
-    resumeTimer = setInterval(() => {
-      if (token !== playToken || playingKey !== myKey) { clearVoiceTimers(); return; }
-      if (speechSynthesis.paused) speechSynthesis.resume();
-    }, 5000);
-    endTimer = setTimeout(() => {
-      if (token === playToken && playingKey === myKey) { clearVoiceTimers(); stopAudio(); soundFailToast(); }
-    }, 6000 + String(text).length * (slow ? 420 : 260));
-    setTimeout(() => {
-      if (!started && !speechSynthesis.speaking && !speechSynthesis.pending &&
-          token === playToken && playingKey === myKey) {
-        stopAudio();
-        soundFailToast();
-      }
-    }, 1500);
-  }, 80);
+/* STANDING RULE (confirmed 2026-12-26): the recorded bundle voice
+   (sample guten.wav = Guten Morgen clip, bundle 37) is the only German
+   voice in Website + Application. Never change it, never substitute
+   Google/ResponsiveVoice/device TTS. Guard: origvoice2-test.js. */
+/* Original recorded voice only (2026-12-24 voice). If a recording
+   cannot load or does not exist, say so honestly instead of playing a
+   different Google/ResponsiveVoice/device voice. */
+function recordedVoiceFail(key) {
+  stopAudio();
+  toast("🔇 မူရင်းအသံ မရသေးပါ။ Original voice recording not available yet.");
 }
 /* Recorded clips are keyed by their full form ("die Tasche"), but buttons
    sometimes ask for a bare word ("Tasche") or a different case ("ich" for
@@ -8208,7 +8062,7 @@ function speak(text, slow, btn) {
   if (playingBtn) { playingBtn.classList.add("playing");
     playingBtn.setAttribute("aria-pressed", "true"); }
   const clip = resolveClip(key);
-  if (!clip) { onlineSpeak(key, slow); return; } /* original recorded voice first; TTS only when no recording */
+  if (!clip) { recordedVoiceFail(key); return; } /* original recorded voice first; TTS only when no recording */
   playRecorded(key, slow, clip);
 }
 const speakerSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
@@ -8925,7 +8779,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice2-v19gh1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -21970,7 +21824,34 @@ render();
      builds) has AndroidBridge but no file chooser, so Phone video
      cannot work. Browser/PWA and v1.9 (hasFileChooser) never see it.
      Dismiss reminds again after 24 hours, never reloads the page. */
-  const V19_APK = "https://muse.ai/files/1364240396783074/2525669327958044/31o50j58w3scduyp9wrhql2q/Deutsch_Lernen_bei_mir_v1.9.apk";
+  /* Permanent v1.9 download: APK stored as base64 parts in the repo
+     (release-v19/part-00..41.b64), assembled in the browser/app.
+     No expiring link, no 404. Install over v1.8, progress stays. */
+  window.downloadV19 = async function (btn) {
+    const label = btn ? btn.innerText : "";
+    try {
+      const parts = [];
+      for (let i = 0; i < 42; i++) {
+        if (btn) btn.innerText = "Download ဆွဲနေတယ်… " + Math.round(i / 42 * 100) + "%";
+        const r = await fetch("https://raw.githubusercontent.com/nyihtut6667-hub/Lernen-bei-mir-/main/release-v19/part-" +
+          String(i).padStart(2, "0") + ".b64", { cache: "no-store" });
+        if (!r.ok) throw new Error("part " + i + " " + r.status);
+        parts.push(await r.text());
+      }
+      const bin = atob(parts.join(""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.android.package-archive" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = "Deutsch.Lernen.bei.mir.v1.9.apk";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      if (btn) btn.innerText = "✓ Download ပြီးပြီ · Install လုပ်ပါ";
+    } catch (e) {
+      if (btn) btn.innerText = label;
+      toast("Download မရသေးပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။");
+    }
+  };
   let needsV19 = false;
   try {
     needsV19 = !!window.AndroidBridge &&
@@ -21983,7 +21864,7 @@ render();
       setTimeout(() => showUpdateBar(
         "<strong>ပိုကောင်းတဲ့ Features များအတွက် v1.9 update လုပ်ပါ။</strong>",
         "Update လုပ်မယ် · Update",
-        () => { location.href = V19_APK; },
+        (e) => { window.downloadV19(e.currentTarget); },
         () => { try { localStorage.setItem("lernen-v19-alarm-dismissed-at", String(Date.now())); } catch (e) {} }
       ), 900);
     }
