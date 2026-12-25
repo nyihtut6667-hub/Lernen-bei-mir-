@@ -1759,6 +1759,7 @@ html[data-theme="light"] .shd-line.on{background:#fffaf0;border-color:#c99700}
 html[data-theme="light"] .shd-vid,html[data-theme="light"] .shd-word{background:#fff;border-color:#e7e1d2;color:#17201c}
 
 html[data-theme="light"] .lab-shadow-hero small{color:#54686e}
+.shd-manual,.shd-lines,.shd-rec{padding-bottom:96px}
 </style>
 </head>
 <body>
@@ -8360,6 +8361,13 @@ function historyInit() {
 function setLabMode(mode) {
   historyInit();
   const panel = document.getElementById("labPanel");
+  /* Tapping Shadowing while a restored lesson is open must open the
+     video library, not silently keep the single lesson. */
+  if (state.labMode === mode && mode === "shadow" && state.shdLesson) {
+    historySave(true); stopAudio(); ytTeardownKeepPlace();
+    state.shdTab = "videos"; state.shdLesson = false;
+    drawLabPanel("#labPanel"); historySave(false); return;
+  }
   if (state.labMode === mode) { recoverPlace(panel); return; }
   historySave(true);
   stopAudio();
@@ -8453,9 +8461,17 @@ document.addEventListener("pointerdown", (e) => {
 }, { passive: true, capture: true });
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-tab]");
-  if (t) { e.preventDefault(); go(t.dataset.tab, null, null, { keepIfSame: true }); return; }
-  const labOpen = e.target.closest("[data-lab-open]");
-  if (labOpen) { e.preventDefault(); state.labMode = labOpen.dataset.labOpen; if (state.labMode === "shadow") { state.shdTab = "videos"; state.shdLesson = false; } go("speak", null, "labPanel"); return; }
+    if (t) { e.preventDefault();
+      if (t.dataset.tab === "speak" && state.tab === "speak" &&
+          state.labMode === "shadow" && state.shdLesson) { setLabMode("shadow"); return; }
+      go(t.dataset.tab, null, null, { keepIfSame: true }); return; }
+    const labOpen = e.target.closest("[data-lab-open]");
+    if (labOpen) { e.preventDefault();
+      const mode = labOpen.dataset.labOpen;
+      if (mode === "shadow") { state.shdTab = "videos"; state.shdLesson = false; }
+      if (state.tab === "speak") { state.labMode = mode; drawLabPanel("#labPanel"); historySave(false); }
+      else go("speak", null, "labPanel", { labMode: mode });
+      return; }
   const sv = e.target.closest("[data-survival-open]");
   if (sv) {
     e.preventDefault();
@@ -8855,7 +8871,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -8877,12 +8893,21 @@ function releaseAllMic(){
 async function getMicStream(constraints){
   releaseAllMic();
   await new Promise(r=>setTimeout(r,350));
-  try{ return registerMicStream(await navigator.mediaDevices.getUserMedia(constraints)); }
+  const once = () => Promise.race([
+    navigator.mediaDevices.getUserMedia(constraints),
+    new Promise((_, reject) => setTimeout(() => {
+      const e = new Error("mic timeout"); e.name = "AbortError"; reject(e);
+    }, 12000))]);
+  try{ return registerMicStream(await once()); }
   catch(e){
-    if(e && (e.name==="NotReadableError"||e.name==="AbortError"||e.name==="NotAllowedError")){
-      releaseAllMic();
-      await new Promise(r=>setTimeout(r,1200));
-      return registerMicStream(await navigator.mediaDevices.getUserMedia(constraints));
+    if(e && (e.name==="NotReadableError"||e.name==="AbortError")){
+      for (const wait of [700, 1800]) {
+        releaseAllMic();
+        await new Promise(r=>setTimeout(r,wait));
+        try{ return registerMicStream(await once()); }
+        catch(e2){ e = e2;
+          if(!(e && (e.name==="NotReadableError"||e.name==="AbortError"))) throw e; }
+      }
     }
     throw e;
   }
@@ -8907,10 +8932,16 @@ function sttIsHuaweiLike() {
     !!window.AndroidBridge;
 }
 function sttRememberFail(key) {
-  try { localStorage.setItem(key, "1"); } catch (e) {}
+  try { localStorage.setItem(key, String(Date.now())); } catch (e) {}
 }
 function sttHasFailed(key) {
-  try { return localStorage.getItem(key) === "1"; } catch (e) { return false; }
+  try {
+    const v = Number(localStorage.getItem(key) || 0);
+    if (!v || Date.now() - v > 24 * 60 * 60 * 1000) {
+      localStorage.removeItem(key); return false;
+    }
+    return true;
+  } catch (e) { return false; }
 }
 
 /* ===== Durable one-time voice package store =====
@@ -9280,6 +9311,10 @@ async function transcribePcmChunks(chunks, sampleRate, onStatus) {
   return finals.join(" ").replace(/\s+/g, " ").trim();
 }
 async function transcribeAudioBlob(blob, onStatus) {
+  if (opts.isStopped && opts.isStopped()) {
+    stream.getTracks().forEach(t => t.stop()); unregisterMicStream(stream);
+    throw sttError("stopped", "stopped");
+  }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) throw sttError("unsupported", "ဒီဖုန်းမှာ အသံစစ်တာ မရပါ။");
   const ctx = new AC();
@@ -9339,10 +9374,12 @@ function nativeSpeech(opts) {
     };
     window.__srError = code => done(reject,
       sttError(code === "not-allowed" ? "mic-denied" : "native-failed", String(code)));
-    if (opts.registerStop) opts.registerStop(() => {
+    const cleanup = () => {
       try { window.AndroidBridge.stopRecognition(); } catch (e) {}
       done(reject, sttError("stopped", "stopped"));
-    });
+    };
+    window.__micCleanups.add(cleanup);
+    if (opts.registerStop) opts.registerStop(cleanup);
     if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (ဖုန်း အသံဝန်ဆောင်မှုကို သုံးနေတယ်)", "listening");
     try { window.AndroidBridge.startRecognition("de-DE"); }
     catch (e) { done(reject, sttError("native-failed", String(e))); }
@@ -9409,6 +9446,7 @@ function webSpeech(opts) {
 }
 async function voskSpeech(opts) {
   const model = await loadVoskModel(opts.onStatus);
+  if (opts.isStopped && opts.isStopped()) throw sttError("stopped", "stopped");
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
     throw sttError("unsupported", "ဒီဖုန်းမှာ မိုက်ခရိုဖုန်း မရပါ။");
   let stream;
@@ -9421,9 +9459,8 @@ async function voskSpeech(opts) {
       throw sttError("mic-busy", "မိုက်ခရိုဖုန်း အလုပ်ရှုပ်နေတယ်။ တခြား အသံသွင်း/ဖုန်းခေါ် App တွေပိတ်ပြီး ထပ်နှိပ်ပါ။");
     if (name === "NotFoundError" || name === "OverconstrainedError")
       throw sttError("mic-none", "မိုက်ခရိုဖုန်း မတွေ့ပါ။ နားကြပ်/မိုက် စစ်ပြီး ထပ်နှိပ်ပါ။");
-    if ((name === "NotAllowedError" || name === "SecurityError") &&
-        !window.AndroidBridge)
-      throw sttError("mic-denied", "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ Browser setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။");
+    if (name === "NotAllowedError" || name === "SecurityError")
+      throw sttError("mic-denied", "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် မရပါ။ App setting မှာ Microphone ကို Allow လုပ်ထားမထား စစ်ပြီး ထပ်နှိပ်ပါ။");
     throw sttError("mic-blocked", "မိုက်ခရိုဖုန်း ဖွင့်မရသေးပါ။ ခဏစောင့်ပြီး Record ထပ်နှိပ်ပါ။ မရရင် App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။");
   }
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -9469,7 +9506,10 @@ async function voskSpeech(opts) {
       resolve({ text, engine: "on-device", seconds,
         audioUrl: opts.keepAudio ? pcmToWavUrl(pcm, ctx.sampleRate) : null });
     };
-    if (opts.registerStop) opts.registerStop(() => { finish(); });
+    const cleanup = () => { finish(); };
+    window.__micCleanups.add(cleanup);
+    const origFinish = finish;
+    if (opts.registerStop) opts.registerStop(cleanup);
     proc.onaudioprocess = e => {
       const data = e.inputBuffer.getChannelData(0);
       const copy = new Float32Array(data);
@@ -9492,13 +9532,47 @@ async function voskSpeech(opts) {
 }
 async function speechToTextDe(opts) {
   opts = opts || {};
+  /* Register Stop synchronously, before model load / mic grant, so a
+     tap during "preparing" is never lost and the button never sticks. */
+  let innerStop = null, stopPressed = false;
+  const userRegisterStop = opts.registerStop;
+  opts = Object.assign({}, opts, {
+    isStopped: () => stopPressed,
+    registerStop: fn => { innerStop = fn; if (stopPressed && fn) fn(); }
+  });
+  if (userRegisterStop) userRegisterStop(() => {
+    stopPressed = true; if (innerStop) innerStop();
+  });
   stopAudio();
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   /* AI partner: native recognizer often never finalizes a full sentence
      on Huawei and Stop discarded the partial, while short Words worked.
      Go straight to on-device Vosk for AI so partials stream, Stop keeps
      the transcript, and no TTS overlaps recognition. */
-  if (opts.preferOnDevice) return voskSpeech(opts);
+  const micUsable = window.isSecureContext && navigator.mediaDevices &&
+    navigator.mediaDevices.getUserMedia;
+  window.__voiceDiag = { secure: !!window.isSecureContext,
+    bridge: !!window.AndroidBridge, micUsable: !!micUsable,
+    preferOnDevice: !!opts.preferOnDevice, at: Date.now() };
+  if (opts.preferOnDevice && micUsable) {
+    try { return await voskSpeech(opts); }
+    catch (e) {
+      window.__voiceDiag.voskError = (e && (e.code || e.name)) || "unknown";
+      /* WebView mic can report busy while Android itself can record:
+         try the native bridge once before telling the learner the
+         microphone is busy. Never after the learner pressed Stop. */
+      if (!stopPressed && window.AndroidBridge &&
+          window.AndroidBridge.startRecognition && e &&
+          (e.code === "mic-busy" || e.code === "mic-denied")) {
+        releaseAllMic();
+        await new Promise(r => setTimeout(r, 600));
+        window.__voiceDiag.fallback = "native";
+        return nativeSpeech(opts);
+      }
+      throw e;
+    }
+  }
+  if (stopPressed) throw sttError("stopped", "stopped");
   const bridge = window.AndroidBridge;
   if (bridge && typeof bridge.startRecognition === "function" &&
       !sttHasFailed("lernen-sr-native-fail")) {
@@ -10099,7 +10173,9 @@ function shdPlayerBoxHtml() {
     '<span class="yt-facade-title">' + esc(ytTitle()) + '</span>' +
     '<small>' + (state.ytTime > 10 ? "ဆက်ကြည့်မယ် · Continue" : "နှိပ်ပြီး ကြည့်ပါ · Tap to watch") + '</small></button></div>' +
     '<div class="yt-ad-label" id="ytAdLabel" role="status" hidden></div>' +
-    '<div class="shd-now" id="shdNow" aria-live="off">' + shdNowHtml(null) + '</div>' +
+    ((state.ytSel || "").startsWith("tg:") || (state.ytSel || "").startsWith("fileurl:") ||
+     (state.ytSel || "").startsWith("localfile:") || (state.ytSel || "").startsWith("custom:")
+      ? "" : '<div class="shd-now" id="shdNow" aria-live="off">' + shdNowHtml(null) + '</div>') +
     '</div></div>';
 }
 function shdTabsHtml() {
@@ -10155,6 +10231,8 @@ function shdRecord(lineEl, l, btn) {
   const normW = t => String(t || "").toLowerCase()
     .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue")
     .replace(/ß/g, "ss").replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean);
+  try { ytCmd("pauseVideo", []); state.ytPlaying = false; } catch (e) {}
+  releaseAllMic();
   speechToTextDe({
     maxMs: 20000, silenceMs: 1800, keepAudio: true, preferOnDevice: true,
     registerStop: fn => { stopFn = fn; },
@@ -10234,7 +10312,7 @@ function shdRecord(lineEl, l, btn) {
       '<button class="shd-pill" data-shd-next>Next sentence →</button></div>';
     const ab = out && out.querySelector("[data-shd-ab]");
     if (ab) ab.addEventListener("click", () => {
-      speakGerman(ab.dataset.shdAb);
+      speak(ab.dataset.shdAb, false);
       const you = out.querySelector("[data-shd-you]");
       if (you) setTimeout(() => { you.currentTime = 0; you.play().catch(() => {}); },
         Math.max(1200, want.length * 480));
@@ -10661,16 +10739,18 @@ function shdManualHtml() {
   return '<div class="shd-manual">' +
     '<div class="card"><h4>ကိုယ်တိုင် shadowing လုပ်ရန်</h4>' +
     '<p>' + (isTg
-      ? "Telegram post ကို ဒီမှာ ပြထားတယ်။ Video ဖွင့်ပြီး နားထောင်ပါ၊ အောက်မှာ ဝါကျရေးထည့်ပြီး Record နဲ့ တိုက်စစ်လို့ရတယ်။ (Telegram post shown here. Play it, type a sentence below, then Record.)"
+      ? "Telegram video တချို့က App ထဲမှာပဲ ဖွင့်လို့ရတယ် (အပေါ်မှာ VIEW IN TELEGRAM ပြရင် ဒီ post က အဲဒီလိုပါ)။ အဲဒီအခါ Telegram မှာ video ကို download လုပ်ပြီး အောက်က ခလုတ်နဲ့ ဖုန်းထဲက video ကို ရွေးပါ။ ဒီ app ထဲမှာပဲ တန်းဖွင့်ပြီး Shadowing လုပ်လို့ရမယ်။ (Some Telegram videos only play inside Telegram. Download it there, then pick the phone video below to shadow it here.)"
       : isFile
       ? "Video ကို ဖွင့်ပြီး နားထောင်ပါ။ ဝါကျရေးထည့်ပြီး Record နဲ့ တိုက်စစ်လို့ရတယ်။ (Play the video, type a sentence, then Record.)"
       : "ဒီ video အတွက် မြန်မာ ဝါကျလိုင်း မရှိသေးပါ။ German caption ရရင် အလိုအလျောက် ပေါ်မယ်။ မရရင် ဝါကျကိုယ်တိုင်ရေးပြီး Record လုပ်လို့ရတယ်။ (No Burmese lines yet. German captions appear if available, otherwise type a sentence and Record.)") +
     '</p>' +
-    '<div class="shd-ab">' +
+    (isTg ? '<button type="button" class="shd-make" id="shdTgFileBtn">📁 Phone video ရွေးမယ် · Pick downloaded video</button>' +
+      '<input type="file" id="shdTgFileInput" accept="video/*" hidden aria-label="Choose a downloaded Telegram video" />' : "") +
+    (isTg ? "" : '<div class="shd-ab">' +
     '<button type="button" id="shdAbA">A မှတ်' + (shdAbLoop.a != null ? " (" + shdFmt(shdAbLoop.a) + ")" : "") + '</button>' +
     '<button type="button" id="shdAbB">B မှတ်' + (shdAbLoop.b != null ? " (" + shdFmt(shdAbLoop.b) + ")" : "") + '</button>' +
     '<button type="button" id="shdAbLoop" aria-pressed="' + shdAbLoop.on + '">A-B Loop ' + (shdAbLoop.on ? "ဖွင့်ထား" : "ပိတ်ထား") + '</button></div>' +
-    '<p class="small" style="margin-top:8px">A နဲ့ B ကြား ထပ်ခါထပ်ခါ နားထောင်ပြီး လိုက်ပြောပါ။ Speed ခလုတ်နဲ့ နှေးအောင်လည်း လုပ်လို့ရတယ်။</p></div>' +
+    '<p class="small" style="margin-top:8px">A နဲ့ B ကြား ထပ်ခါထပ်ခါ နားထောင်ပြီး လိုက်ပြောပါ။ Speed ခလုတ်နဲ့ နှေးအောင်လည်း လုပ်လို့ရတယ်။</p></div>') +
     '<div class="card"><h4>ဝါကျထည့်ရန် · Add a sentence</h4>' +
     '<textarea id="shdSentInput" rows="2" placeholder="German ဝါကျ ရေးပါ (ဥပမာ Ich lerne Deutsch.)" aria-label="German sentence"></textarea>' +
     '<button type="button" class="shd-make" id="shdSentAdd">ထည့်မယ် · Add</button>' +
@@ -10693,6 +10773,19 @@ function shdSaveSentences(list) {
 function shdWireManual(box) {
   if (!box || box.dataset.shdManualWired) return;
   box.dataset.shdManualWired = "1";
+  box.addEventListener("change", e => {
+    if (e.target.id !== "shdTgFileInput") return;
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (shdLocalFileUrl) { try { URL.revokeObjectURL(shdLocalFileUrl); } catch (err) {} }
+    shdLocalFileUrl = URL.createObjectURL(f);
+    shdLocalFileName = f.name || "Telegram video";
+    const d = shdLibData(); d.my = d.my || [];
+    const id = "file-" + Date.now();
+    d.my.unshift({ id: id, kind: "localfile", title: shdLocalFileName, sentences: [] });
+    shdLibSave(d);
+    shdOpenLesson("localfile:" + encodeURIComponent(shdLocalFileName));
+  });
   const nowT = () => {
     const v = document.getElementById("shdVideoEl");
     if (v && isFinite(v.currentTime)) return v.currentTime;
@@ -10700,6 +10793,11 @@ function shdWireManual(box) {
     return state.ytTime || 0;
   };
   box.addEventListener("click", e => {
+    if (e.target.closest("#shdTgFileBtn")) {
+      const inp = document.getElementById("shdTgFileInput");
+      if (inp) inp.click();
+      return;
+    }
     const sel = state.ytSel || "", d = shdLibData();
     const mine = (d.my || []).find(m => shdMySel(m) === sel);
     const sentences = mine ? (mine.sentences || []) : ((d.manual || {})[sel] || []);
@@ -10761,6 +10859,10 @@ function shdTryCaptions(sel) {
   }).catch(() => {});
 }
 function shdLessonHtml() {
+  const sel = state.ytSel || "";
+  const isTg = sel.startsWith("tg:");
+  const isManual = isTg || sel.startsWith("fileurl:") ||
+    sel.startsWith("localfile:") || sel.startsWith("custom:");
   const v = ytVideoById(state.ytSel);
   const mine = shdMyEntry(state.ytSel || "");
   const title = v ? v.title : (mine && mine.title ? mine.title : "ကိုယ့် video · Your video");
@@ -10770,14 +10872,15 @@ function shdLessonHtml() {
     '<button class="shd-mybtn" id="shdMy" aria-pressed="' + shdShowMy + '">မြန်မာ</button>' +
     '<span class="shd-count" id="shdCount">–/' + (ytSubLines ? ytSubLines.length : "–") + '</span></div>' +
     shdPlayerBoxHtml() +
+    (isTg ? "" :
     '<div class="shd-controls"><button class="shd-nav" id="shdPrev" aria-label="Previous line">‹</button>' +
     '<button class="shd-play" id="shdPlay" aria-label="Play or pause">▶</button>' +
     '<button class="shd-nav" id="shdNext" aria-label="Next line">›</button>' +
     '<button class="shd-ctl" id="shdRepeat">↻<small>Repeat</small></button>' +
     '<button class="shd-ctl" id="shdTurn" aria-pressed="' + shdYourTurn + '">🎤<small>Your turn</small></button>' +
-    '<button class="shd-ctl" id="shdSpeed">' + shdSpeed + 'x<small>Speed</small></button></div>' +
-    ytOffsetHtml() +
-    '<div class="shd-green" id="shdGreen">သင့်အလှည့် (လိုက်ပြောပါ)<i></i></div>' +
+    '<button class="shd-ctl" id="shdSpeed">' + shdSpeed + 'x<small>Speed</small></button></div>') +
+    (isManual ? "" : ytOffsetHtml()) +
+    (isTg ? "" : '<div class="shd-green" id="shdGreen">သင့်အလှည့် (လိုက်ပြောပါ)<i></i></div>') +
     '<div class="shd-lines" id="shdLines"></div>' +
     '<div class="shd-rec" id="shdRec"><div id="recout-labshadow"></div></div></div>';
 }
@@ -13095,12 +13198,40 @@ function ytLoad(autoplay, startSec) {
     ytClockBase = { t: startSec || 0, at: Date.now() + 1500 };
     stopAudio();
     if (sel0.startsWith("tg:")) {
-      /* Official Telegram post embed. Playback inside it is
-         Telegram's own player; A-B/speed apply to file videos. */
-      box.innerHTML = '<iframe id="shdTgFrame" src="https://t.me/' +
-        esc(sel0.slice(3)) + '?embed=1" title="Telegram post" ' +
-        'style="width:100%;height:100%;border:0;background:#0b2e1f" ' +
-        'allow="autoplay; encrypted-media; picture-in-picture"></iframe>';
+      /* Small public Telegram videos carry a direct CDN file in the
+         embed HTML; try to play that file directly in this app.
+         CORS or app-only posts fall back to the official embed, and
+         the manual card then offers the phone-file route. */
+      const tgPath = sel0.slice(3);
+      const showEmbed = () => {
+        if (state.ytSel !== sel0) return;
+        box.innerHTML = '<iframe id="shdTgFrame" src="https://t.me/' +
+          esc(tgPath) + '?embed=1&mode=tme" title="Telegram post" ' +
+          'style="width:100%;height:100%;border:0;background:#fff" ' +
+          'allow="autoplay; encrypted-media; picture-in-picture"></iframe>';
+      };
+      box.innerHTML = '<div style="display:grid;place-items:center;height:100%;color:#fff;padding:16px;text-align:center">Telegram video ဖွင့်နေတယ်…</div>';
+      const ctrl = window.AbortController ? new AbortController() : null;
+      const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, 4000);
+      fetch("https://t.me/" + tgPath + "?embed=1&mode=tme",
+          ctrl ? { signal: ctrl.signal } : {})
+        .then(r => r.ok ? r.text() : Promise.reject(new Error("tg")))
+        .then(html => {
+          clearTimeout(timer);
+          if (state.ytSel !== sel0) return;
+          const m = html.match(/<video[^>]+src="([^"]+)"/) ||
+                    html.match(/<source[^>]+src="([^"]+)"/);
+          if (!m) { showEmbed(); return; }
+          const src = m[1].replace(/&amp;/g, "&");
+          box.innerHTML = '<video id="shdVideoEl" src="' + esc(src) +
+            '" controls playsinline style="width:100%;height:100%;background:#000"></video>';
+          const vel = document.getElementById("shdVideoEl");
+          if (vel) {
+            vel.addEventListener("timeupdate", () => { state.ytTime = vel.currentTime; });
+            vel.play().catch(() => {});
+          }
+        })
+        .catch(() => { clearTimeout(timer); showEmbed(); });
     } else {
       const src = sel0.startsWith("fileurl:")
         ? decodeURIComponent(sel0.slice(8)) : (shdLocalFileUrl || "");
@@ -21702,9 +21833,9 @@ render();
      stale browser/PWA copy gets the update bar below. */
   let dismissed = "";
   try { dismissed = localStorage.getItem("lernen-update-dismissed") || ""; } catch (e) {}
-  let lastCheck = Date.now();
+  let lastCheck = 0;
   async function checkNewBuild() {
-    if (Date.now() - lastCheck < 60000) return;
+    if (Date.now() - lastCheck < 15000) return;
     lastCheck = Date.now();
     try {
       const url = "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/?vcheck=" + Date.now();
@@ -21728,6 +21859,9 @@ render();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) checkNewBuild();
   });
+  window.addEventListener("pageshow", checkNewBuild);
+  window.addEventListener("focus", checkNewBuild);
+  setTimeout(checkNewBuild, 1200);
 })();
 
 if (initialPlace && initialPlace.scrollY) scrollToPlace(initialPlace.scrollY);
@@ -21842,7 +21976,9 @@ if (initialPlace && initialPlace.tab === "speak" &&
     if ("serviceWorker" in navigator &&
         (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("sw.js").catch(function () {});
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+          .then(function (reg) { if (reg.update) reg.update().catch(function () {}); })
+          .catch(function () {});
       });
     }
   } catch (e) {}
