@@ -8690,8 +8690,38 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1";
 window.__APP_BUILD = APP_BUILD;
+
+/* Global microphone lifecycle: one owner at a time. Every stream and
+   recorder registers here so Read aloud / AI / Words never report a
+   false "microphone busy" caused by this app itself. */
+window.__micStreams = window.__micStreams || new Set();
+window.__micCleanups = window.__micCleanups || new Set();
+function registerMicStream(stream){ if(stream) window.__micStreams.add(stream); return stream; }
+function unregisterMicStream(stream){ if(stream) window.__micStreams.delete(stream); }
+function releaseAllMic(){
+  try{ if(window.AndroidBridge && AndroidBridge.stopRecognition) AndroidBridge.stopRecognition(); }catch(e){}
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  try{ stopAudio(); }catch(e){}
+  [...window.__micCleanups].forEach(fn=>{try{fn()}catch(e){}});
+  window.__micCleanups.clear();
+  [...window.__micStreams].forEach(st=>{try{st.getTracks().forEach(t=>t.stop())}catch(e){}});
+  window.__micStreams.clear();
+}
+async function getMicStream(constraints){
+  releaseAllMic();
+  await new Promise(r=>setTimeout(r,350));
+  try{ return registerMicStream(await navigator.mediaDevices.getUserMedia(constraints)); }
+  catch(e){
+    if(e && (e.name==="NotReadableError"||e.name==="AbortError")){
+      releaseAllMic();
+      await new Promise(r=>setTimeout(r,700));
+      return registerMicStream(await navigator.mediaDevices.getUserMedia(constraints));
+    }
+    throw e;
+  }
+}
 const VOSK_BASE = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ||
     location.hostname === "nyihtut6667-hub.github.io"
   ? "assets/vosk/"
@@ -8962,7 +8992,7 @@ async function voskSpeech(opts) {
     throw sttError("unsupported", "ဒီဖုန်းမှာ မိုက်ခရိုဖုန်း မရပါ။");
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: {
+    stream = await getMicStream({ audio: {
       echoCancellation: true, noiseSuppression: true } });
   } catch (e) {
     throw sttError("mic-denied",
@@ -8996,7 +9026,7 @@ async function voskSpeech(opts) {
       if (stopped) return; stopped = true;
       if (timer) clearInterval(timer);
       try { proc.disconnect(); source.disconnect(); } catch (e) {}
-      stream.getTracks().forEach(t => t.stop());
+      stream.getTracks().forEach(t => t.stop()); unregisterMicStream(stream);
       try { rec.retrieveFinalResult(); } catch (e) {}
       await new Promise(r => setTimeout(r, 800));
       try { rec.remove(); } catch (e) {}
@@ -13211,7 +13241,7 @@ function wireReading(reading) {
   function stopCapture() {
     if (timer) { clearInterval(timer); timer = null; }
     if (recorder) { try { recorder.stop(); } catch (e) {} recorder = null; }
-    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    if (stream) { stream.getTracks().forEach(t => t.stop()); unregisterMicStream(stream); stream = null; }
     if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
     bars.forEach(b => b.classList.remove("on"));
     if (live) live.hidden = true;
@@ -13277,9 +13307,23 @@ function wireReading(reading) {
           });
           const pct = targetWords.length
             ? Math.round(matched / targetWords.length * 100) : 0;
-          el.innerHTML = "ကြားရတာ: <strong class=\"font-de\">" + esc(text) +
-            "</strong><br>စာပိုဒ်ထဲက စကားလုံး " + matched + " / " + targetWords.length +
-            " လုံး မှန်မှန်ကြားရတယ် (" + pct + "%)။";
+          const heardLeft = Object.assign({}, heardSet);
+          const missing = [];
+          targetWords.forEach(w2 => { if (heardLeft[w2] > 0) heardLeft[w2]--; else if (!missing.includes(w2)) missing.push(w2); });
+          const extra = Object.keys(heardLeft).filter(w2 => heardLeft[w2] > 0);
+          const tricky = missing.filter(w2 => w2.length >= 7 || /sch|ch|ei|ie|eu|ae|oe|ue|ss/.test(w2)).slice(0, 8);
+          const verdict = pct >= 90 ? "အရမ်းကောင်းတယ်။ စာပိုဒ်ကို မှန်မှန်ဖတ်နိုင်ပြီ။"
+            : pct >= 70 ? "ကောင်းတယ်။ အောက်က စကားလုံးတွေကို ပြင်ဖတ်ရင် ပိုမှန်မယ်။"
+            : pct >= 45 ? "တစ်ဝက်လောက် မှန်တယ်။ ဖြည်းဖြည်းချင်း တစ်ဝါကျစီ ပြန်ဖတ်ပါ။"
+            : "ဒီတစ်ခါ သိပ်မကြားရပါ။ Listen slow နားထောင်ပြီး တစ်ဝါကျစီ လိုက်ဖတ်ပါ။";
+          el.innerHTML = "ကြားရတာ: <strong class=\"font-de\">" + esc(text) + "</strong>" +
+            "<br><strong>ဖတ်တာ မှန်နှုန်း (reading accuracy): " + pct + "%</strong> (" + matched + " / " + targetWords.length + " လုံး)" +
+            "<br>" + verdict +
+            (missing.length ? "<br>ပြင်ဖတ်ရန် စကားလုံး: <strong class=\"font-de\">" + esc(missing.slice(0, 12).join(", ")) + "</strong>" : "<br>လွတ်သွားတဲ့ စကားလုံး မရှိပါ။") +
+            (tricky.length ? "<br>ခက်တဲ့ အသံတွေ: <strong class=\"font-de\">" + esc(tricky.join(", ")) + "</strong> (sch/ch/ei/ie ကို ဖြည်းဖြည်း ခွဲဖတ်ပါ)" : "") +
+            (extra.length ? "<br>အပိုကြားရတာ: <span class=\"font-de\">" + esc(extra.slice(0, 8).join(", ")) + "</span>" : "") +
+            '<div class="btnrow"><button class="btn" data-speak-slow="' + esc(reading.sentences.map(x => x.de).join(" ")) + '">▶ Listen slow</button>' +
+            '<button class="btn" data-speak="' + esc(reading.sentences.map(x => x.de).join(" ")) + '">🔊 Listen correct</button></div>';
         }).catch(e => {
           const el = out.querySelector("[data-lesen-stt]");
           if (el) el.textContent = sttMessageMy(e);
@@ -13291,7 +13335,8 @@ function wireReading(reading) {
     }, 500);
   }
   async function start() {
-    stopAudio();
+    releaseAllMic();
+    await new Promise(r => setTimeout(r, 350));
     out.innerHTML = "";
     if (recOut) recOut.innerHTML = "";
     phase = "asking";
@@ -13314,7 +13359,7 @@ function wireReading(reading) {
           out.innerHTML = '<div class="scorebox mid" role="alert">🎤 Microphone did not answer. ' +
             'Tap Start reading aloud again and tap Allow. · မိုက်ခရိုဖုန်း အဖြေမရပါ (ထပ်နှိပ်ပြီး Allow ကို နှိပ်ပါ)။</div>';
         }, 20000);
-        navigator.mediaDevices.getUserMedia({
+        getMicStream({
           audio: { echoCancellation: true, noiseSuppression: true }
         }).then((st) => {
           if (done || askId !== askSeq) { st.getTracks().forEach(t => t.stop()); return; }
@@ -20416,7 +20461,7 @@ function wireAiPartner() {
       return;
     }
     try {
-      aiRecStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      aiRecStream = await getMicStream({ audio: true });
     } catch (e) {
       out.innerHTML = '<p class="small muted">မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ browser setting မှာ ခွင့်ပြုပါ။</p>';
       return;
