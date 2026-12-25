@@ -8690,7 +8690,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice1";
 window.__APP_BUILD = APP_BUILD;
 const VOSK_BASE = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ||
     location.hostname === "nyihtut6667-hub.github.io"
@@ -9035,6 +9035,12 @@ async function voskSpeech(opts) {
 async function speechToTextDe(opts) {
   opts = opts || {};
   stopAudio();
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  /* AI partner: native recognizer often never finalizes a full sentence
+     on Huawei and Stop discarded the partial, while short Words worked.
+     Go straight to on-device Vosk for AI so partials stream, Stop keeps
+     the transcript, and no TTS overlaps recognition. */
+  if (opts.preferOnDevice) return voskSpeech(opts);
   const bridge = window.AndroidBridge;
   if (bridge && typeof bridge.startRecognition === "function" &&
       !sttHasFailed("lernen-sr-native-fail")) {
@@ -20368,13 +20374,16 @@ function wireAiPartner() {
     };
     out.innerHTML = '<p class="small muted">ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။</p>';
     speechToTextDe({
-      maxMs: 45000, silenceMs: 2500, keepAudio: true,
+      maxMs: 30000, silenceMs: 1800, keepAudio: true, preferOnDevice: true,
       registerStop: fn => { stopFn = fn; },
       onStatus: t => { out.innerHTML =
         '<p class="small muted">' + esc(t) + '</p><div class="voice-level" aria-hidden="true">' +
         "<span></span>".repeat(8) + "</div>"; },
-      onPartial: t => { if (t) out.innerHTML =
-        '<p class="small muted">ကြားနေရတယ်: <span class="font-de">' + esc(t) + "</span></p>"; },
+      onPartial: t => { if (!t) return;
+        const inp = document.getElementById("aiInput");
+        if (inp) inp.value = t;
+        out.innerHTML =
+        '<p class="small muted">ကြားနေရတယ်: <span class="font-de">' + esc(t) + "</span><br>ပြောပြီးရင် ရပ်မယ် နှိပ်ပါ။ စာကို အောက်မှာ စစ်ပြီး ပို့နိုင်တယ်။</p>"; },
       onLevel: (rms, sec) => {
         const bars = out.querySelectorAll(".voice-level span");
         const on = Math.min(8, Math.round(rms * 40));
@@ -20390,7 +20399,13 @@ function wireAiPartner() {
         (res.audioUrl ? '<audio controls src="' + res.audioUrl + '"></audio>' : "");
     }).catch(e => {
       reset();
-      out.innerHTML = '<p class="small muted">' + esc(sttMessageMy(e)) + "</p>";
+      const inp = document.getElementById("aiInput");
+      const kept = inp && inp.value.trim();
+      out.innerHTML = '<p class="small muted">' + esc(sttMessageMy(e)) +
+        (kept ? "<br>ကြားထားတဲ့စာကို input ထဲမှာ ထားပေးထားတယ်။ စစ်ပြီး ပို့မယ် နှိပ်နိုင်တယ်။" : "") +
+        '</p><button class="btn" type="button" id="aiMicRetry">အသံ ထပ်စမ်းမယ်</button>';
+      const rb = document.getElementById("aiMicRetry");
+      if (rb) rb.addEventListener("click", () => micBtn.click());
     });
   });
   const recBtn = document.getElementById("aiRecord");
