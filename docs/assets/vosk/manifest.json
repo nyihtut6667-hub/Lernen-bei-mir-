@@ -1,1 +1,230 @@
-{"model": "vosk-model-small-de-0.15", "license": "Apache-2.0", "bytes": 46376344, "b64Chars": 61835128, "chunks": 30, "libBytes": 5804767, "libB64Chars": 7739692, "libChunks": 4}
+{
+ "schema": 2,
+ "version": "vosk-de-0.15-store1",
+ "model": "vosk-model-small-de-0.15",
+ "license": "Apache-2.0",
+ "lib": {
+  "bytes": 5804767,
+  "b64Chars": 7739692,
+  "sha256": "29504515526e974f4cb053cf08811c4de5fb2a74007c0a5a957db50eaa8d5d0c",
+  "chunks": [
+   {
+    "name": "lib-00.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "7824170ea9c2c884df546193dd58820a06dbd45e7bc66e2deee3860fcef29d5b"
+   },
+   {
+    "name": "lib-01.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "84f8f83b2335382e572a5d6e582c2bff0a0ea7416a3b3f0305b7587143720a79"
+   },
+   {
+    "name": "lib-02.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "46f8ab7cdc2fd56b91f16f083101815e74fe23aee8d426822087910932128cab"
+   },
+   {
+    "name": "lib-03.b64",
+    "b64Chars": 1448236,
+    "bytes": 1086175,
+    "sha256": "96caa61782f2e7b33dfd8c70a4707a336d7183007c4483612b83e82ce15fe3f2"
+   }
+  ]
+ },
+ "modelPackage": {
+  "bytes": 46376344,
+  "b64Chars": 61835128,
+  "sha256": "b62f0a6a93b1108cb05fdb6c3041a6a6f34c0b5c60f8f3d361c1c023ddbeff85",
+  "chunks": [
+   {
+    "name": "model-00.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "9b9f52a48d528052235b42980f4ed34cad75e7c0c60a12b76276863d3dc4ed9c"
+   },
+   {
+    "name": "model-01.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "03e5a82457e89820729b4183b3b3eea1a9979710a4d92c8f334df8eb4d73e8b4"
+   },
+   {
+    "name": "model-02.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "0fcb2e0110f7681791805adeacec7b235dc30c68210b5f10cfae52a6fe0db534"
+   },
+   {
+    "name": "model-03.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "869161225701f07878083a16a5c926627061c7a914a792c50437ef6340a61f77"
+   },
+   {
+    "name": "model-04.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "3fe139c0161412ff95b99804749fef421f8a93023dfa023c6a633a0fa3dd73df"
+   },
+   {
+    "name": "model-05.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "3c183b376ebf63f87eed01b18f806438f712a1e28951a26d357186adfe1ec6d8"
+   },
+   {
+    "name": "model-06.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "87aeae47f33df4c7174df759772e767415db27a4eb344faaf75c22f3c2ae2949"
+   },
+   {
+    "name": "model-07.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "e73630894999d0e82ef39ac38591cefd42783e3afa4a6561884a2c5d721cb7f9"
+   },
+   {
+    "name": "model-08.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "ff77f268e26403aadf3956724bdff5f0f1cf3e9b4a9a77cb29aa65dbb1dcd11c"
+   },
+   {
+    "name": "model-09.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "ebce1592a58a7f9e4d2d9ccc6644087d0b337f6dc2f8d38e1106b035fd15e38f"
+   },
+   {
+    "name": "model-10.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "7a7e5f965e68af6dbc6963eced41a8b8ee2148038ac009fe0b938fd0465cd4b8"
+   },
+   {
+    "name": "model-11.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "07e20b1b2642828d3a655cdc023b5357370a75f3a853d1ce6db262f521cc152b"
+   },
+   {
+    "name": "model-12.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "190210b2238df11713d3306651f5465e433e2286b12c7e7f54f75eaf00494582"
+   },
+   {
+    "name": "model-13.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "bdf94d498e4d96caba4077785cba78b45faea5c2930889002aa748041b041a3a"
+   },
+   {
+    "name": "model-14.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "e10d7bba1262d4e859fb1cc0ad598359cba58784f1ec65904c56f3a001c4c7b2"
+   },
+   {
+    "name": "model-15.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "d7c1ea70a1f0c226486fed34bc6b4164d68a53cddec161fa8123c54822fdcfdb"
+   },
+   {
+    "name": "model-16.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "a6e797ad6892ffa389cec411484b6836ce44bcb659169f02311a38463e129813"
+   },
+   {
+    "name": "model-17.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "121b6261d55d3e6562e9d8b917db81a2b68f099fc09124c9abdabe72a2217fc6"
+   },
+   {
+    "name": "model-18.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "dab9952c3d7a606aa57b87f644291c81755084bb88180850859a3a42fa561b2b"
+   },
+   {
+    "name": "model-19.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "48d571eef89f9c36211dad58d4006ba1e5a72cd9f880792f431f857f99462fcc"
+   },
+   {
+    "name": "model-20.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "65abe9233d50402af89b37470d6f3aadf54c1e83743fb8d849d1580ee5162165"
+   },
+   {
+    "name": "model-21.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "32fe91e1daab052b39f5919f5049b60886b932949db82ac3114d6b8b6c816464"
+   },
+   {
+    "name": "model-22.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "eb5deb340ceb9ff9fe1eb8cd20c1b644934a08fdc424a2580b6ae26071f6bb92"
+   },
+   {
+    "name": "model-23.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "92804009a45bff6b6a41fbfd9ee09cff0f5f6a34c9a1f47e2bcb387d8b4212ef"
+   },
+   {
+    "name": "model-24.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "00a720af8a4e56f066e54b30fb2cfab680edbd5c53d990bb00a61254d6712e0c"
+   },
+   {
+    "name": "model-25.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "4f5697281820beb15d13f6a91d35451cde7ce7bb7551458dec4e23c9b24274a7"
+   },
+   {
+    "name": "model-26.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "ce62897fe68808605029d101f826c52ae0d0992a25b8dec7f2004d1ecfbe52bb"
+   },
+   {
+    "name": "model-27.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "82f9f7e70684175f5769d335c4cd0f72e710a907ee8b3e9af4d2fbf56a13a1a2"
+   },
+   {
+    "name": "model-28.b64",
+    "b64Chars": 2097152,
+    "bytes": 1572864,
+    "sha256": "0718380eb45b17b2b0d6f34356fd73d1204bafd4a9533169c2cd6bdea94ca71e"
+   },
+   {
+    "name": "model-29.b64",
+    "b64Chars": 1017720,
+    "bytes": 763288,
+    "sha256": "aa5907e47835b80ed0f3a22c5e2d3a1d3e44480d88eb50a17a6c0c66180fc16c"
+   }
+  ]
+ },
+ "bytes": 46376344,
+ "b64Chars": 61835128,
+ "chunks": 30,
+ "libBytes": 5804767,
+ "libB64Chars": 7739692,
+ "libChunks": 4
+}

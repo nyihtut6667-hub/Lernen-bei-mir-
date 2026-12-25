@@ -1606,9 +1606,23 @@ html[data-theme="light"] .bottomnav button{color:#54686e}
 html[data-theme="light"] .bottomnav button[aria-selected="true"]{background:#dcebe8;color:#0c3b3c}
 html[data-theme="light"] .tr-fab{background:rgba(255,255,255,.94);border-color:#d5e0e2;color:#12262b;box-shadow:0 14px 34px rgba(10,40,45,.18)}
 
-/* Dict always above tab bar (tab z60, Dict pill z90, panel z95). */
+/* Dict pill above tab bar; opened Dict is a full-screen sheet. */
 .tr-fab{z-index:90 !important}
-.tr-panel{z-index:95 !important;bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* Floating Dict opens as a clean full-screen sheet: whole screen,
+   results scroll inside, tab bar and lesson never cover actions. */
+.tr-panel{inset:0 !important;width:auto !important;height:var(--tr-vh,100dvh);
+  max-height:none !important;border:0;border-radius:0;z-index:200 !important;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(22px + env(safe-area-inset-bottom,0px));
+  background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.tr-panel>*{max-width:720px;margin-left:auto;margin-right:auto}
+.tr-panel .tr-head{position:sticky;top:calc(-16px - env(safe-area-inset-top,0px));z-index:2;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 0 10px;background:var(--bg)}
+.tr-panel .tr-input{min-height:64px;font-size:1.12rem}
+body.dict-open{overflow:hidden}
+html[data-theme="light"] .tr-panel{background:#edf1f2}
+html[data-theme="light"] .tr-panel .tr-head{background:#edf1f2}
+
 
 .lab-shadow-hero{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border-radius:22px;padding:18px;margin-top:12px;border:1.5px solid #c9a227;background:linear-gradient(155deg,#3a2f10,#171b1b 72%);color:#fff}
 .lab-shadow-hero b{display:block;font-size:1.15rem}
@@ -1707,7 +1721,7 @@ timers.push(setTimeout(dismiss,reduced?220:980));
     <button data-tr-from="en" aria-pressed="false">English</button>
     <button data-tr-from="de" aria-pressed="false">Deutsch</button>
   </div>
-  <textarea class="tr-input" id="trInput" maxlength="300" rows="3"
+  <textarea class="tr-input" id="trInput" maxlength="300" rows="2" enterkeyhint="search" autocomplete="off" autocapitalize="off"
     placeholder="စကားလုံး ရေးပါ… / Type a word or phrase… / Wort schreiben…"
     aria-label="Word or phrase to look up"></textarea>
   <div class="tr-tools">
@@ -8703,7 +8717,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -8739,11 +8753,15 @@ const VOSK_BASE = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ||
     location.hostname === "nyihtut6667-hub.github.io"
   ? "assets/vosk/"
   : "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/assets/vosk/";
-const VOSK_LIB_URL = VOSK_BASE + "vosk.js";
 const VOSK_LIB_FALLBACK = "https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js";
 const VOSK_MODEL_URL = "https://huggingface.co/Andesprit/vosk-small/resolve/main/vosk-model-small-de-0.15.tar.gz";
 const VOSK_MODEL_BYTES = 46376344;
+/* Embedded copy of manifest v2: lets a first download start (and a
+   corrupt chunk be repaired) even if manifest.json itself fails, and
+   lets the stored package be verified with zero network requests. */
+const VOSK_EMBEDDED_MANIFEST = {"schema":2,"version":"vosk-de-0.15-store1","model":"vosk-model-small-de-0.15","license":"Apache-2.0","lib":{"bytes":5804767,"b64Chars":7739692,"sha256":"29504515526e974f4cb053cf08811c4de5fb2a74007c0a5a957db50eaa8d5d0c","chunks":[{"name":"lib-00.b64","b64Chars":2097152,"bytes":1572864,"sha256":"7824170ea9c2c884df546193dd58820a06dbd45e7bc66e2deee3860fcef29d5b"},{"name":"lib-01.b64","b64Chars":2097152,"bytes":1572864,"sha256":"84f8f83b2335382e572a5d6e582c2bff0a0ea7416a3b3f0305b7587143720a79"},{"name":"lib-02.b64","b64Chars":2097152,"bytes":1572864,"sha256":"46f8ab7cdc2fd56b91f16f083101815e74fe23aee8d426822087910932128cab"},{"name":"lib-03.b64","b64Chars":1448236,"bytes":1086175,"sha256":"96caa61782f2e7b33dfd8c70a4707a336d7183007c4483612b83e82ce15fe3f2"}]},"modelPackage":{"bytes":46376344,"b64Chars":61835128,"sha256":"b62f0a6a93b1108cb05fdb6c3041a6a6f34c0b5c60f8f3d361c1c023ddbeff85","chunks":[{"name":"model-00.b64","b64Chars":2097152,"bytes":1572864,"sha256":"9b9f52a48d528052235b42980f4ed34cad75e7c0c60a12b76276863d3dc4ed9c"},{"name":"model-01.b64","b64Chars":2097152,"bytes":1572864,"sha256":"03e5a82457e89820729b4183b3b3eea1a9979710a4d92c8f334df8eb4d73e8b4"},{"name":"model-02.b64","b64Chars":2097152,"bytes":1572864,"sha256":"0fcb2e0110f7681791805adeacec7b235dc30c68210b5f10cfae52a6fe0db534"},{"name":"model-03.b64","b64Chars":2097152,"bytes":1572864,"sha256":"869161225701f07878083a16a5c926627061c7a914a792c50437ef6340a61f77"},{"name":"model-04.b64","b64Chars":2097152,"bytes":1572864,"sha256":"3fe139c0161412ff95b99804749fef421f8a93023dfa023c6a633a0fa3dd73df"},{"name":"model-05.b64","b64Chars":2097152,"bytes":1572864,"sha256":"3c183b376ebf63f87eed01b18f806438f712a1e28951a26d357186adfe1ec6d8"},{"name":"model-06.b64","b64Chars":2097152,"bytes":1572864,"sha256":"87aeae47f33df4c7174df759772e767415db27a4eb344faaf75c22f3c2ae2949"},{"name":"model-07.b64","b64Chars":2097152,"bytes":1572864,"sha256":"e73630894999d0e82ef39ac38591cefd42783e3afa4a6561884a2c5d721cb7f9"},{"name":"model-08.b64","b64Chars":2097152,"bytes":1572864,"sha256":"ff77f268e26403aadf3956724bdff5f0f1cf3e9b4a9a77cb29aa65dbb1dcd11c"},{"name":"model-09.b64","b64Chars":2097152,"bytes":1572864,"sha256":"ebce1592a58a7f9e4d2d9ccc6644087d0b337f6dc2f8d38e1106b035fd15e38f"},{"name":"model-10.b64","b64Chars":2097152,"bytes":1572864,"sha256":"7a7e5f965e68af6dbc6963eced41a8b8ee2148038ac009fe0b938fd0465cd4b8"},{"name":"model-11.b64","b64Chars":2097152,"bytes":1572864,"sha256":"07e20b1b2642828d3a655cdc023b5357370a75f3a853d1ce6db262f521cc152b"},{"name":"model-12.b64","b64Chars":2097152,"bytes":1572864,"sha256":"190210b2238df11713d3306651f5465e433e2286b12c7e7f54f75eaf00494582"},{"name":"model-13.b64","b64Chars":2097152,"bytes":1572864,"sha256":"bdf94d498e4d96caba4077785cba78b45faea5c2930889002aa748041b041a3a"},{"name":"model-14.b64","b64Chars":2097152,"bytes":1572864,"sha256":"e10d7bba1262d4e859fb1cc0ad598359cba58784f1ec65904c56f3a001c4c7b2"},{"name":"model-15.b64","b64Chars":2097152,"bytes":1572864,"sha256":"d7c1ea70a1f0c226486fed34bc6b4164d68a53cddec161fa8123c54822fdcfdb"},{"name":"model-16.b64","b64Chars":2097152,"bytes":1572864,"sha256":"a6e797ad6892ffa389cec411484b6836ce44bcb659169f02311a38463e129813"},{"name":"model-17.b64","b64Chars":2097152,"bytes":1572864,"sha256":"121b6261d55d3e6562e9d8b917db81a2b68f099fc09124c9abdabe72a2217fc6"},{"name":"model-18.b64","b64Chars":2097152,"bytes":1572864,"sha256":"dab9952c3d7a606aa57b87f644291c81755084bb88180850859a3a42fa561b2b"},{"name":"model-19.b64","b64Chars":2097152,"bytes":1572864,"sha256":"48d571eef89f9c36211dad58d4006ba1e5a72cd9f880792f431f857f99462fcc"},{"name":"model-20.b64","b64Chars":2097152,"bytes":1572864,"sha256":"65abe9233d50402af89b37470d6f3aadf54c1e83743fb8d849d1580ee5162165"},{"name":"model-21.b64","b64Chars":2097152,"bytes":1572864,"sha256":"32fe91e1daab052b39f5919f5049b60886b932949db82ac3114d6b8b6c816464"},{"name":"model-22.b64","b64Chars":2097152,"bytes":1572864,"sha256":"eb5deb340ceb9ff9fe1eb8cd20c1b644934a08fdc424a2580b6ae26071f6bb92"},{"name":"model-23.b64","b64Chars":2097152,"bytes":1572864,"sha256":"92804009a45bff6b6a41fbfd9ee09cff0f5f6a34c9a1f47e2bcb387d8b4212ef"},{"name":"model-24.b64","b64Chars":2097152,"bytes":1572864,"sha256":"00a720af8a4e56f066e54b30fb2cfab680edbd5c53d990bb00a61254d6712e0c"},{"name":"model-25.b64","b64Chars":2097152,"bytes":1572864,"sha256":"4f5697281820beb15d13f6a91d35451cde7ce7bb7551458dec4e23c9b24274a7"},{"name":"model-26.b64","b64Chars":2097152,"bytes":1572864,"sha256":"ce62897fe68808605029d101f826c52ae0d0992a25b8dec7f2004d1ecfbe52bb"},{"name":"model-27.b64","b64Chars":2097152,"bytes":1572864,"sha256":"82f9f7e70684175f5769d335c4cd0f72e710a907ee8b3e9af4d2fbf56a13a1a2"},{"name":"model-28.b64","b64Chars":2097152,"bytes":1572864,"sha256":"0718380eb45b17b2b0d6f34356fd73d1204bafd4a9533169c2cd6bdea94ca71e"},{"name":"model-29.b64","b64Chars":1017720,"bytes":763288,"sha256":"aa5907e47835b80ed0f3a22c5e2d3a1d3e44480d88eb50a17a6c0c66180fc16c"}]},"bytes":46376344,"b64Chars":61835128,"chunks":30,"libBytes":5804767,"libB64Chars":7739692,"libChunks":4};
 let voskModelPromise = null;
+let voskUpdatePromise = null;
 function sttError(code, message) { const e = new Error(message || code); e.code = code; return e; }
 function sttIsHuaweiLike() {
   const ua = navigator.userAgent || "";
@@ -8756,104 +8774,356 @@ function sttRememberFail(key) {
 function sttHasFailed(key) {
   try { return localStorage.getItem(key) === "1"; } catch (e) { return false; }
 }
+
+/* ===== Durable one-time voice package store =====
+   Why the model could download again before: it lived only in Cache
+   Storage, the service worker ALSO cached every 2 MB base64 chunk
+   (about 70 MB of duplicates), cache.put failures were swallowed, a
+   partial download saved nothing, and the library chunks were fetched
+   on every load. Quota pressure in the Android WebView could evict
+   the model, so the next voice check downloaded it all again.
+   Now lib + model chunks live once in IndexedDB, each chunk saved
+   immediately (partial downloads resume), verified by SHA-256 from a
+   versioned manifest, and switched atomically: a background update
+   downloads beside the working package and only becomes active when
+   complete and verified. The previous package is kept until the new
+   one has created a model successfully. */
+const VOICE_DB_NAME = "lernen-voice-store-v1";
+const VOICE_UPDATE_CHECK_MS = 12 * 60 * 60 * 1000;
+let voiceDbPromise = null;
+function voiceDb() {
+  if (voiceDbPromise) return voiceDbPromise;
+  voiceDbPromise = new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error("no indexedDB")); return; }
+    const req = indexedDB.open(VOICE_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
+      if (!db.objectStoreNames.contains("chunks")) db.createObjectStore("chunks");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("indexedDB open failed"));
+    req.onblocked = () => reject(new Error("indexedDB blocked"));
+  });
+  voiceDbPromise.catch(() => { voiceDbPromise = null; });
+  return voiceDbPromise;
+}
+function voiceTx(store, mode, run) {
+  return voiceDb().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(store, mode);
+    const req = run(tx.objectStore(store));
+    let value;
+    if (req) {
+      req.onsuccess = () => { value = req.result; };
+      req.onerror = () => reject(req.error);
+    }
+    tx.oncomplete = () => resolve(value);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("indexedDB aborted"));
+  }));
+}
+const voiceMetaGet = key => voiceTx("meta", "readonly", s => s.get(key));
+const voiceMetaPut = (key, val) => voiceTx("meta", "readwrite", s => s.put(val, key));
+const voiceChunkKey = (version, kind, i) => version + ":" + kind + ":" + i;
+const voiceChunkGet = (version, kind, i) =>
+  voiceTx("chunks", "readonly", s => s.get(voiceChunkKey(version, kind, i)));
+const voiceChunkPut = (version, kind, i, rec) =>
+  voiceTx("chunks", "readwrite", s => s.put(rec, voiceChunkKey(version, kind, i)));
+async function voiceSha256(buf) {
+  if (!window.crypto || !crypto.subtle) return null;
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function voiceChunkValid(rec, spec) {
+  if (!rec || !rec.bytes || rec.bytes.byteLength !== spec.bytes) return false;
+  if (rec.sha256 && rec.sha256 !== spec.sha256) return false;
+  const hash = await voiceSha256(rec.bytes);
+  return hash === null || hash === spec.sha256;
+}
+function voiceDecodeB64(text) {
+  const bin = atob(String(text).replace(/\s+/g, ""));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+async function voiceRequestPersistence() {
+  try {
+    if (navigator.storage && navigator.storage.persist)
+      await navigator.storage.persist();
+  } catch (e) {}
+}
+async function voiceFetchManifest() {
+  const resp = await fetch(VOSK_BASE + "manifest.json", { cache: "no-store" });
+  if (!resp.ok) throw new Error("manifest " + resp.status);
+  const man = await resp.json();
+  if (!man || man.schema !== 2 || !man.version || !man.lib || !man.modelPackage)
+    throw new Error("manifest schema");
+  return man;
+}
+/* One chunk from wherever it already is, cheapest first:
+   IndexedDB (resume) -> legacy Cache Storage copies (migration, no
+   network) -> network with retries. Saved to IndexedDB at once. */
+async function voiceEnsureChunk(man, kind, i, legacyWhole) {
+  const spec = man[kind === "lib" ? "lib" : "modelPackage"].chunks[i];
+  const existing = await voiceChunkGet(man.version, kind, i).catch(() => null);
+  if (await voiceChunkValid(existing, spec)) return { bytes: existing.bytes, source: "stored" };
+  /* Background update: reuse identical chunks from the working
+     package instead of downloading them again. */
+  const state = await voiceMetaGet("state").catch(() => null);
+  for (const other of [state && state.active, state && state.previous]) {
+    if (!other || other.version === man.version) continue;
+    const otherPkg = other[kind === "lib" ? "lib" : "modelPackage"];
+    const j = otherPkg && otherPkg.chunks.findIndex(c => c.sha256 === spec.sha256);
+    if (j >= 0) {
+      const rec = await voiceChunkGet(other.version, kind, j).catch(() => null);
+      if (await voiceChunkValid(rec, spec)) {
+        await voiceChunkPut(man.version, kind, i, { sha256: spec.sha256, bytes: rec.bytes });
+        return { bytes: rec.bytes, source: "reused" };
+      }
+    }
+  }
+  if (legacyWhole && legacyWhole[kind]) {
+    const pkg = man[kind === "lib" ? "lib" : "modelPackage"];
+    let off = 0;
+    for (let j = 0; j < i; j++) off += pkg.chunks[j].bytes;
+    const slice = legacyWhole[kind].slice(off, off + spec.bytes);
+    if (slice.byteLength === spec.bytes &&
+        (await voiceSha256(slice)) === spec.sha256) {
+      await voiceChunkPut(man.version, kind, i, { sha256: spec.sha256, bytes: slice });
+      return { bytes: slice, source: "migrated" };
+    }
+  }
+  if (window.caches) {
+    try {
+      const hit = await caches.match(
+        new URL(VOSK_BASE + spec.name, location.href).href, { ignoreSearch: true });
+      if (hit) {
+        const bytes = voiceDecodeB64(await hit.text());
+        if (bytes.byteLength === spec.bytes &&
+            (await voiceSha256(bytes)) === spec.sha256) {
+          await voiceChunkPut(man.version, kind, i, { sha256: spec.sha256, bytes });
+          return { bytes, source: "migrated" };
+        }
+      }
+    } catch (e) {}
+  }
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const resp = await fetch(VOSK_BASE + spec.name + "?v=" +
+        encodeURIComponent(man.version), { cache: "no-store" });
+      if (!resp.ok) throw new Error(spec.name + " " + resp.status);
+      const bytes = voiceDecodeB64(await resp.text());
+      if (bytes.byteLength !== spec.bytes ||
+          (await voiceSha256(bytes)) !== spec.sha256)
+        throw new Error(spec.name + " checksum");
+      await voiceChunkPut(man.version, kind, i, { sha256: spec.sha256, bytes });
+      return { bytes, source: "downloaded" };
+    } catch (e) {
+      lastErr = e;
+      if (attempt < 2) await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+    }
+  }
+  throw lastErr || new Error(spec.name + " download failed");
+}
+async function voiceLegacyWhole(man) {
+  const out = {};
+  if (!window.caches) return out;
+  try {
+    const hit = await caches.match(VOSK_MODEL_URL);
+    if (hit) {
+      const buf = await hit.arrayBuffer();
+      if (buf.byteLength === man.modelPackage.bytes &&
+          (await voiceSha256(buf)) === man.modelPackage.sha256)
+        out.model = buf;
+    }
+  } catch (e) {}
+  return out;
+}
+/* Download/verify a whole package beside the active one, then switch
+   the active pointer in one meta write. On any failure the active
+   package is untouched and finished chunks stay for resume. */
+async function voiceEnsurePackage(man, onStatus, background) {
+  await voiceRequestPersistence();
+  const legacyWhole = await voiceLegacyWhole(man);
+  const total = man.lib.bytes + man.modelPackage.bytes;
+  let done = 0, downloaded = 0;
+  const report = () => {
+    if (background || !onStatus) return;
+    const pct = Math.min(99, Math.floor(done / total * 100));
+    onStatus("ပထမအကြိမ်သာ အသံစစ်ဆေးမှု ပြင်ဆင်နေတယ် (46 MB)။ " +
+      "ပြီးရင် ဖုန်းထဲမှာ သိမ်းထားပြီး နောက်တစ်ခါ ထပ် download မလုပ်ပါ။ " +
+      "အသံကို အပြင် မပို့ပါ။ " + pct + "%", "preparing", pct);
+  };
+  report();
+  for (const kind of ["lib", "model"]) {
+    const pkg = man[kind === "lib" ? "lib" : "modelPackage"];
+    for (let i = 0; i < pkg.chunks.length; i++) {
+      const got = await voiceEnsureChunk(man, kind, i, legacyWhole);
+      if (got.source === "downloaded") downloaded++;
+      done += pkg.chunks[i].bytes;
+      report();
+    }
+  }
+  const meta = await voiceMetaGet("state").catch(() => null) || {};
+  if (!meta.active || meta.active.version !== man.version) {
+    meta.previous = meta.active || null;
+    meta.active = man;
+    meta.activatedAt = Date.now();
+    meta.lastUpdateCheck = Date.now();
+    await voiceMetaPut("state", meta);
+  }
+  voiceCleanupLegacy().catch(() => {});
+  return { manifest: man, downloadedChunks: downloaded };
+}
+async function voiceCleanupLegacy() {
+  if (!window.caches) return;
+  const names = await caches.keys();
+  for (const name of names) {
+    if (name === "lernen-vosk-de-0.15-v1") { await caches.delete(name); continue; }
+    try {
+      const cache = await caches.open(name);
+      const reqs = await cache.keys();
+      for (const req of reqs)
+        if (req.url.includes("/assets/vosk/") || req.url === VOSK_MODEL_URL)
+          await cache.delete(req);
+    } catch (e) {}
+  }
+}
+async function voiceCleanupOldVersions() {
+  const meta = await voiceMetaGet("state").catch(() => null);
+  if (!meta || !meta.active) return;
+  const keep = new Set([meta.active.version]);
+  if (meta.previous) keep.add(meta.previous.version);
+  const keys = await voiceTx("chunks", "readonly", s => s.getAllKeys()).catch(() => []);
+  for (const key of keys || []) {
+    const version = String(key).split(":")[0];
+    if (!keep.has(version))
+      await voiceTx("chunks", "readwrite", s => s.delete(key)).catch(() => {});
+  }
+}
+/* Silent background update: manifest check at most every 12 hours
+   (or forced), new package verified beside the old one, atomic
+   switch, old package kept as fallback. Never interrupts study,
+   never shows download progress. */
+function voiceCheckForUpdate(force) {
+  if (voskUpdatePromise) return voskUpdatePromise;
+  voskUpdatePromise = (async () => {
+    const meta = await voiceMetaGet("state").catch(() => null);
+    if (!meta || !meta.active) return { updated: false, reason: "no-active" };
+    if (!force && meta.lastUpdateCheck &&
+        Date.now() - meta.lastUpdateCheck < VOICE_UPDATE_CHECK_MS)
+      return { updated: false, reason: "recent" };
+    if (!navigator.onLine) return { updated: false, reason: "offline" };
+    let man;
+    try { man = await voiceFetchManifest(); }
+    catch (e) { return { updated: false, reason: "manifest-failed" }; }
+    meta.lastUpdateCheck = Date.now();
+    await voiceMetaPut("state", meta).catch(() => {});
+    if (man.version === meta.active.version &&
+        man.modelPackage.sha256 === meta.active.modelPackage.sha256 &&
+        man.lib.sha256 === meta.active.lib.sha256)
+      return { updated: false, reason: "current" };
+    try {
+      await voiceEnsurePackage(man, null, true);
+      return { updated: true, version: man.version };
+    } catch (e) {
+      return { updated: false, reason: "download-failed-kept-old" };
+    }
+  })().finally(() => { voskUpdatePromise = null; });
+  return voskUpdatePromise;
+}
+async function voiceAssemble(man, kind) {
+  const pkg = man[kind === "lib" ? "lib" : "modelPackage"];
+  const parts = [];
+  for (let i = 0; i < pkg.chunks.length; i++) {
+    const rec = await voiceChunkGet(man.version, kind, i);
+    if (!(await voiceChunkValid(rec, pkg.chunks[i]))) {
+      /* Corrupt or missing single chunk: repair only that chunk. */
+      const got = await voiceEnsureChunk(man, kind, i, null);
+      parts.push(got.bytes);
+    } else parts.push(rec.bytes);
+  }
+  return parts;
+}
+async function voiceCreateModelFrom(man, onStatus) {
+  if (!window.Vosk) {
+    const libParts = await voiceAssemble(man, "lib");
+    const libUrl = URL.createObjectURL(
+      new Blob(libParts, { type: "text/javascript" }));
+    try {
+      await new Promise((resolve, reject) => {
+        const sc = document.createElement("script");
+        sc.src = libUrl; sc.async = true;
+        sc.onload = resolve; sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
+    } finally { setTimeout(() => URL.revokeObjectURL(libUrl), 60000); }
+  }
+  if (onStatus) onStatus("အသံစစ်ဆေးမှု ဖွင့်နေတယ်။ ခဏစောင့်ပါ။", "preparing");
+  const modelParts = await voiceAssemble(man, "model");
+  const blobUrl = URL.createObjectURL(
+    new Blob(modelParts, { type: "application/gzip" }));
+  try {
+    return await window.Vosk.createModel(blobUrl);
+  } finally { setTimeout(() => URL.revokeObjectURL(blobUrl), 60000); }
+}
 async function loadVoskModel(onStatus) {
   if (voskModelPromise) return voskModelPromise;
   voskModelPromise = (async () => {
-    if (!window.Vosk) {
-      if (onStatus) onStatus("အသံစစ်ဆေးမှု ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။");
-      try {
-        const manResp = await fetch(VOSK_BASE + "manifest.json", { cache: "no-store" });
-        if (!manResp.ok) throw new Error("manifest " + manResp.status);
-        const man = await manResp.json();
-        const parts = [];
-        for (let i = 0; i < man.libChunks; i++) {
-          const r = await fetch(VOSK_BASE + "lib-" + String(i).padStart(2, "0") + ".b64");
-          if (!r.ok) throw new Error("lib " + r.status);
-          parts.push(await r.text());
-        }
-        const bin = atob(parts.join(""));
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const libUrl = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
-        await new Promise((resolve, reject) => {
-          const sc = document.createElement("script");
-          sc.src = libUrl; sc.async = true;
-          sc.onload = resolve; sc.onerror = reject;
-          document.head.appendChild(sc);
-        });
-      } catch (libErr) {
-        await new Promise((resolve, reject) => {
-          const sc = document.createElement("script");
-          sc.src = VOSK_LIB_FALLBACK; sc.async = true;
-          sc.onload = resolve;
-          sc.onerror = () => reject(sttError("model-download",
-            "အသံစစ်ဆေးမှု ဒေါင်းလုဒ် မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။"));
-          document.head.appendChild(sc);
-        });
-      }
+    let meta = await voiceMetaGet("state").catch(() => null);
+    if (!meta || !meta.active) {
+      if (onStatus) onStatus("အသံစစ်ဆေးမှု ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။", "preparing");
+      let man = VOSK_EMBEDDED_MANIFEST;
+      try { man = await voiceFetchManifest(); } catch (e) {}
+      await voiceEnsurePackage(man, onStatus, false);
+      meta = await voiceMetaGet("state");
+    } else {
+      /* Stored package: zero chunk downloads. Background update
+         check is throttled and silent. */
+      voiceCheckForUpdate(false).catch(() => {});
     }
-    let blobUrl = null;
     try {
-      let buf = null;
-      if (window.caches) {
+      const model = await voiceCreateModelFrom(meta.active, onStatus);
+      voiceCleanupOldVersions().catch(() => {});
+      return model;
+    } catch (firstErr) {
+      if (meta.previous) {
         try {
-          const cache = await caches.open("lernen-vosk-de-0.15-v1");
-          const hit = await cache.match(VOSK_MODEL_URL);
-          if (hit) buf = await hit.arrayBuffer();
+          const model = await voiceCreateModelFrom(meta.previous, onStatus);
+          meta.active = meta.previous; meta.previous = null;
+          await voiceMetaPut("state", meta).catch(() => {});
+          return model;
         } catch (e) {}
       }
-      if (!buf) {
-        if (onStatus) onStatus("ပထမအကြိမ်သာ အသံစစ်ဆေးမှု ဒေါင်းလုဒ်လုပ်နေတယ် (46 MB)။ " +
-          "ပြီးရင် ဖုန်းထဲမှာ သိမ်းထားမယ်။ အသံကို အပြင် မပို့ပါ။ 0%");
-        try {
-          const manResp = await fetch(VOSK_BASE + "manifest.json", { cache: "no-store" });
-          if (!manResp.ok) throw new Error("manifest " + manResp.status);
-          const man = await manResp.json();
-          const parts = [];
-          let gotChars = 0;
-          for (let i = 0; i < man.chunks; i++) {
-            const name = "model-" + String(i).padStart(2, "0") + ".b64";
-            const r = await fetch(VOSK_BASE + name);
-            if (!r.ok) throw new Error(name + " " + r.status);
-            const text = await r.text();
-            parts.push(text); gotChars += text.length;
-            if (onStatus) onStatus("ပထမအကြိမ်သာ အသံစစ်ဆေးမှု ဒေါင်းလုဒ်လုပ်နေတယ် (46 MB)။ " +
-              "ပြီးရင် ဖုန်းထဲမှာ သိမ်းထားမယ်။ အသံကို အပြင် မပို့ပါ။ " +
-              Math.min(99, Math.floor(gotChars / man.b64Chars * 100)) + "%");
-          }
-          const bin = atob(parts.join(""));
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          buf = bytes.buffer;
-        } catch (chunkErr) {
-          const resp = await fetch(VOSK_MODEL_URL);
-          if (!resp.ok) throw sttError("model-download",
-            "အသံစစ်ဆေးမှု ဒေါင်းလုဒ် မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။");
-          buf = await resp.arrayBuffer();
-        }
-        if (window.caches) {
-          try {
-            const cache = await caches.open("lernen-vosk-de-0.15-v1");
-            await cache.put(VOSK_MODEL_URL, new Response(buf.slice(0),
-              { headers: { "Content-Type": "application/gzip" } }));
-          } catch (e) {}
-        }
-      }
-      if (onStatus) onStatus("အသံစစ်ဆေးမှု ဖွင့်နေတယ်။ ခဏစောင့်ပါ။");
-      blobUrl = URL.createObjectURL(new Blob([buf], { type: "application/gzip" }));
-      const model = await window.Vosk.createModel(blobUrl);
-      return model;
-    } catch (e) {
-      voskModelPromise = null;
-      if (e && e.code) throw e;
       throw sttError("model-download",
-        "အသံစစ်ဆေးမှု ဒေါင်းလုဒ် မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။");
-    } finally {
-      if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+        "အသံစစ်ဆေးမှု ဖွင့်မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။");
     }
   })();
+  voskModelPromise.catch(() => { voskModelPromise = null; });
   return voskModelPromise;
 }
+function prepareVoiceModel(onStatus) { return loadVoskModel(onStatus); }
+/* After the app settles, if a package is already stored, quietly
+   check for a newer one. Never downloads the first package
+   unprompted. */
+setTimeout(() => {
+  voiceMetaGet("state").then(meta => {
+    if (meta && meta.active) voiceCheckForUpdate(false).catch(() => {});
+  }).catch(() => {});
+}, 8000);
+window.addEventListener("online", () => {
+  voiceMetaGet("state").then(meta => {
+    if (meta && meta.active) voiceCheckForUpdate(false).catch(() => {});
+  }).catch(() => {});
+});
+window.__LernenVoiceStore = {
+  prepare: prepareVoiceModel,
+  checkForUpdate: voiceCheckForUpdate,
+  ensurePackage: voiceEnsurePackage,
+  getState: () => voiceMetaGet("state"),
+  embeddedManifest: VOSK_EMBEDDED_MANIFEST
+};
 async function transcribePcmChunks(chunks, sampleRate, onStatus) {
   const model = await loadVoskModel(onStatus);
   const rec = new model.KaldiRecognizer(sampleRate);
@@ -8935,7 +9205,7 @@ function nativeSpeech(opts) {
       try { window.AndroidBridge.stopRecognition(); } catch (e) {}
       done(reject, sttError("stopped", "stopped"));
     });
-    if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (ဖုန်း အသံဝန်ဆောင်မှုကို သုံးနေတယ်)");
+    if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (ဖုန်း အသံဝန်ဆောင်မှုကို သုံးနေတယ်)", "listening");
     try { window.AndroidBridge.startRecognition("de-DE"); }
     catch (e) { done(reject, sttError("native-failed", String(e))); }
   });
@@ -8994,7 +9264,7 @@ function webSpeech(opts) {
         code === "not-allowed" ? "mic-denied" : "web-failed", String(code)));
     };
     rec.onend = () => { if (!settled) finishWithText(); };
-    if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (browser အသံဝန်ဆောင်မှုကို သုံးနေတယ်)");
+    if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (browser အသံဝန်ဆောင်မှုကို သုံးနေတယ်)", "listening");
     try { rec.start(); }
     catch (e) { done(reject, sttError("web-failed", String(e))); }
   });
@@ -9032,7 +9302,7 @@ async function voskSpeech(opts) {
   let heardVoice = false, lastVoiceAt = Date.now(), stopped = false;
   const maxMs = opts.maxMs || 15000;
   const silenceMs = opts.silenceMs || 1800;
-  if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (ဖုန်းထဲမှာပဲ စစ်တယ်၊ အသံ အပြင် မပို့ပါ)");
+  if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (ဖုန်းထဲမှာပဲ စစ်တယ်၊ အသံ အပြင် မပို့ပါ)", "listening");
   return await new Promise((resolve, reject) => {
     let timer = null;
     const finish = async () => {
@@ -13358,6 +13628,22 @@ function wireReading(reading) {
     if (recOut) recOut.innerHTML = "";
     phase = "asking";
     btn.disabled = false; // tapping again cancels the wait (see below)
+    btn.textContent = "ပြင်ဆင်နေတယ် (ခဏစောင့်ပါ) (tap here to cancel)";
+    const prepId = askSeq + 1;
+    try {
+      await prepareVoiceModel(t => {
+        if (phase === "asking") out.innerHTML =
+          '<p class="small muted" style="margin:10px 0 0">' + esc(t) + "</p>";
+      });
+    } catch (e) {
+      if (phase !== "asking") return;
+      phase = "idle";
+      btn.textContent = "🎤 Start reading aloud";
+      out.innerHTML = '<div class="scorebox mid" role="alert">' +
+        esc(sttMessageMy(e)) + "</div>";
+      return;
+    }
+    if (phase !== "asking" || prepId !== askSeq + 1) return;
     btn.textContent = "Asking microphone permission… tap Allow (tap here to cancel)";
     const askId = ++askSeq;
     try {
@@ -14548,7 +14834,7 @@ function viewDictionary() {
     '<button data-dmode="words" aria-pressed="' + (state.dictMode === "words") + '">Wörter · စကားလုံး</button>' +
     '<button data-dmode="sentences" aria-pressed="' + (state.dictMode === "sentences") + '">Sätze · ဝါကျ</button></div>' +
     '<div class="dict-searchrow">' +
-    '<input class="search" id="dictSearch" type="search" autocomplete="off" autocapitalize="off" ' +
+    '<input class="search" id="dictSearch" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" ' +
     'placeholder="Search… Tasche, bag, အိတ်, fahren, go…" aria-label="Search the dictionary" value="' + esc(state.dictQuery) + '">' +
     (hasMic ? '<button class="btn dict-mic" id="dictMic" aria-label="Search by voice, speak German · အသံဖြင့်ရှာရန်" title="Speak German · ဂျာမန်လို ပြောပါ">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>' : "") +
@@ -14798,6 +15084,14 @@ function viewDictionary() {
     if (ev.target.closest("#dictRetrySent")) { OPEN_SENT_STATE = "idle"; loadOpenSentences(); }
   });
   let dictSearchTimer = null;
+  searchEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      state.dictQuery = searchEl.value;
+      clearTimeout(dictSearchTimer);
+      draw();
+    }
+  });
   searchEl.addEventListener("input", () => {
     state.dictQuery = searchEl.value;
     const q = dictNorm(state.dictQuery);
@@ -18685,20 +18979,16 @@ function viewQA() {
     fab.style.right = "auto"; fab.style.bottom = "auto";
   }
   function positionPanel() {
-    if (panel.hidden) return;
-    const r = fab.getBoundingClientRect();
-    const w = Math.min(440, window.innerWidth - 24);
-    const left = Math.min(Math.max(12, r.right - w), Math.max(12, window.innerWidth - w - 12));
-    panel.style.left = left + "px"; panel.style.right = "auto";
-    if (r.top > window.innerHeight / 2) {
-      panel.style.top = "auto";
-      panel.style.bottom = (window.innerHeight - r.top + 10) + "px";
-      panel.style.maxHeight = Math.max(240, r.top - 22) + "px";
-    } else {
-      panel.style.bottom = "auto";
-      panel.style.top = (r.bottom + 10) + "px";
-      panel.style.maxHeight = Math.max(240, window.innerHeight - tabReserve() - r.bottom - 10) + "px";
-    }
+    /* Full-screen sheet follows the visual viewport so the keyboard
+       never covers the search box or bottom actions. */
+    const vv = window.visualViewport;
+    panel.style.setProperty("--tr-vh", (vv ? vv.height : window.innerHeight) + "px");
+    panel.style.left = panel.style.right = panel.style.top = panel.style.bottom = "";
+    panel.style.maxHeight = "";
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", positionPanel);
+    window.visualViewport.addEventListener("scroll", positionPanel);
   }
   /* First-open hint: bubble + gentle nudge so everyone sees the
      glass button can be dragged; gone after a few seconds or the
@@ -18811,6 +19101,7 @@ function viewQA() {
       updateCount();
     }
     panelPlaceY = window.scrollY;
+    document.body.classList.add("dict-open");
     const fabRect = fab.getBoundingClientRect();
     panel.hidden = false;
     fab.setAttribute("aria-expanded", "true");
@@ -18828,7 +19119,7 @@ function viewQA() {
       }
     });
     syncFabVisibility(false); // hide the floating button while inside
-    input.focus({ preventScroll: true }); // keyboard must not scroll the lesson
+    requestAnimationFrame(() => input.focus({ preventScroll: true }));
   }
   /* Glass shards flying out of the panel rect, cracking from the
      top-right X corner across the pane. */
@@ -18873,6 +19164,7 @@ function viewQA() {
     stopAudio();
     const finish = () => {
       panel.hidden = true;
+      document.body.classList.remove("dict-open");
       panel.classList.remove("shattering", "page-in", "from-left");
       closingPanel = false;
       fab.setAttribute("aria-expanded", "false");
@@ -18889,10 +19181,9 @@ function viewQA() {
     closingPanel = true;
     if (document.activeElement && panel.contains(document.activeElement))
       document.activeElement.blur();
-    spawnShatter();
     panel.classList.remove("page-in", "from-left");
     panel.classList.add("shattering");
-    setTimeout(finish, 540);
+    setTimeout(finish, 160);
   }
   fab.addEventListener("click", () => {
     if (Date.now() < suppressClickUntil) return; // that was a drag, not a tap
@@ -19265,6 +19556,13 @@ function viewQA() {
     trTimer = setTimeout(() => { if (!panel.hidden) lookup(); }, 900);
   });
   goBtn.addEventListener("click", lookup);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      clearTimeout(trTimer);
+      lookup();
+    }
+  });
 
 
   out.addEventListener("click", async (e) => {
@@ -19840,7 +20138,7 @@ function pronCheck(w, btn, out) {
     btn._pronStop = null; btn.textContent = label;
     btn.classList.remove("listening"); btn.removeAttribute("aria-pressed");
   };
-  btn.textContent = "ရပ်မယ် (နားထောင်နေတယ်)"; btn.classList.add("listening");
+  btn.textContent = "ပြင်ဆင်နေတယ် (ခဏစောင့်ပါ)"; btn.classList.add("listening");
   btn.setAttribute("aria-pressed", "true");
   out.innerHTML = "ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။";
   let stopFn = null;
@@ -19850,8 +20148,12 @@ function pronCheck(w, btn, out) {
   speechToTextDe({
     maxMs: 12000, silenceMs: 1400, keepAudio: true,
     registerStop: fn => { stopFn = fn; },
-    onStatus: t => { if (alive()) out.innerHTML = esc(t) +
-      "<br>ပြောပါ: <strong class=\"font-de\">" + esc(target) + "</strong>" + levelHtml; },
+    onStatus: (t, phase) => { if (!alive()) return;
+      if (phase === "listening") {
+        btn.textContent = "ရပ်မယ် (နားထောင်နေတယ်)";
+        out.innerHTML = esc(t) + "<br>ပြောပါ: <strong class=\"font-de\">" +
+          esc(target) + "</strong>" + levelHtml;
+      } else out.innerHTML = esc(t); },
     onPartial: t => { if (alive() && t) out.innerHTML =
       "ကြားနေရတယ်: <strong class=\"font-de\">" + esc(t) + "</strong>" + levelHtml; },
     onLevel: rms => {
@@ -20434,7 +20736,7 @@ function wireAiPartner() {
     if (micBtn._aiStop) { micBtn._aiStop(); return; }
     let stopFn = null;
     micBtn._aiStop = () => { if (stopFn) stopFn(); };
-    micBtn.textContent = "ရပ်မယ် (နားထောင်နေတယ်)";
+    micBtn.textContent = "ပြင်ဆင်နေတယ် (ခဏစောင့်ပါ)";
     micBtn.classList.add("listening");
     const reset = () => {
       micBtn._aiStop = null;
@@ -20445,7 +20747,9 @@ function wireAiPartner() {
     speechToTextDe({
       maxMs: 30000, silenceMs: 1800, keepAudio: true, preferOnDevice: true,
       registerStop: fn => { stopFn = fn; },
-      onStatus: t => { out.innerHTML =
+      onStatus: (t, phase) => {
+        if (phase === "listening") micBtn.textContent = "ရပ်မယ် (နားထောင်နေတယ်)";
+        out.innerHTML =
         '<p class="small muted">' + esc(t) + '</p><div class="voice-level" aria-hidden="true">' +
         "<span></span>".repeat(8) + "</div>"; },
       onPartial: t => { if (!t) return;

@@ -15,7 +15,7 @@
    - Only successful same-origin GET responses are cached. */
 "use strict";
 
-var CACHE_NAME = "deutsch-lernen-bei-mir-v2";
+var CACHE_NAME = "deutsch-lernen-bei-mir-v3";
 var APP_SHELL = ["./", "./index.html"];
 
 self.addEventListener("install", function (event) {
@@ -85,6 +85,10 @@ self.addEventListener("fetch", function (event) {
   try { url = new URL(request.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
   var path = url.pathname;
+  /* Voice package chunks are stored once in IndexedDB by the page.
+     Never duplicate them into Cache Storage: the duplicate copies
+     caused quota eviction and repeated 46 MB downloads. */
+  if (/\/assets\/vosk\//.test(path)) return;
   if (request.mode === "navigate" || /\/index\.html$/.test(path) ||
       /\/assets\/audio-bundles\//.test(path)) {
     event.respondWith(networkFirst(event));
