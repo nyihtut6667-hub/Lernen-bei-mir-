@@ -1605,6 +1605,10 @@ html[data-theme="light"] .bottomnav{background:rgba(255,255,255,.94);border-colo
 html[data-theme="light"] .bottomnav button{color:#54686e}
 html[data-theme="light"] .bottomnav button[aria-selected="true"]{background:#dcebe8;color:#0c3b3c}
 html[data-theme="light"] .tr-fab{background:rgba(255,255,255,.94);border-color:#d5e0e2;color:#12262b;box-shadow:0 14px 34px rgba(10,40,45,.18)}
+
+/* Dict always above tab bar (tab z60, Dict pill z90, panel z95). */
+.tr-fab{z-index:90 !important}
+.tr-panel{z-index:95 !important;bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 </style>
 </head>
 <body>
@@ -8690,7 +8694,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -18652,10 +18656,16 @@ function viewQA() {
     return from;
   }
   /* The glass button can be dragged anywhere; the panel opens next to it. */
+  function tabReserve() {
+    const nav = document.getElementById("bottomnav");
+    const h = nav ? nav.getBoundingClientRect().height : 74;
+    return h + 22;
+  }
   function clampFab(left, top) {
     const r = fab.getBoundingClientRect();
     const x = Math.min(Math.max(8, left), Math.max(8, window.innerWidth - r.width - 8));
-    const y = Math.min(Math.max(8, top), Math.max(8, window.innerHeight - r.height - 8));
+    const y = Math.min(Math.max(8, top),
+      Math.max(8, window.innerHeight - tabReserve() - r.height));
     fab.style.left = x + "px"; fab.style.top = y + "px";
     fab.style.right = "auto"; fab.style.bottom = "auto";
   }
@@ -18672,7 +18682,7 @@ function viewQA() {
     } else {
       panel.style.bottom = "auto";
       panel.style.top = (r.bottom + 10) + "px";
-      panel.style.maxHeight = Math.max(240, window.innerHeight - r.bottom - 22) + "px";
+      panel.style.maxHeight = Math.max(240, window.innerHeight - tabReserve() - r.bottom - 10) + "px";
     }
   }
   /* First-open hint: bubble + gentle nudge so everyone sees the
@@ -18754,7 +18764,6 @@ function viewQA() {
   } catch (e) {}
   let lastFabWidth = window.innerWidth;
   window.addEventListener("resize", () => {
-    if (Math.abs(window.innerWidth - lastFabWidth) < 2) return;
     lastFabWidth = window.innerWidth;
     if (fab.style.left) {
       const r = fab.getBoundingClientRect();
