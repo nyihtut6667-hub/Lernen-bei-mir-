@@ -1641,7 +1641,7 @@ html[data-theme="light"] .lab-shadow-hero{background:linear-gradient(155deg,#fdf
 .shd-tabs button[aria-pressed="true"]{background:#2a7a6d;color:#fff}
 .shd-back,.shd-top .shd-mybtn,.shd-toggles button{background:#1a2222;color:#e8eeee;border:1px solid #2b3535}
 .shd-top .shd-mybtn[aria-pressed="true"],.shd-toggles button[aria-pressed="true"]{background:#1d4a44;color:#bfe8dc;border-color:#2a7a6d}
-.shd-stage{background:#101414;box-shadow:none}
+.shd-stage{position:relative;top:auto;background:#101414;box-shadow:none}
 .shd-now,.yt-subbar{background:#0d1515;color:#f4f7f7;border-top:2px solid #c99700}
 .shd-now .de{color:#f2c94c}.shd-now .my{color:#eef3f3}
 .yt-sub-my{color:#f4f7f7}.yt-sub-en{color:#b9c6c6}
@@ -8776,7 +8776,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -10035,9 +10035,93 @@ function shdLineHtml(l, i) {
     '<div class="shd-actions" aria-hidden="' + !on + '"><div class="shd-actions-in">' +
     '<div class="shd-pills"><button class="shd-pill" data-shd-save tabindex="' + (on ? 0 : -1) + '">☆ Save</button>' +
     (l[2] ? '<button class="shd-pill" data-shd-words tabindex="' + (on ? 0 : -1) + '">✎ Words</button>' : "") +
-    '<button class="shd-pill" data-rec="labshadow" tabindex="' + (on ? 0 : -1) + '">🎙 Record</button></div>' +
+    '<button class="shd-pill" data-shd-record tabindex="' + (on ? 0 : -1) + '">🎙 Record · အသံသွင်းမယ်</button></div>' +
+    '<div data-shd-rec-out aria-live="polite"></div>' +
     '<div class="shd-words" data-shd-words-row hidden></div>' +
     '</div></div></div>';
+}
+
+/* Shadowing Record: dedicated end-to-end flow (the old generic
+   recorder wrote into a far-away box and looked dead). Pause the
+   video, prepare the stored voice model only if needed, listen with
+   live partial transcript, Stop keeps the text, then compare with
+   the current line in easy Burmese. No fake score or transcript. */
+let shdRecStop = null, shdRecSeq = 0;
+function shdRecord(lineEl, l, btn) {
+  const out = lineEl.querySelector("[data-shd-rec-out]");
+  if (shdRecStop) { shdRecStop(); return; }
+  const target = (l[2] || l[4] || "").trim();
+  const seq = ++shdRecSeq;
+  ytCmd("pauseVideo", []); state.ytPlaying = false;
+  stopAudio();
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  const play = document.getElementById("shdPlay");
+  if (play) play.textContent = "▶";
+  btn.textContent = "ပြင်ဆင်နေတယ် (ခဏစောင့်ပါ)";
+  btn.classList.add("listening");
+  if (out) out.innerHTML = '<p class="small">ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။</p>';
+  let stopFn = null;
+  shdRecStop = () => { if (stopFn) stopFn(); };
+  const normW = t => String(t || "").toLowerCase()
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue")
+    .replace(/ß/g, "ss").replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean);
+  speechToTextDe({
+    maxMs: 20000, silenceMs: 1800, keepAudio: true, preferOnDevice: true,
+    registerStop: fn => { stopFn = fn; },
+    onStatus: (t, phase) => {
+      if (seq !== shdRecSeq) return;
+      if (phase === "listening") btn.textContent = "ရပ်မယ် (နားထောင်နေတယ်)";
+      if (out) out.innerHTML = '<p class="small">' + esc(t) +
+        (phase === "listening" ? '<br>ပြောပါ: <strong class="font-de">' + esc(target) + "</strong>" : "") + "</p>";
+    },
+    onPartial: t => {
+      if (seq !== shdRecSeq || !out || !t) return;
+      out.innerHTML = '<p class="small">ကြားနေရတယ်: <strong class="font-de">' +
+        esc(t) + "</strong><br>ပြောပြီးရင် ရပ်မယ် နှိပ်ပါ။</p>";
+    }
+  }).then(res => {
+    if (seq !== shdRecSeq) return;
+    shdRecStop = null;
+    btn.classList.remove("listening");
+    btn.textContent = "🎙 Record · ထပ်ပြောမယ်";
+    const heard = normW(res.text), want = normW(target);
+    const left = {};
+    heard.forEach(w => { left[w] = (left[w] || 0) + 1; });
+    let matched = 0;
+    want.forEach(w => { if (left[w] > 0) { matched++; left[w]--; } });
+    const missing = [];
+    const left2 = {};
+    heard.forEach(w => { left2[w] = (left2[w] || 0) + 1; });
+    want.forEach(w => { if (left2[w] > 0) left2[w]--; else if (!missing.includes(w)) missing.push(w); });
+    const extra = Object.keys(left2).filter(w => left2[w] > 0);
+    const pct = want.length ? Math.round(matched / want.length * 100) : 0;
+    const verdict = pct >= 90 ? "မှန်တယ်။ ကောင်းတယ်။"
+      : pct >= 60 ? "နီးစပ်တယ်။ အောက်က စကားလုံးတွေကို ပြင်ပြောပါ။"
+      : "ထပ်ကြိုးစားပါ။ Listen slow နားထောင်ပြီး တစ်လုံးချင်း လိုက်ပြောပါ။";
+    if (out) out.innerHTML = '<p class="small">ကြားရတာ: <strong class="font-de">' +
+      esc(res.text) + "</strong><br><strong>" + verdict + "</strong> (" + matched +
+      " / " + want.length + " လုံး)" +
+      (missing.length ? '<br>ကျန်ခဲ့တဲ့ စကားလုံး: <strong class="font-de">' +
+        esc(missing.join(", ")) + "</strong>" : "") +
+      (extra.length ? '<br>အပိုပြောမိတာ: <span class="font-de">' +
+        esc(extra.join(", ")) + "</span>" : "") +
+      '<br>အမှန်: <strong class="font-de">' + esc(target) + "</strong></p>" +
+      (res.audioUrl ? '<audio controls src="' + res.audioUrl +
+        '" style="width:100%;max-width:420px"></audio>' : "") +
+      '<div class="shd-pills"><button class="shd-pill" data-speak="' + esc(target) +
+      '">🔊 Listen correct</button><button class="shd-pill" data-speak-slow="' +
+      esc(target) + '">Listen slow</button></div>';
+  }).catch(e => {
+    if (seq !== shdRecSeq) return;
+    shdRecStop = null;
+    btn.classList.remove("listening");
+    btn.textContent = "🎙 Record · ထပ်စမ်းမယ်";
+    if (out) out.innerHTML = '<p class="small">' + esc(sttMessageMy(e)) +
+      '<br>အမှန်: <strong class="font-de">' + esc(target) + "</strong></p>" +
+      '<div class="shd-pills"><button class="shd-pill" data-speak="' + esc(target) +
+      '">🔊 Listen correct</button><button class="shd-pill" data-speak-slow="' +
+      esc(target) + '">Listen slow</button></div>';
+  });
 }
 function shdRenderLines() {
   const box = document.getElementById("shdLines"); if (!box) return;
@@ -10088,6 +10172,8 @@ function wireShdLines(box) {
     const lineEl = e.target.closest("[data-shd-line]"); if (!lineEl) return;
     const i = Number(lineEl.dataset.shdLine);
     const l = ytSubLines && ytSubLines[i]; if (!l) return;
+    const recBtn = e.target.closest("[data-shd-record]");
+    if (recBtn) { shdRecord(lineEl, l, recBtn); return; }
     if (e.target.closest("[data-shd-save]")) {
       labAddMistake("Shadowing", l[2] || l[4] || "", l[2] || l[4] || "", l[3] || "", "Saved shadowing line");
       toast("Saved · သိမ်းပြီးပြီ"); return;
