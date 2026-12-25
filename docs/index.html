@@ -7847,12 +7847,12 @@ function loadBundle(clip) {
     const missing = err && (err.status === 404 || err.status === 410);
     if (!missing) return attempt(bases[i]).catch((err2) => {
       if (i + 1 < bases.length) return tryBase(i + 1);
-      if (err2 && (err2.status === 404 || err2.status === 410)) bundlesMissing = true;
+      if (err2 && (err2.status === 404 || err2.status === 410)) bundlesMissing = false; /* original recorded voice: never permanently disable bundles */
       throw err2;
     });
     if (!bases[i].b64) mp3BundlesMissing = true;
     if (i + 1 < bases.length) return tryBase(i + 1);
-    bundlesMissing = true;
+    bundlesMissing = false; /* original recorded voice: never permanently disable bundles */
     throw err;
   });
   const p = tryBase(0);
@@ -7977,12 +7977,11 @@ function playRecorded(key, slow, clip) {
       try { src.disconnect(); } catch (e) {}
       playClipElement(key, slow, clip, token);
     }, 700);
-  }).catch(() => { if (token !== playToken) return; if (bundlesMissing) onlineSpeak(key, slow); else playClipElement(key, slow, clip, token); });
+  }).catch(() => { if (token !== playToken) return; playClipElement(key, slow, clip, token); });
 }
 /* Same recorded clip through a plain audio element, for phones where
    WebAudio decoding is unavailable. */
 function playClipElement(key, slow, clip, token) {
-  if (bundlesMissing) { onlineSpeak(key, slow); return; }
   let stallTimer = null;
   loadClip(clip).then((buf) => {
     if (token !== playToken) return;
@@ -8186,6 +8185,7 @@ function deviceSpeak(text, slow, waited) {
    the "Ich" clip). Resolve those to the recording instead of falling back
    to the phone voice, which is silent on phones without a German voice. */
 function resolveClip(key) {
+  key = String(key).replace(/[\u201c\u201d\u201e\u00ab\u00bb"]/g, "").replace(/\s+/g, " ").trim();
   if (AUDIO[key]) return AUDIO[key];
   const bare = key.replace(/[.!?]+$/, "");
   const cap = bare.charAt(0).toUpperCase() + bare.slice(1);
@@ -8208,7 +8208,7 @@ function speak(text, slow, btn) {
   if (playingBtn) { playingBtn.classList.add("playing");
     playingBtn.setAttribute("aria-pressed", "true"); }
   const clip = resolveClip(key);
-  if (!clip || bundlesMissing) { onlineSpeak(key, slow); return; }
+  if (!clip) { onlineSpeak(key, slow); return; } /* original recorded voice first; TTS only when no recording */
   playRecorded(key, slow, clip);
 }
 const speakerSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
@@ -8925,7 +8925,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -14822,7 +14822,6 @@ function viewToday() {
     '<li><button data-go="practice"><span class="n">4</span><span><b>Flashcards ပြန်မှတ်</b><span>ဒီနေ့ စကားလုံးတွေ လေ့ကျင့်</span></span><span class="arr">›</span></button></li>' +
     '<li><button data-go="speak" data-anchor="speakingLab"><span class="n">5</span><span><b>Speaking လေ့ကျင့်</b><span>Daily Loop · အသံထွက် ပြော</span></span><span class="arr">›</span></button></li>' +
     '</ol>' +
-    progressCardHtml() +
 
     '<section class="card introduce-small" aria-label="Introduce"><h2>Introduce · မိတ်ဆက်ခြင်း</h2>' +
     '<p lang="my">အားလုံးပဲ မဂ်လာပါခင်ဗျ ၊ ကျတော်ကိုယ့်ဟာကိုယ်လေ့လာခဲ့သလောက် နဲ့ သင်တန်းကဆရာ၊ ဆရာမတွေရဲ့ သင်ကြားပုံနဲ့ ကိုယ်ဘယ်လို ဘာသာစကားကို မြန်မြန် မှတ်မိနိုင် ပြောနိုင်ခဲ့သလဲဆိုတာကို မှီငြမ်းပြီး Muse Ai Metaနဲ့ ရေးထားတဲ့ App လေးပါခင်ဗျ။ မေးစရာ ဒါမှမဟုတ် လိုအပ်ချက်ရှိရင် Facebook သို့မဟုတ် Telegram ကနေ ကျတော့်ကို တိုက်ရိုက် စာပို့ပေးပါခင်ဗျ</p>' +
