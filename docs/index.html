@@ -620,7 +620,7 @@ footer .foot-contact{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;jus
    it pops back only after the X exit returns outside */
 .tr-fab.fab-hidden{opacity:0;visibility:hidden;pointer-events:none;
   transform:scale(.72) translateY(10px)}
-.tr-fab.fab-pop{animation:trFabPop .5s cubic-bezier(.22,1.5,.36,1)}
+.tr-fab.fab-pop{animation:none}
 @keyframes trFabPop{0%{transform:scale(.6) translateY(14px);opacity:0}
   60%{transform:scale(1.1) translateY(-3px);opacity:1}
   100%{transform:scale(1) translateY(0);opacity:1}}
@@ -630,9 +630,7 @@ footer .foot-contact{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;jus
   background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.14) 52%,rgba(255,255,255,0) 72%)}
 /* sheen sweep drifting across the glass every few seconds */
 .tr-fab::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.55) 48%,transparent 64%);
-  background-size:260% 100%;background-position:130% 0;
-  animation:trSheen 5.5s ease-in-out infinite}
+  background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.35) 48%,transparent 64%)}
 @keyframes trSheen{0%,55%{background-position:130% 0}85%,100%{background-position:-60% 0}}
 @media(prefers-color-scheme:dark){
   .tr-fab{border-color:rgba(255,255,255,.5);
@@ -708,7 +706,7 @@ footer .foot-contact{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;jus
 .tr-fab.hint-on .tr-fab-hint{opacity:1;transform:translateY(0) scale(1);
   animation:trHintBob 1.6s ease-in-out infinite}
 @keyframes trHintBob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1)}}
-.tr-fab.hint-on{animation:trFabNudge 1.6s ease-in-out infinite}
+.tr-fab.hint-on{animation:none}
 @keyframes trFabNudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}
   55%{transform:translateX(3px)}75%{transform:translateX(-3px)}}
 @media(prefers-reduced-motion:reduce){
@@ -1502,6 +1500,30 @@ html,body{overflow-x:clip}
 .bottomnav{left:12px;right:12px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border:.5px solid var(--border);border-radius:28px;background:color-mix(in srgb,var(--surface) 78%,transparent);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);box-shadow:0 12px 34px rgba(0,0,0,.16);padding:4px 6px}
 .bottomnav button{border-radius:20px;min-height:52px}
 .bottomnav button[aria-selected="true"]{background:var(--accent-soft)}
+/* Stable floating glass (2026-12-25): Huawei/WebView flickered when
+   translucent backdrop-blur bars repainted on scroll and when nav
+   buttons remounted. Near-opaque glass, own layer, no animation. */
+.bottomnav,.tr-fab{transform:translateZ(0);backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;will-change:auto;isolation:isolate}
+.bottomnav{background:color-mix(in srgb,var(--surface) 94%,transparent);
+  backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)}
+.bottomnav button{transition:none}
+.tr-fab{bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,.12) 45%,rgba(127,209,192,.2)),
+  color-mix(in srgb,var(--surface) 88%,transparent);
+  backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);
+  transition:opacity .18s ease,visibility .18s ease}
+.tr-fab.fab-hidden{transform:none}
+@media(min-width:820px){.tr-fab{bottom:22px}}
+.update-bar{position:fixed;left:12px;right:12px;z-index:58;
+  bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--surface);border:.5px solid var(--border);border-radius:18px;
+  box-shadow:0 12px 34px rgba(0,0,0,.18);padding:12px 14px;display:flex;
+  gap:10px;align-items:center;font-size:.92rem}
+.update-bar .grow{flex:1;min-width:0}
+.voice-level{display:flex;gap:3px;align-items:flex-end;height:18px;margin:6px 0}
+.voice-level span{width:5px;border-radius:3px;background:var(--border);height:5px}
+.voice-level span.on{background:#2e9e5b}
 .tabs{background:color-mix(in srgb,var(--surface) 80%,transparent);border:.5px solid var(--border);border-radius:999px;padding:4px;backdrop-filter:blur(18px)}
 .hero{border-radius:26px;padding:18px}
 .hero-features{gap:0;background:rgba(255,255,255,.10);border:.5px solid rgba(255,255,255,.22);border-radius:18px;overflow:hidden}
@@ -8103,26 +8125,42 @@ function syncInstallCard() {
 }
 function renderNav() {
   syncInstallCard();
-  document.getElementById("tabs").innerHTML = TABS.map(([id, label]) =>
-    '<button type="button" data-tab="' + id + '" aria-selected="' + (state.tab === id) + '">' + label + '</button>').join("");
-  document.getElementById("bottomnav").innerHTML = TABS.map(([id, label, icon]) =>
-    '<button type="button" data-tab="' + id + '" aria-selected="' + (state.tab === id) + '">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + label + '</button>').join("");
+  /* Build nav buttons once and only flip aria-selected afterwards.
+     Rebuilding innerHTML on every render remounted the floating
+     glass tab bar and made it flicker/disappear on Huawei. */
+  const tabsEl = document.getElementById("tabs");
+  if (!tabsEl.dataset.built) {
+    tabsEl.dataset.built = "1";
+    tabsEl.innerHTML = TABS.map(([id, label]) =>
+      '<button type="button" data-tab="' + id + '" aria-selected="false">' + label + '</button>').join("");
+  }
+  tabsEl.querySelectorAll("[data-tab]").forEach(b => {
+    const sel = String(state.tab === b.dataset.tab);
+    if (b.getAttribute("aria-selected") !== sel) b.setAttribute("aria-selected", sel);
+  });
+  const navEl = document.getElementById("bottomnav");
+  if (!navEl.dataset.built) {
+    navEl.dataset.built = "1";
+    navEl.innerHTML = TABS.map(([id, label, icon]) =>
+      '<button type="button" data-tab="' + id + '" aria-selected="false">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + label + '</button>').join("");
+  }
+  navEl.querySelectorAll("[data-tab]").forEach(b => {
+    const sel = String(state.tab === b.dataset.tab);
+    if (b.getAttribute("aria-selected") !== sel) b.setAttribute("aria-selected", sel);
+  });
   const fabEl = document.getElementById("trFab");
   fabEl.classList.toggle("on-dict", state.tab === "dict");
-  /* Floating glass button hides while inside the dictionary feature;
-     it pops back only once the learner is outside it again. */
   const hideFab = state.tab === "dict" || !document.getElementById("trPanel").hidden;
-  const wasHiddenFab = fabEl.classList.contains("fab-hidden");
-  fabEl.classList.toggle("fab-hidden", hideFab);
-  fabEl.setAttribute("aria-hidden", String(hideFab));
-  fabEl.tabIndex = hideFab ? -1 : 0;
-  if (wasHiddenFab && !hideFab) {
-    fabEl.classList.remove("fab-pop"); void fabEl.offsetWidth;
-    fabEl.classList.add("fab-pop");
+  if (fabEl.classList.contains("fab-hidden") !== hideFab) {
+    fabEl.classList.toggle("fab-hidden", hideFab);
+    fabEl.setAttribute("aria-hidden", String(hideFab));
+    fabEl.tabIndex = hideFab ? -1 : 0;
   }
   const done = Object.keys(state.exercisesDone).length;
-  document.getElementById("sessionChip").textContent = done + " / " + LESSONS.length + " chapters done";
+  const chip = document.getElementById("sessionChip");
+  const chipText = done + " / " + LESSONS.length + " chapters done";
+  if (chip.textContent !== chipText) chip.textContent = chipText;
 }
 /* Leaving a section stops its sound on pointerdown, not on the click
    that follows: a tap's click can land a beat later (or after a small
@@ -8549,6 +8587,406 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
+/* ===== German speech-to-text that works on Huawei =====
+   Order: Android native bridge (installed app) -> browser Web Speech
+   (only where it really works, never Huawei/WebView) -> on-device
+   Vosk German model (Apache-2.0, lazy download about 46 MB once,
+   then cached on the phone; voice never leaves the phone).
+   Every voice entry point uses speechToTextDe() so Words,
+   Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
+   same. No fake transcript: failures throw with a .code the caller
+   turns into a short Burmese message. */
+const APP_BUILD = "2026-12-25-voice2";
+window.__APP_BUILD = APP_BUILD;
+const VOSK_BASE = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ||
+    location.hostname === "nyihtut6667-hub.github.io"
+  ? "assets/vosk/"
+  : "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/assets/vosk/";
+const VOSK_LIB_URL = VOSK_BASE + "vosk.js";
+const VOSK_LIB_FALLBACK = "https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js";
+const VOSK_MODEL_URL = "https://huggingface.co/Andesprit/vosk-small/resolve/main/vosk-model-small-de-0.15.tar.gz";
+const VOSK_MODEL_BYTES = 46376344;
+let voskModelPromise = null;
+function sttError(code, message) { const e = new Error(message || code); e.code = code; return e; }
+function sttIsHuaweiLike() {
+  const ua = navigator.userAgent || "";
+  return /huawei|honor|harmonyos/i.test(ua) || /;\s*wv\)/i.test(ua) ||
+    !!window.AndroidBridge;
+}
+function sttRememberFail(key) {
+  try { localStorage.setItem(key, "1"); } catch (e) {}
+}
+function sttHasFailed(key) {
+  try { return localStorage.getItem(key) === "1"; } catch (e) { return false; }
+}
+async function loadVoskModel(onStatus) {
+  if (voskModelPromise) return voskModelPromise;
+  voskModelPromise = (async () => {
+    if (!window.Vosk) {
+      if (onStatus) onStatus("အသံစစ်ဆေးမှု ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။");
+      try {
+        const manResp = await fetch(VOSK_BASE + "manifest.json", { cache: "no-store" });
+        if (!manResp.ok) throw new Error("manifest " + manResp.status);
+        const man = await manResp.json();
+        const parts = [];
+        for (let i = 0; i < man.libChunks; i++) {
+          const r = await fetch(VOSK_BASE + "lib-" + String(i).padStart(2, "0") + ".b64");
+          if (!r.ok) throw new Error("lib " + r.status);
+          parts.push(await r.text());
+        }
+        const bin = atob(parts.join(""));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const libUrl = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
+        await new Promise((resolve, reject) => {
+          const sc = document.createElement("script");
+          sc.src = libUrl; sc.async = true;
+          sc.onload = resolve; sc.onerror = reject;
+          document.head.appendChild(sc);
+        });
+      } catch (libErr) {
+        await new Promise((resolve, reject) => {
+          const sc = document.createElement("script");
+          sc.src = VOSK_LIB_FALLBACK; sc.async = true;
+          sc.onload = resolve;
+          sc.onerror = () => reject(sttError("model-download",
+            "အသံစစ်ဆေးမှု ဒေါင်းလုဒ် မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။"));
+          document.head.appendChild(sc);
+        });
+      }
+    }
+    let blobUrl = null;
+    try {
+      let buf = null;
+      if (window.caches) {
+        try {
+          const cache = await caches.open("lernen-vosk-de-0.15-v1");
+          const hit = await cache.match(VOSK_MODEL_URL);
+          if (hit) buf = await hit.arrayBuffer();
+        } catch (e) {}
+      }
+      if (!buf) {
+        if (onStatus) onStatus("ပထမအကြိမ်သာ အသံစစ်ဆေးမှု ဒေါင်းလုဒ်လုပ်နေတယ် (46 MB)။ " +
+          "ပြီးရင် ဖုန်းထဲမှာ သိမ်းထားမယ်။ အသံကို အပြင် မပို့ပါ။ 0%");
+        try {
+          const manResp = await fetch(VOSK_BASE + "manifest.json", { cache: "no-store" });
+          if (!manResp.ok) throw new Error("manifest " + manResp.status);
+          const man = await manResp.json();
+          const parts = [];
+          let gotChars = 0;
+          for (let i = 0; i < man.chunks; i++) {
+            const name = "model-" + String(i).padStart(2, "0") + ".b64";
+            const r = await fetch(VOSK_BASE + name);
+            if (!r.ok) throw new Error(name + " " + r.status);
+            const text = await r.text();
+            parts.push(text); gotChars += text.length;
+            if (onStatus) onStatus("ပထမအကြိမ်သာ အသံစစ်ဆေးမှု ဒေါင်းလုဒ်လုပ်နေတယ် (46 MB)။ " +
+              "ပြီးရင် ဖုန်းထဲမှာ သိမ်းထားမယ်။ အသံကို အပြင် မပို့ပါ။ " +
+              Math.min(99, Math.floor(gotChars / man.b64Chars * 100)) + "%");
+          }
+          const bin = atob(parts.join(""));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          buf = bytes.buffer;
+        } catch (chunkErr) {
+          const resp = await fetch(VOSK_MODEL_URL);
+          if (!resp.ok) throw sttError("model-download",
+            "အသံစစ်ဆေးမှု ဒေါင်းလုဒ် မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။");
+          buf = await resp.arrayBuffer();
+        }
+        if (window.caches) {
+          try {
+            const cache = await caches.open("lernen-vosk-de-0.15-v1");
+            await cache.put(VOSK_MODEL_URL, new Response(buf.slice(0),
+              { headers: { "Content-Type": "application/gzip" } }));
+          } catch (e) {}
+        }
+      }
+      if (onStatus) onStatus("အသံစစ်ဆေးမှု ဖွင့်နေတယ်။ ခဏစောင့်ပါ။");
+      blobUrl = URL.createObjectURL(new Blob([buf], { type: "application/gzip" }));
+      const model = await window.Vosk.createModel(blobUrl);
+      return model;
+    } catch (e) {
+      voskModelPromise = null;
+      if (e && e.code) throw e;
+      throw sttError("model-download",
+        "အသံစစ်ဆေးမှု ဒေါင်းလုဒ် မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။");
+    } finally {
+      if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    }
+  })();
+  return voskModelPromise;
+}
+async function transcribePcmChunks(chunks, sampleRate, onStatus) {
+  const model = await loadVoskModel(onStatus);
+  const rec = new model.KaldiRecognizer(sampleRate);
+  const finals = [];
+  rec.on("result", m => {
+    const t = m && m.result && m.result.text;
+    if (t) finals.push(t);
+  });
+  try {
+    for (const c of chunks) rec.acceptWaveformFloat(c, sampleRate);
+    rec.retrieveFinalResult();
+    await new Promise(r => setTimeout(r, 700));
+  } finally {
+    try { rec.remove(); } catch (e) {}
+  }
+  return finals.join(" ").replace(/\s+/g, " ").trim();
+}
+async function transcribeAudioBlob(blob, onStatus) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) throw sttError("unsupported", "ဒီဖုန်းမှာ အသံစစ်တာ မရပါ။");
+  const ctx = new AC();
+  try {
+    const buf = await blob.arrayBuffer();
+    const audio = await new Promise((resolve, reject) => {
+      const p = ctx.decodeAudioData(buf.slice(0), resolve, reject);
+      if (p && p.catch) p.catch(reject);
+    });
+    const data = audio.getChannelData(0);
+    const chunks = [];
+    for (let i = 0; i < data.length; i += 8192)
+      chunks.push(data.subarray(i, Math.min(data.length, i + 8192)));
+    return await transcribePcmChunks(chunks, audio.sampleRate, onStatus);
+  } finally {
+    try { await ctx.close(); } catch (e) {}
+  }
+}
+function pcmToWavUrl(chunks, sampleRate) {
+  let total = 0;
+  for (const c of chunks) total += c.length;
+  const buf = new ArrayBuffer(44 + total * 2);
+  const v = new DataView(buf);
+  const wstr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  wstr(0, "RIFF"); v.setUint32(4, 36 + total * 2, true); wstr(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  wstr(36, "data"); v.setUint32(40, total * 2, true);
+  let off = 44;
+  for (const c of chunks) for (let i = 0; i < c.length; i++) {
+    const s = Math.max(-1, Math.min(1, c[i]));
+    v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true); off += 2;
+  }
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+function nativeSpeech(opts) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const started = Date.now();
+    const done = (fn, val) => {
+      if (settled) return; settled = true;
+      clearTimeout(timer);
+      window.__srResult = window.__srError = window.__srPartial = null;
+      fn(val);
+    };
+    const timer = setTimeout(() => {
+      try { window.AndroidBridge.stopRecognition(); } catch (e) {}
+      done(reject, sttError("native-failed", "native timeout"));
+    }, (opts.maxMs || 15000) + 4000);
+    window.__srPartial = t => { if (opts.onPartial && t) opts.onPartial(t); };
+    window.__srResult = t => {
+      const text = String(t || "").trim();
+      if (text) done(resolve, { text, engine: "phone",
+        seconds: Math.max(1, (Date.now() - started) / 1000) });
+      else done(reject, sttError("native-failed", "native empty"));
+    };
+    window.__srError = code => done(reject,
+      sttError(code === "not-allowed" ? "mic-denied" : "native-failed", String(code)));
+    if (opts.registerStop) opts.registerStop(() => {
+      try { window.AndroidBridge.stopRecognition(); } catch (e) {}
+      done(reject, sttError("stopped", "stopped"));
+    });
+    if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (ဖုန်း အသံဝန်ဆောင်မှုကို သုံးနေတယ်)");
+    try { window.AndroidBridge.startRecognition("de-DE"); }
+    catch (e) { done(reject, sttError("native-failed", String(e))); }
+  });
+}
+function webSpeech(opts) {
+  return new Promise((resolve, reject) => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec;
+    try { rec = new SR(); } catch (e) {
+      reject(sttError("web-failed", String(e))); return;
+    }
+    rec.lang = "de-DE"; rec.interimResults = true;
+    rec.continuous = !!opts.continuous; rec.maxAlternatives = 3;
+    let settled = false, finalText = "";
+    const started = Date.now();
+    const done = (fn, val) => {
+      if (settled) return; settled = true;
+      clearTimeout(timer);
+      try { rec.onresult = rec.onerror = rec.onend = null; } catch (e) {}
+      fn(val);
+    };
+    const finishWithText = () => {
+      const text = finalText.replace(/\s+/g, " ").trim();
+      if (text) done(resolve, { text, engine: "browser",
+        seconds: Math.max(1, (Date.now() - started) / 1000) });
+      else done(reject, sttError("no-speech", "no speech"));
+    };
+    const timer = setTimeout(() => {
+      try { rec.stop(); } catch (e) {}
+      setTimeout(finishWithText, 600);
+    }, opts.maxMs || 15000);
+    if (opts.registerStop) opts.registerStop(() => {
+      try { rec.stop(); } catch (e) {}
+      setTimeout(finishWithText, 500);
+    });
+    rec.onresult = e => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += t + " ";
+        else interim += t;
+      }
+      if (opts.onPartial) opts.onPartial((finalText + interim).trim());
+      if (!opts.continuous && finalText.trim()) {
+        try { rec.stop(); } catch (e) {}
+        finishWithText();
+      }
+    };
+    rec.onerror = e => {
+      const code = e && e.error;
+      if (code === "aborted") return;
+      if (code === "no-speech" && !finalText.trim())
+        done(reject, sttError("no-speech", code));
+      else if (finalText.trim()) finishWithText();
+      else done(reject, sttError(
+        code === "not-allowed" ? "mic-denied" : "web-failed", String(code)));
+    };
+    rec.onend = () => { if (!settled) finishWithText(); };
+    if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (browser အသံဝန်ဆောင်မှုကို သုံးနေတယ်)");
+    try { rec.start(); }
+    catch (e) { done(reject, sttError("web-failed", String(e))); }
+  });
+}
+async function voskSpeech(opts) {
+  const model = await loadVoskModel(opts.onStatus);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    throw sttError("unsupported", "ဒီဖုန်းမှာ မိုက်ခရိုဖုန်း မရပါ။");
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: {
+      echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    throw sttError("mic-denied",
+      "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ App setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။");
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  if (ctx.resume) { try { await ctx.resume(); } catch (e) {} }
+  const rec = new model.KaldiRecognizer(ctx.sampleRate);
+  const finals = []; let partial = "";
+  rec.on("result", m => {
+    const t = m && m.result && m.result.text;
+    if (t) { finals.push(t); partial = ""; }
+  });
+  rec.on("partialresult", m => {
+    partial = (m && m.result && m.result.partial) || "";
+    if (opts.onPartial) opts.onPartial((finals.join(" ") + " " + partial).trim());
+  });
+  const source = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  const pcm = [];
+  const started = Date.now();
+  let heardVoice = false, lastVoiceAt = Date.now(), stopped = false;
+  const maxMs = opts.maxMs || 15000;
+  const silenceMs = opts.silenceMs || 1800;
+  if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (ဖုန်းထဲမှာပဲ စစ်တယ်၊ အသံ အပြင် မပို့ပါ)");
+  return await new Promise((resolve, reject) => {
+    let timer = null;
+    const finish = async () => {
+      if (stopped) return; stopped = true;
+      if (timer) clearInterval(timer);
+      try { proc.disconnect(); source.disconnect(); } catch (e) {}
+      stream.getTracks().forEach(t => t.stop());
+      try { rec.retrieveFinalResult(); } catch (e) {}
+      await new Promise(r => setTimeout(r, 800));
+      try { rec.remove(); } catch (e) {}
+      try { await ctx.close(); } catch (e) {}
+      const text = (finals.join(" ") + " " + partial).replace(/\s+/g, " ").trim();
+      const seconds = Math.max(1, (Date.now() - started) / 1000);
+      if (!text) {
+        reject(sttError("no-speech",
+          "အသံ မကြားရပါ။ ဖုန်းကို နီးနီးထားပြီး ကျယ်ကျယ် ထပ်ပြောပါ။"));
+        return;
+      }
+      resolve({ text, engine: "on-device", seconds,
+        audioUrl: opts.keepAudio ? pcmToWavUrl(pcm, ctx.sampleRate) : null });
+    };
+    if (opts.registerStop) opts.registerStop(() => { finish(); });
+    proc.onaudioprocess = e => {
+      const data = e.inputBuffer.getChannelData(0);
+      const copy = new Float32Array(data);
+      if (opts.keepAudio) pcm.push(copy);
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) sum += data[i] * data[i];
+      const rms = Math.sqrt(sum / (data.length / 4));
+      if (rms > 0.018) { heardVoice = true; lastVoiceAt = Date.now(); }
+      if (opts.onLevel) opts.onLevel(rms, (Date.now() - started) / 1000);
+      try { rec.acceptWaveformFloat(copy, ctx.sampleRate); } catch (err) {}
+    };
+    source.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+    timer = setInterval(() => {
+      const now = Date.now();
+      if (now - started >= maxMs) { finish(); return; }
+      if (!opts.continuous && heardVoice && now - lastVoiceAt >= silenceMs)
+        finish();
+    }, 250);
+  });
+}
+async function speechToTextDe(opts) {
+  opts = opts || {};
+  stopAudio();
+  const bridge = window.AndroidBridge;
+  if (bridge && typeof bridge.startRecognition === "function" &&
+      !sttHasFailed("lernen-sr-native-fail")) {
+    try { return await nativeSpeech(opts); }
+    catch (e) {
+      if (e.code === "stopped" || e.code === "mic-denied") throw e;
+      sttRememberFail("lernen-sr-native-fail");
+      if (opts.onStatus) opts.onStatus("ဖုန်း အသံစစ်တာ မရလို့ ဖုန်းထဲက အသံစစ်ဆေးမှုကို သုံးမယ်။");
+    }
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR && !sttIsHuaweiLike() && !sttHasFailed("lernen-sr-web-fail")) {
+    try { return await webSpeech(opts); }
+    catch (e) {
+      if (e.code === "stopped" || e.code === "no-speech" ||
+          e.code === "mic-denied") throw e;
+      sttRememberFail("lernen-sr-web-fail");
+      if (opts.onStatus) opts.onStatus("Browser အသံစစ်တာ မရလို့ ဖုန်းထဲက အသံစစ်ဆေးမှုကို သုံးမယ်။ ထပ်ပြောပေးပါ။");
+    }
+  }
+  return voskSpeech(opts);
+}
+function sttMessageMy(e) {
+  if (!e) return "အသံစစ်တာ မရပါ။ ထပ်နှိပ်ပြီး ပြောပါ။";
+  if (e.code === "mic-denied") return "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ App setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။";
+  if (e.code === "no-speech") return "အသံ မကြားရပါ။ ဖုန်းကို နီးနီးထားပြီး ကျယ်ကျယ် ထပ်ပြောပါ။";
+  if (e.code === "model-download") return "အသံစစ်ဆေးမှု ဒေါင်းလုဒ် မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။";
+  if (e.code === "stopped") return "ရပ်လိုက်ပြီ။ ထပ်စစ်ချင်ရင် ခလုတ် ထပ်နှိပ်ပါ။";
+  return e.message && /[က-႟]/.test(e.message) ? e.message
+    : "အသံစစ်တာ မရပါ။ ထပ်နှိပ်ပြီး ပြောပါ။";
+}
+function editDistance(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+
+
 /* ===== SPEAK & WRITE practice ===== */
 function wireRecorders(scope) {
   scope.querySelectorAll("[data-rec]").forEach(btn => {
@@ -8612,13 +9050,28 @@ function wireRecorders(scope) {
             'အသံသွင်းခြင်း မပြီးပါ (Record ကို နှိပ်ပြီး ထပ်ကြိုးစားပါ)။</p>';
           return;
         }
-        const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
+        const recBlob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        const url = URL.createObjectURL(recBlob);
         out.innerHTML = (autoStopped
           ? '<p class="small muted" style="margin:8px 0 4px">Recording stopped by itself after 90 seconds, so it never runs forever. ' +
             'အသံသွင်းခြင်း စက္ကန့် ၉၀ ပြည့်လို့ အလိုအလျောက် ရပ်လိုက်ပါပြီ။</p>' : '') +
           '<p class="small muted" style="margin:8px 0 4px">Your voice (play it, then listen to the model again and compare). ' +
           'သင့်အသံကို ပြန်နားထောင်ပြီး မော်ဒယ်နှင့် နှိုင်းယှဉ်ပါ။</p>' +
-          '<audio controls src="' + url + '" style="width:100%;max-width:420px"></audio>';
+          '<audio controls src="' + url + '" style="width:100%;max-width:420px"></audio>' +
+          '<p class="small muted" data-stt-status style="margin:8px 0 4px">အသံကို စာပြောင်းနေတယ်။ ခဏစောင့်ပါ။</p>';
+        transcribeAudioBlob(recBlob, t => {
+          const el = out.querySelector("[data-stt-status]");
+          if (el) el.textContent = t;
+        }).then(text => {
+          const el = out.querySelector("[data-stt-status]");
+          if (!el) return;
+          el.innerHTML = text
+            ? 'ကြားရတာ: <strong class="font-de">' + esc(text) + "</strong>"
+            : "အသံကို စာမပြောင်းနိုင်ပါ။ ကျယ်ကျယ် ထပ်ပြောပါ။";
+        }).catch(e => {
+          const el = out.querySelector("[data-stt-status]");
+          if (el) el.textContent = sttMessageMy(e);
+        });
       };
       const requestStop = () => {
         if (finished) return;
@@ -8653,56 +9106,32 @@ function wireRecorders(scope) {
   });
 }
 function wireRecognition(scope) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   scope.querySelectorAll("[data-recog]").forEach(btn => {
     if (btn.dataset.recogWired) return;
     btn.dataset.recogWired = "1";
     const prompt = SPEAKING_PROMPTS.find(p => p.id === btn.dataset.recog);
-    if (!SR || !prompt) {
-      btn.disabled = true;
-      btn.textContent = "Word check not available on this phone";
-      btn.title = "Use Record myself and compare with the model instead.";
-      return;
-    }
+    if (!prompt) { btn.disabled = true; return; }
     btn.addEventListener("click", () => {
       const out = document.getElementById("recogout-" + prompt.id);
-      /* Visible Stop: tapping again while listening ends this session. */
-      if (btn._recogStop) { btn._recogStop(false); return; }
-      const session = (btn._recogSession = (btn._recogSession || 0) + 1);
-      const rec = new SR();
-      rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
-      let settled = false, watchdog = null;
-      const couldNotHear = '<p class="small muted">I could not hear you. Tap Check my words and speak a little louder, ' +
-        'or use Record myself and compare with the model. အသံ မကြားရပါ (Check my words ကို ထပ်နှိပ်ပြီး ကျယ်ကျယ် ပြောပါ၊ ' +
-        'သို့မဟုတ် Record myself နဲ့ သွင်းပြီး မော်ဒယ်နှင့် နှိုင်းယှဉ်ပါ)။</p>';
+      if (btn._recogStop) { btn._recogStop(); return; }
+      const label = "Check my words";
+      let stopFn = null;
+      btn._recogStop = () => { if (stopFn) stopFn(); };
+      btn.textContent = "Stop listening · ရပ်မယ်"; btn.classList.add("rec-on");
       const reset = () => {
-        if (btn._recogSession !== session) return; // a newer session owns the button now
-        if (watchdog) { clearTimeout(watchdog); watchdog = null; }
-        btn._recogStop = null;
-        btn.disabled = false; btn.textContent = "Check my words"; btn.classList.remove("rec-on");
+        btn._recogStop = null; btn.disabled = false;
+        btn.textContent = label; btn.classList.remove("rec-on");
       };
-      const finish = (message) => {
-        if (settled || btn._recogSession !== session) return;
-        settled = true;
-        if (message) out.innerHTML = message;
+      out.innerHTML = '<p class="small muted">ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။</p>';
+      speechToTextDe({
+        maxMs: 30000, silenceMs: 2500, keepAudio: true,
+        registerStop: fn => { stopFn = fn; },
+        onStatus: t => { out.innerHTML = '<p class="small muted">' + esc(t) + "</p>"; },
+        onPartial: t => { if (t) out.innerHTML =
+          '<p class="small muted">ကြားနေရတယ်: <span class="font-de">' + esc(t) + "</span></p>"; }
+      }).then(res => {
         reset();
-        try { rec.abort(); } catch (e) { try { rec.stop(); } catch (e2) {} }
-      };
-      btn._recogStop = (timedOut) => finish(timedOut ? couldNotHear
-        : '<p class="small muted">Stopped. Tap Check my words when you are ready. ရပ်လိုက်ပါပြီ (အဆင်သင့်ဖြစ်ရင် Check my words ကို နှိပ်ပါ)။</p>');
-      btn.disabled = false; btn.textContent = "Stop listening · ရပ်မယ်"; btn.classList.add("rec-on");
-      out.innerHTML = '<p class="small muted">Listening… speak German now, then tap Stop listening if it does not finish by itself. ' +
-        'နားထောင်နေသည် (ဂျာမန်လို ပြောပါ၊ မပြီးရင် Stop listening ကို နှိပ်ပါ)။</p>';
-      /* Watchdog: some phones never fire onresult/onerror/onend (no
-         network speech service, silent room), which left this button
-         disabled on "Listening…" forever. After 12 seconds, abort,
-         reset the button and say so kindly in Burmese + English. */
-      watchdog = setTimeout(() => { if (btn._recogStop && btn._recogSession === session) btn._recogStop(true); }, 12000);
-      rec.onresult = (e) => {
-        if (settled || btn._recogSession !== session) return;
-        settled = true;
-        const text = e.results[0][0].transcript;
-        const low = text.toLowerCase();
+        const text = res.text, low = text.toLowerCase();
         const found = prompt.keywords.filter(k => low.includes(k));
         const missing = prompt.keywords.filter(k => !low.includes(k));
         out.innerHTML = '<div class="feedback show ' + (missing.length ? "no" : "ok") + '" style="margin-top:12px">' +
@@ -8710,23 +9139,13 @@ function wireRecognition(scope) {
           (found.length ? 'Good words heard: <strong class="font-de">' + esc(found.join(", ")) + '</strong>. ' : '') +
           (missing.length ? 'Try to also say: <strong class="font-de">' + esc(missing.join(", ")) + '</strong>. Listen to the model and shadow it once more.'
                           : 'Stark! All key words were heard. Now record yourself and compare your melody with the model.') +
-          '</div>';
+          '</div>' +
+          (res.audioUrl ? '<audio controls src="' + res.audioUrl + '" style="width:100%;max-width:420px;margin-top:8px"></audio>' : "");
+      }).catch(e => {
         reset();
-        try { rec.stop(); } catch (e) {} // end listening at once, never linger
-      };
-      rec.onerror = (e) => {
-        if (settled || btn._recogSession !== session) return;
-        /* aborted/no-speech after our own Stop or watchdog is not a new error */
-        if (e && (e.error === "aborted")) return;
-        finish(e && e.error === "no-speech" ? couldNotHear
-          : '<p class="small muted">Word check could not listen here (microphone or connection). ' +
-            'Use Record myself and compare with the model instead. အသံစစ်ခြင်း မရပါ (Record myself ကို သုံးပါ)။</p>');
-      };
-      rec.onend = () => { if (!settled && btn._recogSession === session) finish(couldNotHear); else reset(); };
-      try { rec.start(); } catch (err) {
-        finish('<p class="small muted">Word check could not start here (use Record myself instead). ' +
-          'အသံစစ်ခြင်း မစနိုင်ပါ (Record myself ကို သုံးပါ)။</p>');
-      }
+        out.innerHTML = '<p class="small muted">' + esc(sttMessageMy(e)) +
+          ' (Check my words ကို ထပ်နှိပ်ပြီး ကျယ်ကျယ် ပြောပါ)</p>';
+      });
     });
   });
 }
@@ -12671,6 +13090,7 @@ function wireReading(reading) {
   let askSeq = 0; // cancels a stale microphone-permission wait
   let stream = null, recorder = null, chunks = [], audioCtx = null, timer = null;
   let frames = [], startedAt = 0, audioUrl = null;
+  let pcmChunks = [], pcmRate = 48000;
   const bars = live ? [...live.querySelectorAll(".levelbars span")] : [];
   const liveText = live ? live.querySelector(".live-text") : null;
   function showMicAllowed() {
@@ -12734,7 +13154,36 @@ function wireReading(reading) {
         phase = "done";
         btn.disabled = false;
         btn.textContent = "🎤 Read aloud again";
-        out.innerHTML = readingResultHtml(result);
+        out.innerHTML = readingResultHtml(result) +
+          '<p class="small muted" data-lesen-stt>အသံကို စာပြောင်းပြီး စကားလုံး စစ်နေတယ်။ ခဏစောင့်ပါ။</p>';
+        const myChunks = pcmChunks, myRate = pcmRate;
+        transcribePcmChunks(myChunks, myRate, t => {
+          const el = out.querySelector("[data-lesen-stt]");
+          if (el) el.textContent = t;
+        }).then(text => {
+          const el = out.querySelector("[data-lesen-stt]");
+          if (!el) return;
+          if (!text) { el.textContent = "အသံကို စာမပြောင်းနိုင်ပါ။ ကျယ်ကျယ် ထပ်ဖတ်ပါ။"; return; }
+          const normW = t => t.toLowerCase().replace(/[ä]/g, "ae").replace(/[ö]/g, "oe")
+            .replace(/[ü]/g, "ue").replace(/[ß]/g, "ss").replace(/[^a-z ]/g, " ")
+            .split(/\s+/).filter(Boolean);
+          const targetWords = normW(reading.sentences.map(x => x.de).join(" "));
+          const heard = normW(text);
+          const heardSet = {};
+          heard.forEach(w2 => { heardSet[w2] = (heardSet[w2] || 0) + 1; });
+          let matched = 0;
+          targetWords.forEach(w2 => {
+            if (heardSet[w2] > 0) { matched++; heardSet[w2]--; }
+          });
+          const pct = targetWords.length
+            ? Math.round(matched / targetWords.length * 100) : 0;
+          el.innerHTML = "ကြားရတာ: <strong class=\"font-de\">" + esc(text) +
+            "</strong><br>စာပိုဒ်ထဲက စကားလုံး " + matched + " / " + targetWords.length +
+            " လုံး မှန်မှန်ကြားရတယ် (" + pct + "%)။";
+        }).catch(e => {
+          const el = out.querySelector("[data-lesen-stt]");
+          if (el) el.textContent = sttMessageMy(e);
+        });
         out.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } catch (e) {
         problem("Your reading could not be checked this time. Tap Read aloud again. · ဒီတစ်ခါ မစစ်နိုင်ပါ (ထပ်ဖတ်ပါ)။");
@@ -12810,7 +13259,16 @@ function wireReading(reading) {
       if (!AudioCtor) throw new Error("no AudioContext");
       audioCtx = new AudioCtor();
       if (audioCtx.resume) audioCtx.resume();
+      pcmChunks = []; pcmRate = audioCtx.sampleRate;
       const source = audioCtx.createMediaStreamSource(stream);
+      const pcmProc = audioCtx.createScriptProcessor(4096, 1, 1);
+      const pcmMute = audioCtx.createGain(); pcmMute.gain.value = 0;
+      pcmProc.onaudioprocess = e => {
+        if (pcmChunks.length < 1400)
+          pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+      source.connect(pcmProc); pcmProc.connect(pcmMute);
+      pcmMute.connect(audioCtx.destination);
       const analyser = audioCtx.createAnalyser();
       analyser.fftSize = 2048;
       source.connect(analyser);
@@ -13906,7 +14364,7 @@ function viewDictionary() {
       .sort((a, b) => b.s - a.s)[0] : null;
     state.dictId = best ? best.e.id : wordOfDay.id;
   }
-  const hasMic = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const hasMic = true; // on-device voice check works without Web Speech
   $view.innerHTML =
     (state.dictReturn
       ? '<button type="button" class="backlink dict-exit" id="dictBack">✕ Back to lesson · သင်ခန်းစာသို့ ပြန်ထွက်ရန်</button>'
@@ -14181,52 +14639,26 @@ function viewDictionary() {
   });
   const micBtn = document.getElementById("dictMic");
   if (micBtn) micBtn.addEventListener("click", () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { toast("Voice search is not available on this phone (type instead)."); return; }
-    if (micBtn._dictRecStop) { micBtn._dictRecStop(false); return; } // tap again = Stop
-    const session = (micBtn._dictRecSession = (micBtn._dictRecSession || 0) + 1);
-    const rec = new SR();
-    rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
-    let settled = false, watchdog = null;
+    if (micBtn._dictRecStop) { micBtn._dictRecStop(); return; }
+    let stopFn = null;
+    micBtn._dictRecStop = () => { if (stopFn) stopFn(); };
+    micBtn.classList.add("listening");
+    micBtn.setAttribute("aria-label", "Listening, speak German now, tap again to stop");
     const reset = () => {
-      if (micBtn._dictRecSession !== session) return;
-      if (watchdog) { clearTimeout(watchdog); watchdog = null; }
       micBtn._dictRecStop = null;
       micBtn.classList.remove("listening");
       micBtn.setAttribute("aria-label", "Search by voice, speak German · အသံဖြင့်ရှာရန်");
     };
-    const finish = (message) => {
-      if (settled || micBtn._dictRecSession !== session) return;
-      settled = true;
-      if (message) toast(message);
+    speechToTextDe({
+      maxMs: 10000, silenceMs: 1400,
+      registerStop: fn => { stopFn = fn; },
+      onStatus: t => toast(t),
+      onPartial: t => { if (t) searchEl.value = t; }
+    }).then(res => {
       reset();
-      try { rec.abort(); } catch (e) { try { rec.stop(); } catch (e2) {} }
-    };
-    micBtn._dictRecStop = (timedOut) => finish(timedOut
-      ? "I could not hear you. Tap the microphone and speak again, or type instead. · အသံ မကြားရပါ၊ ထပ်ပြောပါ သို့မဟုတ် ရိုက်ထည့်ပါ။"
-      : null);
-    micBtn.classList.add("listening");
-    micBtn.setAttribute("aria-label", "Listening… speak German now, tap again to stop");
-    watchdog = setTimeout(() => { if (micBtn._dictRecStop && micBtn._dictRecSession === session) micBtn._dictRecStop(true); }, 12000);
-    rec.onresult = (ev) => {
-      if (settled || micBtn._dictRecSession !== session) return;
-      settled = true;
-      const text = ev.results[0][0].transcript.trim();
-      if (text) {
-        searchEl.value = text;
-        searchEl.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-      reset();
-      try { rec.stop(); } catch (e) {} // end listening at once, never linger
-    };
-    rec.onerror = (ev) => {
-      if (ev && ev.error === "aborted") return;
-      finish("Microphone could not listen here (type instead). · အသံဖြင့် မရပါ၊ ရိုက်ထည့်ပါ။");
-    };
-    rec.onend = () => { if (!settled) finish(null); else reset(); };
-    try { rec.start(); } catch (err) {
-      finish("Voice search could not start here (type instead).");
-    }
+      searchEl.value = res.text;
+      searchEl.dispatchEvent(new Event("input", { bubbles: true }));
+    }).catch(e => { reset(); toast(sttMessageMy(e)); });
   });
   document.getElementById("dictClear").addEventListener("click", () => {
     state.dictQuery = ""; state.dictLetter = ""; searchEl.value = ""; draw(); searchEl.focus({ preventScroll: true });
@@ -15613,7 +16045,7 @@ function cefrWritingHtml(c, skill, item) {
     '<p class="small cefr-error" id="cefrWriteError" role="alert"></p>';
 }
 function cefrSpeakingHtml(c, skill, item) {
-  const hasSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const hasSR = true; // native/browser/on-device voice paths
   let body = '<p style="margin:12px 0 0">' + esc(item.my) + '</p>' +
     '<p class="small muted" style="margin:4px 0 0">' + esc(item.en) + '</p>' +
     '<div class="cefr-passage font-de" style="margin-top:10px">' + esc(item.de) + '</div>';
@@ -16516,70 +16948,43 @@ function wireCefr() {
   });
   const startSpeak = card.querySelector("#cefrStartSpeak");
   if (startSpeak) startSpeak.addEventListener("click", () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { c.speakTyped = true; redraw(); return; }
     stopAudio();
-    const rec = new SR();
-    cefrRec = rec;
-    rec.lang = "de-DE"; rec.interimResults = true; rec.continuous = true;
-    rec.maxAlternatives = 1;
-    let finalText = "", startedAt = Date.now(), settled = false, watchdog = null, goneTimer = null;
+    const startedAt = Date.now();
     c.speakStatus = "listening"; c.transcript = ""; c.speakError = ""; c.speakSeconds = 0;
     redraw();
+    let stopFn = null;
+    cefrRec = { _cefrFinish: () => { if (stopFn) stopFn(); } };
     const liveBox = () => document.getElementById("cefrTranscript");
-    const finish = (message, typedFallback) => {
-      if (settled) return;
-      settled = true;
-      if (watchdog) clearTimeout(watchdog);
-      if (goneTimer) clearInterval(goneTimer);
-      if (cefrRec === rec) cefrRec = null;
-      c.speakSeconds = Math.round((Date.now() - startedAt) / 1000);
-      c.speakStatus = "idle";
-      if (typedFallback) c.speakTyped = true;
-      if (message) c.speakError = message;
-      try { rec.abort(); } catch (e) { try { rec.stop(); } catch (e2) {} }
+    speechToTextDe({
+      maxMs: 90000, continuous: true, silenceMs: 4000,
+      registerStop: fn => { stopFn = fn; },
+      onStatus: t => {
+        const box = liveBox();
+        if (box && !c.transcript) box.innerHTML =
+          '<span class="muted">' + esc(t) + "</span>";
+      },
+      onPartial: t => {
+        c.transcript = t;
+        const box = liveBox();
+        if (box) box.innerHTML = '<span class="font-de">' + esc(t) + "</span>";
+      }
+    }).then(res => {
+      c.transcript = res.text;
+      c.speakSeconds = Math.round(res.seconds || (Date.now() - startedAt) / 1000);
+      c.speakStatus = "idle"; cefrRec = null;
       cefrSaveToPhone();
       if (document.getElementById("cefrCard")) redraw();
-    };
-    rec._cefrFinish = finish;
-    watchdog = setTimeout(() => finish(
-      "အချိန်ပြည့်သောကြောင့် ရပ်လိုက်ပါပြီ။ (Stopped after 90 seconds. Check your words and Submit.)"),
-      90000);
-    goneTimer = setInterval(() => {
-      if (!document.getElementById("cefrCard")) finish("");
-    }, 1000);
-    rec.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) finalText += t + " ";
-        else interim += t;
+    }).catch(e => {
+      c.speakSeconds = Math.round((Date.now() - startedAt) / 1000);
+      c.speakStatus = "idle"; cefrRec = null;
+      if (!c.transcript.trim()) {
+        c.speakTyped = true;
+        c.speakError = esc(sttMessageMy(e)) +
+          " ပြောမည့်စကားကို ရိုက်ထည့်နိုင်သည်၊ သို့မဟုတ် Speaking ကျော်နိုင်သည်။";
       }
-      c.transcript = (finalText + interim).trim();
-      const box = liveBox();
-      if (box) box.innerHTML = '<span class="font-de">' + esc(c.transcript) + '</span>';
-    };
-    rec.onerror = (e) => {
-      const err = e && e.error;
-      if (err === "aborted") return;
-      if (err === "no-speech") {
-        finish(c.transcript.trim() ? "" :
-          "အသံ မကြားရပါ။ ကျယ်ကျယ် ပြန်ပြောပါ သို့မဟုတ် ရိုက်ထည့်ပါ။ " +
-          "(I could not hear you. Speak louder, or type instead.)",
-          !c.transcript.trim());
-        return;
-      }
-      finish("ဒီဖုန်းမှာ မိုက်ခရိုဖုန်း သို့မဟုတ် အသံစစ်ခြင်း မရပါ။ ရိုက်ထည့်နိုင်သည် သို့မဟုတ် Speaking ကျော်နိုင်သည်။ " +
-        "(Microphone or speech recognition is not available here. You can type instead, or skip Speaking.)",
-        true);
-    };
-    rec.onend = () => {
-      if (!settled && c.speakStatus === "listening") finish("");
-    };
-    try { rec.start(); } catch (err) {
-      finish("အသံစစ်ခြင်း မစနိုင်ပါ။ ရိုက်ထည့်နိုင်သည် သို့မဟုတ် Speaking ကျော်နိုင်သည်။ " +
-        "(Speech recognition could not start. You can type instead, or skip Speaking.)", true);
-    }
+      cefrSaveToPhone();
+      if (document.getElementById("cefrCard")) redraw();
+    });
   });
   const stopSpeak = card.querySelector("#cefrStopSpeak");
   if (stopSpeak) stopSpeak.addEventListener("click", () => {
@@ -18153,6 +18558,13 @@ function viewQA() {
     drag = null;
     fab.classList.remove("dragging");
     if (wasDrag) {
+      try {
+        const r0 = fab.getBoundingClientRect();
+        localStorage.setItem("lernen-trfab-pos", JSON.stringify({
+          x: r0.left / window.innerWidth, y: r0.top / window.innerHeight }));
+      } catch (e) {}
+    }
+    if (wasDrag) {
       /* Glide to the nearest screen edge, chat-head style, so the
          button never sits over the middle of the lesson. */
       const r = fab.getBoundingClientRect();
@@ -18177,7 +18589,20 @@ function viewQA() {
       e.preventDefault();
     }
   });
+  /* Restore dragged position (ratio of screen, survives reload and
+     rotation). Resize from the phone keyboard (height only) must
+     not move the button; only width/orientation changes re-clamp. */
+  try {
+    const saved = JSON.parse(localStorage.getItem("lernen-trfab-pos") || "null");
+    if (saved && isFinite(saved.x) && isFinite(saved.y)) {
+      requestAnimationFrame(() => clampFab(
+        saved.x * window.innerWidth, saved.y * window.innerHeight));
+    }
+  } catch (e) {}
+  let lastFabWidth = window.innerWidth;
   window.addEventListener("resize", () => {
+    if (Math.abs(window.innerWidth - lastFabWidth) < 2) return;
+    lastFabWidth = window.innerWidth;
     if (fab.style.left) {
       const r = fab.getBoundingClientRect();
       clampFab(r.left, r.top);
@@ -18195,11 +18620,7 @@ function viewQA() {
     fab.classList.toggle("fab-hidden", hide);
     fab.setAttribute("aria-hidden", String(hide));
     fab.tabIndex = hide ? -1 : 0;
-    if (!hide && pop) {
-      fab.classList.remove("fab-pop"); void fab.offsetWidth;
-      fab.classList.add("fab-pop");
-      setTimeout(() => fab.classList.remove("fab-pop"), 560);
-    }
+    /* No pop animation: it read as disappear/reappear on Huawei. */
   }
   function openPanel() {
     if (closingPanel || !panel.hidden) return;
@@ -19232,7 +19653,6 @@ function wireVmButtons(root) {
 function pronCheck(w, btn, out) {
   const target = (w.article ? w.article + " " : "") + w.de;
   if (!btn || !out) return;
-  /* Tap again while listening/recording = stop. */
   if (btn._pronStop) { btn._pronStop(); return; }
   stopAudio();
   const session = (btn._pronSession = (btn._pronSession || 0) + 1);
@@ -19243,104 +19663,54 @@ function pronCheck(w, btn, out) {
     btn._pronStop = null; btn.textContent = label;
     btn.classList.remove("listening"); btn.removeAttribute("aria-pressed");
   };
-  const showResult = said => {
-    const res = vmAnswerCheck(w, said);
-    out.innerHTML = "ကြားရတာ: <strong class=\"font-de\">" + esc(said) + "</strong> · " +
-      (res.ok ? "မှန်တယ်။ ကောင်းတယ်။" + (res.note ? " " + esc(res.note) : "")
-              : "အဖြေမှန်က <strong class=\"font-de\">" + esc(target) + "</strong> ဖြစ်တယ်။");
-  };
-  /* Fallback that works on phones where speech recognition exists on
-     paper but fails in practice (Huawei WebView): record own voice,
-     play it back next to the correct recording, compare honestly.
-     Never claim a word-level check that did not happen. */
-  const recordCompare = async reasonMy => {
-    if (!alive()) return;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
-        typeof MediaRecorder === "undefined") {
-      reset();
-      out.innerHTML = esc(reasonMy) + " အသံကို နားထောင်ပြီး အသံထွက် လိုက်ပြောပါ: " +
-        "<strong class=\"font-de\">" + esc(target) + "</strong> " + listenRow(target);
-      return;
-    }
-    let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) {
-      reset();
-      out.textContent = "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ App setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။";
-      return;
-    }
-    if (!alive()) { stream.getTracks().forEach(x => x.stop()); return; }
-    const chunks = []; let recorder;
-    try { recorder = new MediaRecorder(stream); }
-    catch (e) {
-      stream.getTracks().forEach(x => x.stop()); reset();
-      out.textContent = "ဒီဖုန်းမှာ အသံသွင်းတာ မရပါ။ အသံကို နားထောင်ပြီး လိုက်ပြောပါ။";
-      return;
-    }
-    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    recorder.onstop = () => {
-      stream.getTracks().forEach(x => x.stop());
-      if (!alive()) return;
-      reset();
-      if (!chunks.length) { out.textContent = "အသံ မသွင်းမိပါ။ ထပ်နှိပ်ပြီး ပြောပါ။"; return; }
-      const url = URL.createObjectURL(new Blob(chunks,
-        { type: recorder.mimeType || "audio/webm" }));
-      out.innerHTML = esc(reasonMy) + "<br>ကိုယ့်အသံ နားထောင်ပါ။ ပြီးရင် အဖြေမှန်အသံနဲ့ နှိုင်းယှဉ်ပါ: " +
-        "<strong class=\"font-de\">" + esc(target) + "</strong> " + listenRow(target) +
-        '<br><audio controls src="' + url + '" style="max-width:100%;margin-top:6px"></audio>';
-    };
-    btn._pronStop = () => { try { recorder.stop(); } catch (e) {} };
-    btn.textContent = "ရပ်မယ် (သွင်းနေတယ်)"; btn.classList.add("listening");
-    btn.setAttribute("aria-pressed", "true");
-    out.textContent = "သွင်းနေတယ်။ အခု ပြောပါ: " + target + " (ပြီးရင် ရပ်မယ် နှိပ်ပါ)";
-    recorder.start();
-    setTimeout(() => { if (alive() && btn._pronStop) btn._pronStop(); }, 6000);
-  };
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { recordCompare("ဒီဖုန်းမှာ အသံကို စာပြောင်းစစ်တာ မရပါ။"); return; }
-  let rec;
-  try { rec = new SR(); } catch (e) { recordCompare("အသံစစ်တာ မရပါ။"); return; }
-  rec.lang = "de-DE"; rec.interimResults = true; rec.continuous = false;
-  rec.maxAlternatives = 5;
-  let settled = false, watchdog = null;
-  const finish = fn => {
-    if (settled) return; settled = true;
-    if (watchdog) clearTimeout(watchdog);
-    try { rec.onresult = rec.onerror = rec.onend = null; } catch (e) {}
-    fn();
-  };
-  btn._pronStop = () => finish(() => { try { rec.stop(); } catch (e) {} reset();
-    out.textContent = "ရပ်လိုက်ပြီ။ ထပ်စစ်ချင်ရင် ခလုတ် ထပ်နှိပ်ပါ။"; });
   btn.textContent = "ရပ်မယ် (နားထောင်နေတယ်)"; btn.classList.add("listening");
   btn.setAttribute("aria-pressed", "true");
-  out.textContent = "နားထောင်နေတယ်။ အခု ပြောပါ: " + target;
-  watchdog = setTimeout(() => finish(() => {
-    try { rec.abort(); } catch (e) {}
-    recordCompare("အသံကို စာပြောင်းစစ်တာ အလုပ်မလုပ်ပါ။");
-  }), 9000);
-  rec.onresult = e => {
-    let interim = "";
-    for (const r of e.results) {
-      if (!r.isFinal) { interim += r[0].transcript; continue; }
-      const alts = Array.from(r, a => a.transcript).filter(Boolean);
-      if (!alts.length) continue;
-      finish(() => { reset();
-        showResult(alts.find(a => vmAnswerCheck(w, a).ok) || alts[0]); });
-      return;
+  out.innerHTML = "ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။";
+  let stopFn = null;
+  btn._pronStop = () => { if (stopFn) stopFn(); };
+  const levelHtml = '<div class="voice-level" aria-hidden="true">' +
+    "<span></span>".repeat(8) + '</div>';
+  speechToTextDe({
+    maxMs: 12000, silenceMs: 1400, keepAudio: true,
+    registerStop: fn => { stopFn = fn; },
+    onStatus: t => { if (alive()) out.innerHTML = esc(t) +
+      "<br>ပြောပါ: <strong class=\"font-de\">" + esc(target) + "</strong>" + levelHtml; },
+    onPartial: t => { if (alive() && t) out.innerHTML =
+      "ကြားနေရတယ်: <strong class=\"font-de\">" + esc(t) + "</strong>" + levelHtml; },
+    onLevel: rms => {
+      if (!alive()) return;
+      const bars = out.querySelectorAll(".voice-level span");
+      const on = Math.min(8, Math.round(rms * 40));
+      bars.forEach((b, i) => b.classList.toggle("on", i < on));
     }
-    if (interim && alive()) out.textContent = "ကြားနေရတယ်: " + interim;
-  };
-  rec.onerror = e => finish(() => {
-    const code = e && e.error;
-    if (code === "not-allowed" || code === "service-not-allowed")
-      recordCompare("အသံစစ်ခွင့် မရပါ။");
-    else if (code === "no-speech")
-      recordCompare("အသံ မကြားရပါ။");
-    else recordCompare("အသံကို စာပြောင်းစစ်တာ အလုပ်မလုပ်ပါ။");
+  }).then(res => {
+    if (!alive()) return;
+    reset();
+    const said = res.text;
+    const check = vmAnswerCheck(w, said);
+    const heardNorm = vmNorm(said).split(" ").filter(Boolean);
+    const nounNorm = vmNorm(w.de);
+    const bestWord = heardNorm.sort((a, b) =>
+      editDistance(a, nounNorm) - editDistance(b, nounNorm))[0] || "";
+    const sim = nounNorm.length
+      ? 1 - editDistance(bestWord, nounNorm) / Math.max(bestWord.length, nounNorm.length, 1)
+      : 0;
+    let verdict;
+    if (check.ok) verdict = "မှန်တယ်။ ကောင်းတယ်။" + (check.note ? " " + esc(check.note) : "");
+    else if (sim >= 0.65) verdict = "နီးစပ်တယ်။ အဖြေမှန်က <strong class=\"font-de\">" +
+      esc(target) + "</strong> ဖြစ်တယ်။ အသံကို နားထောင်ပြီး ထပ်ပြောပါ။";
+    else verdict = "ထပ်ကြိုးစားပါ။ အဖြေမှန်က <strong class=\"font-de\">" +
+      esc(target) + "</strong> ဖြစ်တယ်။";
+    out.innerHTML = "ကြားရတာ: <strong class=\"font-de\">" + esc(said) + "</strong><br>" +
+      verdict + "<br>" + listenRow(target) +
+      (res.audioUrl ? '<br>ကိုယ့်အသံ: <audio controls src="' + res.audioUrl +
+        '" style="max-width:100%;margin-top:6px"></audio>' : "");
+  }).catch(e => {
+    if (!alive()) return;
+    reset();
+    out.innerHTML = esc(sttMessageMy(e)) + "<br>အဖြေမှန်: <strong class=\"font-de\">" +
+      esc(target) + "</strong> " + listenRow(target);
   });
-  rec.onend = () => finish(() => recordCompare("အသံ မကြားရပါ။"));
-  try { rec.start(); }
-  catch (e) { finish(() => recordCompare("မိုက်ခရိုဖုန်း ဖွင့်လို့ မရပါ။")); }
 }
 function vmRecognize(w) {
   pronCheck(w, document.getElementById("vmSay"),
@@ -19661,13 +20031,15 @@ function aiSend(text, seconds) {
 }
 let aiRecorder = null, aiRecChunks = [], aiRecStart = 0, aiRecStream = null;
 function wireAiPartner() {
+  let aiVoiceSeconds = 0;
   const form = document.getElementById("aiForm");
   if (!form) return;
   aiDraw();
   form.addEventListener("submit", e => {
     e.preventDefault();
     const input = document.getElementById("aiInput");
-    aiSend(input.value, 0);
+    aiSend(input.value, aiVoiceSeconds || 0);
+    aiVoiceSeconds = 0;
     input.value = "";
   });
   document.getElementById("aiLevels").addEventListener("click", e => {
@@ -19686,25 +20058,44 @@ function wireAiPartner() {
     aiChat = { msgs: [aiOpening()], step: 1 }; aiDraw();
   });
   const out = document.getElementById("aiRecOut");
-  document.getElementById("aiMic").addEventListener("click", () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      out.innerHTML = '<p class="small muted">ဒီ browser မှာ အသံကို စာပြောင်းတာ မရပါ။ ' +
-        'အသံသွင်းမယ် ခလုတ်နဲ့ ကိုယ့်အသံ သွင်းပြီး ပြန်နားထောင်နိုင်တယ်၊ ဒါမှမဟုတ် စာရိုက်ပါ။</p>';
-      return;
-    }
-    const rec = new SR(); rec.lang = "de-DE"; rec.interimResults = false;
-    const started = Date.now();
-    out.innerHTML = '<p class="small muted">နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။</p>';
-    rec.onresult = e => {
-      const said = e.results[0][0].transcript;
-      out.innerHTML = "";
-      aiSend(said, Math.max(1, (Date.now() - started) / 1000));
+  const micBtn = document.getElementById("aiMic");
+  micBtn.addEventListener("click", () => {
+    if (micBtn._aiStop) { micBtn._aiStop(); return; }
+    let stopFn = null;
+    micBtn._aiStop = () => { if (stopFn) stopFn(); };
+    micBtn.textContent = "ရပ်မယ် (နားထောင်နေတယ်)";
+    micBtn.classList.add("listening");
+    const reset = () => {
+      micBtn._aiStop = null;
+      micBtn.textContent = "အသံနဲ့ ပြောမယ် (စာပြောင်းပေး)";
+      micBtn.classList.remove("listening");
     };
-    rec.onerror = () => { out.innerHTML =
-      '<p class="small muted">အသံ မကြားရပါ။ ထပ်ပြောကြည့်ပါ၊ ဒါမှမဟုတ် စာရိုက်ပါ။</p>'; };
-    try { rec.start(); } catch (e) { out.innerHTML =
-      '<p class="small muted">မိုက်ခရိုဖုန်း ဖွင့်လို့ မရပါ။ browser setting မှာ ခွင့်ပြုပါ။</p>'; }
+    out.innerHTML = '<p class="small muted">ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။</p>';
+    speechToTextDe({
+      maxMs: 45000, silenceMs: 2500, keepAudio: true,
+      registerStop: fn => { stopFn = fn; },
+      onStatus: t => { out.innerHTML =
+        '<p class="small muted">' + esc(t) + '</p><div class="voice-level" aria-hidden="true">' +
+        "<span></span>".repeat(8) + "</div>"; },
+      onPartial: t => { if (t) out.innerHTML =
+        '<p class="small muted">ကြားနေရတယ်: <span class="font-de">' + esc(t) + "</span></p>"; },
+      onLevel: (rms, sec) => {
+        const bars = out.querySelectorAll(".voice-level span");
+        const on = Math.min(8, Math.round(rms * 40));
+        bars.forEach((bar, i) => bar.classList.toggle("on", i < on));
+      }
+    }).then(res => {
+      reset();
+      aiVoiceSeconds = res.seconds;
+      const input = document.getElementById("aiInput");
+      if (input) { input.value = res.text; input.focus({ preventScroll: true }); }
+      out.innerHTML = '<p class="small muted">ကြားရတာ: <strong class="font-de">' +
+        esc(res.text) + "</strong><br>စာကို စစ်ပြီး ပို့မယ် နှိပ်ပါ။</p>" +
+        (res.audioUrl ? '<audio controls src="' + res.audioUrl + '"></audio>' : "");
+    }).catch(e => {
+      reset();
+      out.innerHTML = '<p class="small muted">' + esc(sttMessageMy(e)) + "</p>";
+    });
   });
   const recBtn = document.getElementById("aiRecord");
   recBtn.addEventListener("click", async () => {
@@ -19730,7 +20121,7 @@ function wireAiPartner() {
       state.aiStats.voice = (state.aiStats.voice || 0) + 1;
       markActivity("ai"); saveProgressSoon();
       out.innerHTML = '<p class="small muted">ကိုယ့်အသံ (' + seconds + ' စက္ကန့်) ပြန်နားထောင်ပါ။ ' +
-        'ပြောခဲ့တာကို အောက်မှာ ရိုက်ထည့်ရင် ပြောနှုန်း စစ်ပေးမယ်။</p>' +
+        'အသံကို စာပြောင်းနေတယ်။ ခဏစောင့်ပါ။</p>' +
         '<audio controls src="' + url + '"></audio>' +
         '<form class="ai-input" id="aiVoiceForm">' +
         '<textarea id="aiVoiceText" rows="2" lang="de" aria-label="ပြောခဲ့တာ ရေးပါ" placeholder="Was hast du gesagt? (ပြောခဲ့တာ ရေးပါ)"></textarea>' +
@@ -19739,6 +20130,22 @@ function wireAiPartner() {
         e.preventDefault();
         aiSend(document.getElementById("aiVoiceText").value, seconds);
       });
+      transcribeAudioBlob(new Blob(aiRecChunks,
+        { type: aiRecorder.mimeType || "audio/webm" }), t => {
+          const el = out.querySelector("p.small");
+          if (el) el.textContent = t;
+        }).then(text => {
+          const area = document.getElementById("aiVoiceText");
+          if (area && text) area.value = text;
+          const el = out.querySelector("p.small");
+          if (el) el.innerHTML = text
+            ? 'ကြားရတာ: <strong class="font-de">' + esc(text) +
+              "</strong><br>စာကို စစ်ပြီး ပြောနှုန်း စစ်မယ် နှိပ်ပါ။"
+            : "အသံကို စာမပြောင်းနိုင်ပါ။ ပြောခဲ့တာကို ရိုက်ထည့်ပါ။";
+        }).catch(e => {
+          const el = out.querySelector("p.small");
+          if (el) el.textContent = sttMessageMy(e) + " ပြောခဲ့တာကို ရိုက်ထည့်နိုင်တယ်။";
+        });
     };
     aiRecorder.start();
     recBtn.textContent = "ရပ်မယ် (သွင်းနေတယ်)";
@@ -19747,6 +20154,67 @@ function wireAiPartner() {
 }
 
 render();
+
+/* ===== Auto up-to-date sync =====
+   Installed v1.6+ apps load this live page fresh on open/resume, so
+   web fixes sync automatically and progress (localStorage) stays.
+   This check covers browser/PWA copies and old APKs: if a newer
+   build exists, show one clear update bar. Old Android apps without
+   the v1.9 bridge also get a one-time APK update prompt. */
+(function () {
+  function showUpdateBar(html, btnLabel, onBtn) {
+    if (document.getElementById("updateBar")) return;
+    const bar = document.createElement("div");
+    bar.className = "update-bar"; bar.id = "updateBar"; bar.setAttribute("role", "status");
+    bar.innerHTML = '<div class="grow">' + html + "</div>" +
+      '<button class="btn primary" type="button" id="updateBarBtn">' + btnLabel + "</button>" +
+      '<button class="btn" type="button" id="updateBarX" aria-label="Close">✕</button>';
+    document.body.appendChild(bar);
+    document.getElementById("updateBarBtn").addEventListener("click", onBtn);
+    document.getElementById("updateBarX").addEventListener("click", () => {
+      bar.remove();
+      try { localStorage.setItem("lernen-update-dismissed", APP_BUILD); } catch (e) {}
+    });
+  }
+  const bridge = window.AndroidBridge;
+  const isOldApk = bridge && typeof bridge.startRecognition === "function" &&
+    typeof bridge.appVersion !== "function";
+  let dismissed = "";
+  try { dismissed = localStorage.getItem("lernen-update-dismissed") || ""; } catch (e) {}
+  if (isOldApk && dismissed !== APP_BUILD) {
+    setTimeout(() => showUpdateBar(
+      "<strong>App အသစ် ရပြီ။</strong> ဒီ app က အလိုအလျောက် update ဖြစ်နေပြီ။ " +
+      "အသံစစ်တာ ပိုကောင်းဖို့ APK အသစ်ကို တစ်ခါ install လုပ်ပါ။ " +
+      "လေ့လာထားတာ မပျောက်ပါ။",
+      "APK ဒေါင်းလုဒ်",
+      () => { window.open(
+        "https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/latest",
+        "_blank", "noopener"); }), 2500);
+  }
+  let lastCheck = Date.now();
+  async function checkNewBuild() {
+    if (Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    try {
+      const url = "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/?vcheck=" + Date.now();
+      const resp = await fetch(url, { cache: "no-store" });
+      if (!resp.ok) return;
+      const text = await resp.text();
+      const m = text.match(/APP_BUILD = "([^"]+)"/);
+      if (m && m[1] !== APP_BUILD && dismissed !== m[1]) {
+        showUpdateBar(
+          "<strong>Version အသစ် ရပြီ။</strong> Update လုပ်ရင် နောက်ဆုံး ပြင်ဆင်မှုတွေ ရမယ်။ " +
+          "လေ့လာထားတာ မပျောက်ပါ။",
+          "Update လုပ်မယ်",
+          () => { location.href = location.pathname + "?app=sync&t=" + Date.now(); });
+      }
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkNewBuild();
+  });
+})();
+
 if (initialPlace && initialPlace.scrollY) scrollToPlace(initialPlace.scrollY);
 /* A reload / rotation / discarded tab while watching must reopen the
    same video at the same place, not the start page or the facade. */

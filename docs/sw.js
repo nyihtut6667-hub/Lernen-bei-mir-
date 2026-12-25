@@ -15,14 +15,14 @@
    - Only successful same-origin GET responses are cached. */
 "use strict";
 
-var CACHE_NAME = "deutsch-lernen-bei-mir-v1";
+var CACHE_NAME = "deutsch-lernen-bei-mir-v2";
 var APP_SHELL = ["./", "./index.html"];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
       return Promise.all(APP_SHELL.map(function (url) {
-        return cache.add(url).catch(function () { /* shell item optional */ });
+        return cache.add(new Request(url, { cache: "reload" })).catch(function () {});
       }));
     }).then(function () { return self.skipWaiting(); })
   );
@@ -50,7 +50,9 @@ function cachePut(request, response) {
 }
 
 function networkFirst(event) {
-  return fetch(event.request).then(function (response) {
+  /* no-store: GitHub Pages sends max-age=600, which hid new builds
+     for up to 10 minutes. The app page must always be fresh. */
+  return fetch(event.request, { cache: "no-store" }).then(function (response) {
     event.waitUntil(cachePut(event.request, response));
     return response;
   }).catch(function () {
