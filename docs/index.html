@@ -1412,6 +1412,21 @@ html[data-theme="dark"] .shd-manual p,html[data-theme="dark"] .shd-empty,
 html[data-theme="dark"] .shd-lib-h .n,html[data-theme="dark"] .shd-my-row .s{color:#aebbbc}
 html[data-theme="dark"] .shd-del{background:#171d1d;border-color:#2b3535;color:#f4f7f7}
 html[data-theme="dark"] .shd-badge-lines{background:#243030;color:#d7e3e3}
+/* Clean buttons: one primary action, secondary grouped, no messy wrap */
+.shd-own .vid-paste{flex-direction:row;align-items:stretch}
+.shd-own .vid-paste .search{min-height:48px}
+.shd-paste-btn{min-height:48px;border-radius:14px;padding:0 16px}
+.shd-make{border-radius:14px;min-height:50px}
+.shd-file-btn{width:100%;margin-top:8px;background:transparent;color:#0c3b3c;
+ border:1px solid #cbd5c9;border-radius:14px;padding:10px;font:inherit;font-weight:700;
+ cursor:pointer;min-height:46px}
+html[data-theme="dark"] .shd-file-btn{color:#8fe3d2;border-color:#2b3535}
+.shd-controls{gap:5px}
+.shd-ctl{border-radius:14px;padding:6px 1px}
+.shd-ab{gap:6px;flex-wrap:nowrap}
+.shd-ab button{min-width:0;border-radius:14px;padding:10px 4px;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shd-sent .acts{flex-wrap:nowrap}
+.shd-sent .acts .shd-pill{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .shd-word-grid{display:grid;gap:10px;margin-top:12px}
 @media(min-width:700px){.shd-word-grid{grid-template-columns:1fr 1fr}}
@@ -8840,7 +8855,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -10652,8 +10667,8 @@ function shdManualHtml() {
       : "ဒီ video အတွက် မြန်မာ ဝါကျလိုင်း မရှိသေးပါ။ German caption ရရင် အလိုအလျောက် ပေါ်မယ်။ မရရင် ဝါကျကိုယ်တိုင်ရေးပြီး Record လုပ်လို့ရတယ်။ (No Burmese lines yet. German captions appear if available, otherwise type a sentence and Record.)") +
     '</p>' +
     '<div class="shd-ab">' +
-    '<button type="button" id="shdAbA">A မှတ်မယ်' + (shdAbLoop.a != null ? " (" + shdFmt(shdAbLoop.a) + ")" : "") + '</button>' +
-    '<button type="button" id="shdAbB">B မှတ်မယ်' + (shdAbLoop.b != null ? " (" + shdFmt(shdAbLoop.b) + ")" : "") + '</button>' +
+    '<button type="button" id="shdAbA">A မှတ်' + (shdAbLoop.a != null ? " (" + shdFmt(shdAbLoop.a) + ")" : "") + '</button>' +
+    '<button type="button" id="shdAbB">B မှတ်' + (shdAbLoop.b != null ? " (" + shdFmt(shdAbLoop.b) + ")" : "") + '</button>' +
     '<button type="button" id="shdAbLoop" aria-pressed="' + shdAbLoop.on + '">A-B Loop ' + (shdAbLoop.on ? "ဖွင့်ထား" : "ပိတ်ထား") + '</button></div>' +
     '<p class="small" style="margin-top:8px">A နဲ့ B ကြား ထပ်ခါထပ်ခါ နားထောင်ပြီး လိုက်ပြောပါ။ Speed ခလုတ်နဲ့ နှေးအောင်လည်း လုပ်လို့ရတယ်။</p></div>' +
     '<div class="card"><h4>ဝါကျထည့်ရန် · Add a sentence</h4>' +
@@ -10662,8 +10677,8 @@ function shdManualHtml() {
     '<div class="shd-sent" id="shdSentList">' +
     (sentences.length ? sentences.map((t, i) =>
       '<div class="row" data-shd-sent="' + i + '"><div class="de font-de">' + esc(t) + '</div>' +
-      '<div class="acts"><button type="button" class="shd-pill" data-shd-sent-record>🎙 Record · အသံသွင်းမယ်</button>' +
-      '<button type="button" class="shd-pill" data-shd-sent-del>✕ ဖျက်မယ်</button></div>' +
+      '<div class="acts"><button type="button" class="shd-pill" data-shd-sent-record>🎙 Record</button>' +
+      '<button type="button" class="shd-pill" data-shd-sent-del>✕ Delete</button></div>' +
       '<div data-shd-rec-out aria-live="polite"></div></div>').join("")
       : '<p class="shd-empty">ဝါကျ မရှိသေးပါ။ အပေါ်မှာ တစ်ခုထည့်ပါ။</p>') +
     '</div></div></div>';
@@ -10857,11 +10872,11 @@ function shdVideosHtml() {
     ' ပုဒ်၊ မြန်မာ subtitle ပါတာ ' + linesN + ' ပုဒ်)။ တစ်ခုရွေးပြီး တစ်ကြောင်းချင်း လိုက်ပြောပါ။</div></div>' +
     '<div class="shd-own"><h4>ကိုယ့် video · My own video</h4>' +
     '<p class="hint">YouTube / Telegram post / .mp4 link ကို copy paste လုပ်ပါ။</p>' +
-    '<div class="vid-paste" style="margin-top:0"><input class="search" id="shdPaste" type="url" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube video link" />' +
+    '<div class="vid-paste" style="margin-top:0"><input class="search" id="shdPaste" type="url" inputmode="url" placeholder="YouTube / Telegram / .mp4 link" aria-label="YouTube video link" />' +
     '<button class="shd-paste-btn" id="shdPasteBtn">Paste</button></div>' +
-    '<button class="shd-make" id="shdPasteGo">Shadowing စမယ် · Start shadowing</button>' +
+    '<button class="shd-make" id="shdPasteGo">▶ စမယ် · Start</button>' +
     '<div id="shdPasteErr" aria-live="polite"></div>' +
-    '<button class="shd-make" id="shdFileBtn" style="background:#14532d">📁 ဖုန်းထဲက video ရွေးမယ် · Video file from phone</button>' +
+    '<button class="shd-file-btn" id="shdFileBtn">📁 Phone video · ဖုန်းထဲက video</button>' +
     '<input type="file" id="shdFileInput" accept="video/*" hidden aria-label="Choose a video file" />' +
     '<p class="small" style="color:#555;margin-top:8px">Telegram က video ကို အရင် download လုပ်ပြီး ဒီကနေ ရွေးလို့လည်း ရတယ်။</p></div>' +
     (my.length ? '<div class="shd-lib-h"><h4>သိမ်းထားတဲ့ ကိုယ့် video</h4><span class="n">' + my.length + '</span></div>' +
