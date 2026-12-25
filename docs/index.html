@@ -1804,6 +1804,16 @@ button,a,summary{scroll-margin-bottom:178px}
 .cefr-path .cap{font-size:.62rem;line-height:1.4;padding:0 1px;overflow-wrap:anywhere}
 .tr-fab{max-width:calc(100vw - 16px)}
 @media(max-width:380px){.cefr-skills{grid-template-columns:1fr 1fr}.cefr-skill{font-size:.76rem}}
+
+/* Placement clean result + European certificate (2026-12-25) */
+.cefr-compact{border-left:6px solid #14b8a6}
+.cefr-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px}
+.cefr-actions .btn{min-height:52px;padding:10px 6px;justify-content:center;text-align:center;line-height:1.4}
+@media(max-width:430px){.cefr-actions{grid-template-columns:1fr 1fr}.cefr-actions #cefrCertToggle{grid-column:1/-1}}
+.cefr-certpreview{border:3px solid #00594f;outline:1px solid #c9a227;outline-offset:-9px;
+  border-radius:4px;padding:24px 22px 16px;background:#fffdf7}
+.cefr-cert-title,.cefr-certpreview-name{font-family:Georgia,"Times New Roman",serif}
+.cefr-cert-rule i{background:#c9a227}
 </style>
 </head>
 <body>
@@ -1854,7 +1864,7 @@ timers.push(setTimeout(dismiss,reduced?220:980));
   </div>
   <button class="install-x" id="installClose" type="button" aria-label="လမ်းညွှန် ပိတ်ရန်">✕</button>
   <div id="apkRow" hidden>
-    <a class="btn primary" href="https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/download/v1.8/Deutsch.Lernen.bei.mir.v1.8.apk" target="_blank" rel="noopener noreferrer">↓ Android app download ဆွဲမယ် (v1.8)</a>
+    <a class="btn primary" href="https://muse.ai/files/1364240396783074/2525669327958044/31o50j58w3scduyp9wrhql2q/Deutsch_Lernen_bei_mir_v1.9.apk" target="_blank" rel="noopener noreferrer">↓ Android app download ဆွဲမယ် (v1.9)</a>
   </div>
   <ol class="install-steps" id="installSteps"></ol>
   <p class="install-alt" id="installAlt" hidden></p>
@@ -8427,7 +8437,7 @@ function setLabMode(mode) {
 function syncInstallCard() {
   const card = document.getElementById("installCard");
   if (!card) return;
-  const show = state.tab === "today" && state.installReady && !state.installDismissed;
+  const show = !window.AndroidBridge && state.tab === "today" && state.installReady && !state.installDismissed;
   if (card.hidden === !show) return;
   keepStudyPlace(() => { card.hidden = !show; });
 }
@@ -8915,7 +8925,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -17380,6 +17390,7 @@ function cefrAdvance(c) {
   if (c.taskIdx >= skill.tasks) { c.skillIdx++; c.taskIdx = 0; }
   if (c.skillIdx >= CEFR_SKILLS.length) {
     c.phase = "done"; c.current = null; c.finishedAt = new Date();
+    c.review = false; c.certOpen = false;
     return;
   }
   c.current = cefrPickItem(c, CEFR_SKILLS[c.skillIdx]);
@@ -17404,6 +17415,7 @@ function cefrSkipSkill(c) {
   c.speakStatus = "idle"; c.transcript = ""; c.speakTyped = false; c.speakError = "";
   if (c.skillIdx >= CEFR_SKILLS.length) {
     c.phase = "done"; c.current = null; c.finishedAt = new Date();
+    c.review = false; c.certOpen = false;
     cefrSaveToPhone(); return;
   }
   c.current = cefrPickItem(c, CEFR_SKILLS[c.skillIdx]);
@@ -17710,7 +17722,6 @@ function cefrDoneHtml(c) {
     '</div></div>' +
     '<p class="small muted" style="margin:14px 0 0"><strong>ကျွမ်းကျင်မှုအလိုက် ရလဒ် · Results by skill</strong></p>' +
     '<div class="cefr-skillgrid">' + skillCards + '</div>' +
-    cefrSkillGraphHtml(res) + cefrProgressGraphHtml() +
     (rec ? '<div class="cefr-recommend"><strong>နောက်လေ့လာရန် · Recommendation</strong>' +
       (rec.next
         ? '<p class="small" style="margin:6px 0 0">နောက် ' + rec.next + ' အဆင့်ကို ဆက်လေ့လာပါ။ ' +
@@ -17722,7 +17733,15 @@ function cefrDoneHtml(c) {
       '</div>' : "") +
     '<p class="small muted" style="margin:14px 0 0">ဒီရလဒ်သည် ခန့်မှန်းအဆင့်သာ ဖြစ်ပြီး တရားဝင် Goethe / telc / Cambridge လက်မှတ်ကို အစားမထိုးနိုင်ပါ။ ' +
     '(This is an estimated level only and cannot replace an official Goethe, telc or Cambridge certificate.)</p>' +
-    '<div class="cefr-certbox">' +
+    '<div class="cefr-actions">' +
+    '<button class="btn" id="cefrReview" aria-expanded="' + !!c.review + '">' +
+    (c.review ? 'အဖြေများ ပိတ်ရန် · Hide answers' : 'အဖြေများ ကြည့်ရန် · View answers') + '</button>' +
+    '<button class="btn" id="cefrRetake">ပြန်ဖြေရန် · Retake</button>' +
+    '<button class="btn primary" id="cefrCertToggle" aria-expanded="' + !!c.certOpen + '">' +
+    'လက်မှတ် · Certificate</button></div>' +
+    '<div class="btnrow"><button class="btn" data-cefr-notes="' + studyLevel + '">' + studyLevel +
+    ' မှတ်စုများ · Open ' + studyLevel + ' notes</button></div>' +
+    (c.certOpen ? '<div class="cefr-certbox" id="cefrCertBox">' +
     '<h4 style="margin:0">Certificate · လက်မှတ် (HD PDF)</h4>' +
     '<p class="small muted" style="margin:6px 0 0">English နာမည်ကို ရိုက်ထည့်ပြီး လက်မှတ်ကို HD PDF အဖြစ် ဒေါင်းလုဒ်လုပ်ပါ။ ' +
     '(Type your name in English and download your certificate as an HD PDF.)</p>' +
@@ -17771,13 +17790,7 @@ function cefrDoneHtml(c) {
     'HD PDF လက်မှတ် ဒေါင်းလုဒ် · Download HD PDF certificate</button></div>' +
     '<p class="muted" style="margin:10px 0 0;font-size:.72rem;line-height:1.6">ဤရလဒ်သည် Deutsch Lernen bei mir ၏ ခန့်မှန်းအဆင့်သာ ဖြစ်ပြီး ' +
     'တရားဝင် စာမေးပွဲ သို့မဟုတ် လက်မှတ် မဟုတ်ပါ။ (This is an estimated placement result from ' +
-    'Deutsch Lernen bei mir, not an official exam or certificate.)</p></div>' +
-    '<div class="btnrow">' +
-    '<button class="btn" data-cefr-notes="' + studyLevel + '">' + studyLevel +
-    ' မှတ်စုများ ဖွင့်ရန် · Open ' + studyLevel + ' notes</button>' +
-    '<button class="btn" id="cefrReview" aria-expanded="' + c.review + '">' +
-    (c.review ? 'အဖြေများ ပိတ်ရန် · Hide answers' : 'အဖြေများ ကြည့်ရန် · Review answers') + '</button>' +
-    '<button class="btn" id="cefrRetake">ပြန်ဖြေရန် · Retake</button></div>' +
+    'Deutsch Lernen bei mir, not an official exam or certificate.)</p></div>' : "") +
     (c.review ? cefrReviewHtml(c) : "");
 }
 function cefrInnerHtml() {
@@ -17884,7 +17897,7 @@ function cefrRestoreSession(raw) {
     speakStatus: "idle", transcript: str(raw.transcript),
     speakSeconds: Math.max(0, num(raw.speakSeconds, 0)),
     speakTyped: !!raw.speakTyped, speakError: "",
-    name: str(raw.name), review: !!raw.review, certError: "",
+    name: str(raw.name), review: false, certOpen: false, certError: "",
     finishedAt, endedEarly: !!raw.endedEarly,
     attemptSaved: raw.phase === "done" ? true : !!raw.attemptSaved
   };
@@ -18053,6 +18066,8 @@ function cefrDrawCertificate(c, res) {
   const sans = "Helvetica, Arial, 'Noto Sans Myanmar', sans-serif";
   const L = 110, R = W - 110;
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = green; ctx.lineWidth = 4; ctx.strokeRect(34, 34, W - 68, H - 68);
+  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 1.5; ctx.strokeRect(48, 48, W - 96, H - 96);
   ctx.fillStyle = green; ctx.fillRect(0, 0, W, 16);
   ctx.textBaseline = "middle";
   const text = (t, x, y, font, color, align, spacing) => {
@@ -18073,17 +18088,17 @@ function cefrDrawCertificate(c, res) {
   ctx.moveTo(L, 184); ctx.lineTo(R, 184); ctx.stroke();
   ctx.fillStyle = green; ctx.fillRect(L, 180, 150, 7);
   /* Title */
-  text("ZERTIFIKAT", L, 252, "700 74px " + sans, ink, "left", "5px");
+  text("ZERTIFIKAT", L, 252, "700 74px Georgia, 'Times New Roman', serif", ink, "left", "5px");
   text("Einstufungstest · Certificate of Placement (A1–C2)", L, 306,
     "400 29px " + sans, dim);
   /* Candidate */
   text("Hiermit wird bestätigt, dass", L, 372, "400 29px " + sans, body);
   let nameSize = 62;
   const name = c.name.trim();
-  ctx.font = "700 " + nameSize + "px " + sans;
+  ctx.font = "700 " + nameSize + "px Georgia, 'Times New Roman', serif";
   while (ctx.measureText(name).width > R - L && nameSize > 34) {
     nameSize -= 3;
-    ctx.font = "700 " + nameSize + "px " + sans;
+    ctx.font = "700 " + nameSize + "px Georgia, 'Times New Roman', serif";
   }
   text(name, L, 430, ctx.font, ink);
   ctx.strokeStyle = rule; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -18245,7 +18260,13 @@ function wireCefr() {
   if (start) start.addEventListener("click", () => { cefrStart(); redraw(); });
   const review = card.querySelector("#cefrReview");
   if (review) review.addEventListener("click", () => {
-    state.cefr.review = !state.cefr.review; cefrSaveToPhone(); redraw();
+    state.cefr.review = !state.cefr.review; redraw();
+  });
+  const certToggle = card.querySelector("#cefrCertToggle");
+  if (certToggle) certToggle.addEventListener("click", () => {
+    state.cefr.certOpen = !state.cefr.certOpen; redraw();
+    const box = document.getElementById("cefrCertBox");
+    if (box) box.scrollIntoView({ block: "start", behavior: "smooth" });
   });
   const notes = card.querySelector("[data-cefr-notes]");
   if (notes) notes.addEventListener("click", () => {
@@ -21950,7 +21971,7 @@ render();
      builds) has AndroidBridge but no file chooser, so Phone video
      cannot work. Browser/PWA and v1.9 (hasFileChooser) never see it.
      Dismiss reminds again after 24 hours, never reloads the page. */
-  const V19_APK = "https://github.com/nyihtut6667-hub/Lernen-bei-mir-/releases/download/v1.9/Deutsch.Lernen.bei.mir.v1.9.apk";
+  const V19_APK = "https://muse.ai/files/1364240396783074/2525669327958044/31o50j58w3scduyp9wrhql2q/Deutsch_Lernen_bei_mir_v1.9.apk";
   let needsV19 = false;
   try {
     needsV19 = !!window.AndroidBridge &&
@@ -21961,12 +21982,8 @@ render();
     try { dismissedAt = Number(localStorage.getItem("lernen-v19-alarm-dismissed-at") || 0); } catch (e) {}
     if (!dismissedAt || Date.now() - dismissedAt > 24 * 60 * 60 * 1000) {
       setTimeout(() => showUpdateBar(
-        "<strong>Update လိုအပ်ပါတယ် · Update needed (v1.9)</strong><br>" +
-        "Phone video ရွေးဖို့ v1.9 လိုပါတယ်။ Download လုပ်ပြီး v1.8 အပေါ်မှာ install လုပ်ပါ။ " +
-        "Uninstall မလုပ်ပါနဲ့၊ လေ့လာထားတာ မပျောက်ပါ။<br>" +
-        "<span class=\"muted\">v1.9 is needed for the phone video picker. Install over v1.8, " +
-        "do not uninstall, your progress stays.</span>",
-        "v1.9 Download / Install",
+        "<strong>ပိုကောင်းတဲ့ Features များအတွက် v1.9 update လုပ်ပါ။</strong>",
+        "Update လုပ်မယ် · Update",
         () => { location.href = V19_APK; },
         () => { try { localStorage.setItem("lernen-v19-alarm-dismissed-at", String(Date.now())); } catch (e) {} }
       ), 900);
@@ -22024,7 +22041,7 @@ if (initialPlace && initialPlace.tab === "speak" &&
   var isAndroid = /android/i.test(ua);
   var standalone = window.navigator.standalone === true ||
     (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
-  if (standalone || (!isIOS && !isAndroid)) return;
+  if (window.AndroidBridge || standalone || (!isIOS && !isAndroid)) return;
 
   var title = document.getElementById("installTitle");
   var sub = document.getElementById("installSub");
