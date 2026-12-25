@@ -8887,7 +8887,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -10721,7 +10721,13 @@ function wireShdControls(panel) {
   }
   const fileBtn = q("shdFileBtn"), fileInput = q("shdFileInput");
   if (fileBtn && fileInput) {
-    fileBtn.addEventListener("click", () => fileInput.click());
+    fileBtn.addEventListener("click", () => {
+      if (window.AndroidBridge && !(AndroidBridge.hasFileChooser && AndroidBridge.hasFileChooser())) {
+        toast("ဒီ app version မှာ file ရွေးတာ မပါသေးပါ။ Browser link မှာ ဖွင့်ပြီး ရွေးပါ၊ ဒါမှမဟုတ် v1.9 update လုပ်ပါ။ (This app version has no file picker yet. Open the web link, or update to v1.9.)");
+        return;
+      }
+      fileInput.click();
+    });
     fileInput.addEventListener("change", () => {
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
@@ -10764,7 +10770,7 @@ function shdManualHtml() {
       : "ဒီ video အတွက် မြန်မာ ဝါကျလိုင်း မရှိသေးပါ။ German caption ရရင် အလိုအလျောက် ပေါ်မယ်။ မရရင် ဝါကျကိုယ်တိုင်ရေးပြီး Record လုပ်လို့ရတယ်။ (No Burmese lines yet. German captions appear if available, otherwise type a sentence and Record.)") +
     '</p>' +
     (isTg ? '<button type="button" class="shd-make" id="shdTgFileBtn">📁 Phone video ရွေးမယ် · Pick downloaded video</button>' +
-      '<input type="file" id="shdTgFileInput" accept="video/*" hidden aria-label="Choose a downloaded Telegram video" />' : "") +
+      '<input type="file" id="shdTgFileInput" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v" hidden aria-label="Choose a downloaded Telegram video" />' : "") +
     (isTg ? "" : '<div class="shd-ab">' +
     '<button type="button" id="shdAbA">A မှတ်' + (shdAbLoop.a != null ? " (" + shdFmt(shdAbLoop.a) + ")" : "") + '</button>' +
     '<button type="button" id="shdAbB">B မှတ်' + (shdAbLoop.b != null ? " (" + shdFmt(shdAbLoop.b) + ")" : "") + '</button>' +
@@ -10813,6 +10819,10 @@ function shdWireManual(box) {
   };
   box.addEventListener("click", e => {
     if (e.target.closest("#shdTgFileBtn")) {
+      if (window.AndroidBridge && !(AndroidBridge.hasFileChooser && AndroidBridge.hasFileChooser())) {
+        toast("ဒီ app version မှာ file ရွေးတာ မပါသေးပါ။ Browser link မှာ ဖွင့်ပြီး ရွေးပါ၊ ဒါမှမဟုတ် v1.9 update လုပ်ပါ။ (This app version has no file picker yet. Open the web link, or update to v1.9.)");
+        return;
+      }
       const inp = document.getElementById("shdTgFileInput");
       if (inp) inp.click();
       return;
@@ -10999,7 +11009,7 @@ function shdVideosHtml() {
     '<button class="shd-make" id="shdPasteGo">▶ စမယ် · Start</button>' +
     '<div id="shdPasteErr" aria-live="polite"></div>' +
     '<button class="shd-file-btn" id="shdFileBtn">📁 Phone video · ဖုန်းထဲက video</button>' +
-    '<input type="file" id="shdFileInput" accept="video/*" hidden aria-label="Choose a video file" />' +
+    '<input type="file" id="shdFileInput" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v" hidden aria-label="Choose a video file" />' +
     '<p class="small" style="color:#555;margin-top:8px">Telegram က video ကို အရင် download လုပ်ပြီး ဒီကနေ ရွေးလို့လည်း ရတယ်။</p></div>' +
     (my.length ? '<div class="shd-lib-h"><h4>သိမ်းထားတဲ့ ကိုယ့် video</h4><span class="n">' + my.length + '</span></div>' +
       my.map(m => '<div class="shd-my-row">' + (!m.kind || m.kind === "youtube"
@@ -18969,7 +18979,14 @@ const CARD_PICS = {
   "nachweis": "📄 ✅", "anspruch": "⚖️", "leistung": "💶", "bescheid": "✉️ 🏛️",
   "widerspruch": "✋ 📄", "widerspruch-einlegen": "📨 ⚖️", "zustaendig": "🏢 ✅",
   "anerkennung": "🏅", "zeugnis": "🎓 📄", "qualifikation": "🌟",
-  "sich-einsetzen": "🙋 ❤️", "foerderung": "🤝 💶", "integration": "🌍 🤝"
+  "sich-einsetzen": "🙋 ❤️", "foerderung": "🤝 💶", "integration": "🌍 🤝",
+  "abendessen": "🍽️ 🌙", "auto": "🚗", "bank": "🏦", "computer": "💻",
+  "deren": "👉", "essen-n": "🍲", "fahrrad": "🚲", "frau": "👩",
+  "fruehstueck-n": "🥐 ☕", "geschaeft": "🏪", "getraenk": "🥤", "haus": "🏠",
+  "hemd": "👔", "hose": "👖", "kleidung": "👕", "land": "🌍",
+  "lehrer": "👨‍🏫", "lehrerin": "👩‍🏫", "mann": "👨", "markt": "🧺 🥕",
+  "mittagessen": "🍽️ ☀️", "name": "🏷️", "papier": "📄", "polizei": "👮",
+  "post": "📮", "satz": "💬", "schuh": "👟", "stift": "🖊️", "wort": "🔤",
 };
 const CARD_CAT_EXTRA = { meinung: "Meinung · B1", gesellschaft: "Gesellschaft · B2" };
 function cardPicHtml(w, small) {
@@ -21009,19 +21026,18 @@ function visualMemoryHtml() {
 function vmCardHtml(w) {
   const stage = vmSession.stage; const fb = vmSession.feedback;
   const abstract = w.cat === "abstract";
-  const showPic = stage <= 2 && !abstract;
+  const showPic = stage <= 3 || !!fb;
   const showWord = stage === 1 || !!fb;
   const showMean = stage <= 3 || !!fb;
   const scene = showPic
-    ? vmIconSvg(w)
-    : abstract && stage <= 2
-      ? '<div class="vm-situation">' + esc(w.extra) + '</div>'
-      : '<div class="vm-situation">' + (stage === 4
+    ? vmIconSvg(w) + (abstract && w.extra && stage <= 2
+        ? '<div class="vm-situation">' + esc(w.extra) + '</div>' : "")
+    : '<div class="vm-situation">' + (stage === 4
           ? "အသံကို နားထောင်ပြီး စကားလုံးကို ရေးပါ။<br>ဝါကျ: <span class=\"font-de\">" +
             esc(w.ex.replace(new RegExp(w.de.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "_____")) + "</span>"
           : "ပုံ မပါတော့ဘူး။ အဓိပ္ပာယ်ကို ကြည့်ပြီး ဂျာမန်စကားလုံးကို ပြန်စဉ်းစားပါ။") + '</div>';
   const stageMy = ["", "အဆင့် ၁ · ပုံကြည့်မှတ်", "အဆင့် ၂ · ပုံကြည့်ပြီး စဉ်းစား",
-    "အဆင့် ၃ · ပုံမပါဘဲ ရေးဖြေ", "အဆင့် ၄ · အကူအညီမပါ"][stage];
+    "အဆင့် ၃ · ပုံကြည့်ပြီး ရေးဖြေ", "အဆင့် ၄ · အကူအညီမပါ"][stage];
   let body = "";
   if (showWord) {
     body += '<div class="vm-word font-de" lang="de">' +
@@ -21886,7 +21902,8 @@ render();
       const m = text.match(/APP_BUILD = "([^"]+)"/);
       if (m && m[1] !== APP_BUILD && dismissed !== m[1]) {
         if (window.AndroidBridge) {
-          location.href = location.pathname + "?app=sync&t=" + Date.now();
+          /* Installed app: never reload while studying (that showed the
+             loading page mid-use). The fresh build loads on next reopen. */
           return;
         }
         showUpdateBar(
@@ -21897,11 +21914,8 @@ render();
       }
     } catch (e) {}
   }
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkNewBuild();
-  });
-  window.addEventListener("pageshow", checkNewBuild);
-  window.addEventListener("focus", checkNewBuild);
+  /* Check once shortly after load only. No focus/pageshow/visibility
+     checks: returning to the app must never interrupt studying. */
   setTimeout(checkNewBuild, 1200);
 })();
 
