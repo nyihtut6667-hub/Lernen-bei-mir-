@@ -1601,7 +1601,7 @@ html[data-theme="dark"] .shd-file-btn{color:#8fe3d2;border-color:#2b3535}
   transition:opacity .18s ease,visibility .18s ease}
 .tr-fab.fab-hidden{transform:none}
 @media(min-width:820px){.tr-fab{bottom:22px}}
-.update-bar{position:fixed;left:12px;right:12px;z-index:58;
+.update-bar{position:fixed;left:12px;right:12px;z-index:999;
   bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   background:var(--surface);border:.5px solid var(--border);border-radius:20px;
   box-shadow:0 12px 34px rgba(0,0,0,.18);padding:14px 44px 14px 16px;
@@ -7691,7 +7691,181 @@ const AUDIO = {
 "früher": [115, 644544, 7104],
 "ohne Handy": [115, 651648, 9984],
 "groß": [115, 661632, 7680],
-"schwierig": [115, 669312, 9024]
+"schwierig": [115, 669312, 9024],
+  "das Handy, die Handys.": [116, 0, 52964],
+  "die Adresse, die Adressen.": [116, 52964, 59108],
+  "trinken. Ich trinke, er trinkt. Präteritum: ich trank. Perfekt: ich habe getrunken.": [116, 112072, 132068],
+  "der Regen. Kein Plural.": [116, 244140, 66020],
+  "die Sonne, die Sonnen.": [116, 310160, 55268],
+  "die Anmeldung, die Anmeldungen.": [116, 365428, 66020],
+  "das Rathaus, die Rathäuser.": [116, 431448, 63716],
+  "die Krankenkasse, die Krankenkassen.": [116, 495164, 65252],
+  "die Versicherung, die Versicherungen.": [116, 560416, 63716],
+  "das Rezept, die Rezepte.": [116, 624132, 61028],
+  "vereinbaren. Ich vereinbare, er vereinbart. Präteritum: ich vereinbarte. Perfekt: ich habe vereinbart.": [116, 685160, 166244],
+  "verschieben. Ich verschiebe, er verschiebt. Präteritum: ich verschob. Perfekt: ich habe verschoben.": [116, 851404, 132452],
+  "absagen. Ich sage ab, er sagt ab. Präteritum: ich sagte ab. Perfekt: ich habe abgesagt.": [116, 983856, 140516],
+  "die Antwort, die Antworten.": [116, 1124372, 64484],
+  "die Frage, die Fragen.": [116, 1188856, 57956],
+  "die Einladung, die Einladungen.": [116, 1246812, 64484],
+  "die Beratung, die Beratungen.": [116, 1311296, 63332],
+  "die Unterlagen, die Unterlagen.": [116, 1374628, 59876],
+  "die Frist, die Fristen.": [117, 0, 61028],
+  "beantragen. Ich beantrage, er beantragt. Präteritum: ich beantragte. Perfekt: ich habe beantragt.": [117, 61028, 163556],
+  "verlängern. Ich verlängere, er verlängert. Präteritum: ich verlängerte. Perfekt: ich habe verlängert.": [117, 224584, 144740],
+  "der Pass, die Pässe.": [117, 369324, 57956],
+  "gültig": [117, 427280, 36836],
+  "die Kita, die Kitas.": [117, 464116, 57188],
+  "die Betreuung, die Betreuungen.": [117, 521304, 63332],
+  "das Praktikum, die Praktika.": [117, 584636, 61796],
+  "sich kümmern um. Ich kümmere mich, er kümmert sich. Präteritum: ich kümmerte mich. Perfekt: ich habe mich gekümmert.": [117, 646432, 156644],
+  "der Nachweis, die Nachweise.": [117, 803076, 66404],
+  "der Anspruch, die Ansprüche.": [117, 869480, 66020],
+  "die Leistung, die Leistungen.": [117, 935500, 63716],
+  "der Bescheid, die Bescheide.": [117, 999216, 64484],
+  "der Widerspruch, die Widersprüche.": [117, 1063700, 61796],
+  "Widerspruch einlegen. Ich lege Widerspruch ein, er legt Widerspruch ein. Präteritum: ich legte Widerspruch ein. Perfekt: ich habe Widerspruch eingelegt.": [117, 1125496, 195044],
+  "zuständig": [117, 1320540, 41060],
+  "die Anerkennung, die Anerkennungen.": [117, 1361600, 67940],
+  "das Zeugnis, die Zeugnisse.": [117, 1429540, 62564],
+  "die Qualifikation, die Qualifikationen.": [118, 0, 75236],
+  "sich einsetzen für. Ich setze mich ein, er setzt sich ein. Präteritum: ich setzte mich ein. Perfekt: ich habe mich eingesetzt.": [118, 75236, 169700],
+  "die Förderung, die Förderungen.": [118, 244936, 61796],
+  "die Integration, die Integrationen.": [118, 306732, 71780],
+  "Mein Handy ist neu.": [118, 378512, 53732],
+  "Wie ist deine Adresse?": [118, 432244, 51812],
+  "Die Straße ist lang.": [118, 484056, 54500],
+  "Ich wohne in einer kleinen Stadt.": [118, 538556, 62564],
+  "Die Schule beginnt um acht Uhr.": [118, 601120, 57188],
+  "Das Buch ist interessant.": [118, 658308, 55268],
+  "Ich esse Reis und Gemüse.": [118, 713576, 61028],
+  "Ich trinke Wasser.": [118, 774604, 44132],
+  "Ich schlafe acht Stunden.": [118, 818736, 56420],
+  "Das Wetter ist heute gut.": [118, 875156, 56420],
+  "Heute gibt es Regen.": [118, 931576, 52196],
+  "Die Sonne scheint heute.": [118, 983772, 51812],
+  "Die Anmeldung ist im Rathaus.": [118, 1035584, 63716],
+  "Das Rathaus ist im Zentrum.": [118, 1099300, 60644],
+  "Meine Krankenkasse zahlt die Rechnung.": [119, 0, 66020],
+  "Die Versicherung ist wichtig.": [119, 66020, 60644],
+  "Der Arzt gibt mir ein Rezept.": [119, 126664, 64484],
+  "Ich vereinbare einen Termin.": [119, 191148, 54500],
+  "Wir verschieben den Termin.": [119, 245648, 54500],
+  "Ich sage den Termin ab.": [119, 300148, 52964],
+  "Ich schreibe dir eine Nachricht.": [119, 353112, 57956],
+  "Die Antwort ist richtig.": [119, 411068, 55268],
+  "Ich habe eine Frage.": [119, 466336, 49124],
+  "Danke für die Einladung.": [119, 515460, 54500],
+  "Ich brauche eine Beratung.": [119, 569960, 54500],
+  "Bringen Sie bitte alle Unterlagen mit.": [119, 624460, 64484],
+  "Die Frist endet am Freitag.": [119, 688944, 62564],
+  "Ich beantrage einen neuen Ausweis.": [119, 751508, 67940],
+  "Ich verlängere meinen Pass.": [119, 819448, 57956],
+  "Mein Pass ist gültig.": [119, 877404, 55652],
+  "Der Ausweis ist gültig.": [119, 933056, 55652],
+  "Die Kinder spielen in der Kita.": [119, 988708, 63332],
+  "Die Betreuung beginnt um sieben Uhr.": [120, 0, 66020],
+  "Ich mache ein Praktikum in einer Kita.": [120, 66020, 69092],
+  "Ich kümmere mich um die Kinder.": [120, 135112, 57956],
+  "Ich brauche einen Nachweis.": [120, 193068, 55652],
+  "Sie haben Anspruch auf Hilfe.": [120, 248720, 60644],
+  "Die Leistung wird jeden Monat gezahlt.": [120, 309364, 73316],
+  "Der Bescheid kommt per Post.": [120, 382680, 59876],
+  "Sie können Widerspruch einlegen.": [120, 442556, 59108],
+  "Ich lege Widerspruch ein.": [120, 501664, 56420],
+  "Welche Stelle ist zuständig?": [120, 558084, 63716],
+  "Die Anerkennung meines Zeugnisses dauert lange.": [120, 621800, 74084],
+  "Mein Zeugnis ist aus Myanmar.": [120, 695884, 63332],
+  "Meine Qualifikation ist anerkannt.": [120, 759216, 66404],
+  "Er setzt sich für Kinder ein.": [120, 825620, 61028],
+  "Es gibt Förderung für den Kurs.": [120, 886648, 61028],
+  "Sprache hilft bei der Integration.": [120, 947676, 66020],
+  "der Apfel": [120, 1013696, 44132],
+  "die Banane": [120, 1057828, 41444],
+  "die Suppe": [121, 0, 38756],
+  "der Hund": [121, 38756, 41444],
+  "die Katze": [121, 80200, 38756],
+  "der Vogel": [121, 118956, 40292],
+  "der Fisch": [121, 159248, 40292],
+  "das Pferd": [121, 199540, 42212],
+  "die Kuh": [121, 241752, 38756],
+  "das Auto": [121, 280508, 40292],
+  "das Fahrrad": [121, 320800, 44132],
+  "das Flugzeug": [121, 364932, 46436],
+  "das Schiff": [121, 411368, 41060],
+  "das Haus": [121, 452428, 40292],
+  "der Stuhl": [121, 492720, 41444],
+  "die Hand": [121, 534164, 42980],
+  "das Auge": [121, 577144, 41444],
+  "das Herz": [121, 618588, 40292],
+  "der Fuß": [121, 658880, 40292],
+  "das Ohr": [121, 699172, 38756],
+  "der Erzieher": [122, 0, 44900],
+  "der Koch": [122, 44900, 39524],
+  "der Fahrer": [122, 84424, 42980],
+  "die Verkäuferin": [122, 127404, 44132],
+  "das Handy": [122, 171536, 41444],
+  "die Brille": [122, 212980, 38372],
+  "der Stift": [122, 251352, 41444],
+  "gehen": [122, 292796, 33380],
+  "obwohl": [122, 326176, 35684],
+  "trotzdem": [122, 361860, 35684],
+  "deshalb": [122, 397544, 40292],
+  "weil": [122, 437836, 36068],
+  "eigentlich": [122, 473904, 35684],
+  "während": [122, 509588, 37604],
+  "außerdem": [122, 547192, 34916],
+  "Ich esse einen Apfel.": [122, 582108, 52196],
+  "Die Banane ist gelb.": [122, 634304, 58340],
+  "Das Brot ist frisch.": [122, 692644, 51812],
+  "Ich mag Käse.": [123, 0, 49508],
+  "Das Ei ist gekocht.": [123, 49508, 55652],
+  "Die Milch ist kalt.": [123, 105160, 53732],
+  "Der Kaffee ist heiß.": [123, 158892, 57956],
+  "Der Reis ist fertig.": [123, 216848, 54500],
+  "Die Suppe schmeckt gut.": [123, 271348, 51812],
+  "Der Hund ist freundlich.": [123, 323160, 59108],
+  "Die Katze schläft.": [123, 382268, 50276],
+  "Der Vogel singt.": [123, 432544, 51812],
+  "Der Fisch schwimmt.": [123, 484356, 50276],
+  "Das Pferd ist groß.": [123, 534632, 58340],
+  "Die Kuh steht auf der Wiese.": [123, 592972, 63332],
+  "Das Auto ist neu.": [123, 656304, 52964],
+  "Der Bus kommt gleich.": [123, 709268, 51044],
+  "Ich fahre mit dem Fahrrad.": [123, 760312, 58340],
+  "Das Flugzeug fliegt nach Berlin.": [123, 818652, 61796],
+  "Das Schiff ist groß.": [123, 880448, 57956],
+  "Mein Haus ist klein.": [123, 938404, 59876],
+  "Die Tür ist offen.": [124, 0, 45668],
+  "Das Fenster ist zu.": [124, 45668, 51812],
+  "Der Stuhl ist frei.": [124, 97480, 53732],
+  "Das Bett ist bequem.": [124, 151212, 56420],
+  "Die Küche ist hell.": [124, 207632, 51044],
+  "Meine Hand ist kalt.": [124, 258676, 57188],
+  "Meine Augen sind müde.": [124, 315864, 57956],
+  "Mein Herz schlägt schnell.": [124, 373820, 53732],
+  "Mein Fuß tut weh.": [124, 427552, 51044],
+  "Mein Ohr tut weh.": [124, 478596, 50276],
+  "Der Lehrer erklärt die Grammatik.": [124, 528872, 65252],
+  "Der Arzt hilft mir.": [124, 594124, 50276],
+  "Die Ärztin ist im Krankenhaus.": [124, 644400, 64484],
+  "Der Erzieher spielt mit den Kindern.": [124, 708884, 62564],
+  "Der Koch kocht Suppe.": [124, 771448, 55652],
+  "Der Fahrer fährt langsam.": [124, 827100, 61028],
+  "Die Verkäuferin hilft mir im Supermarkt.": [124, 888128, 73316],
+  "Mein Handy ist alt.": [124, 961444, 51812],
+  "Die Uhr zeigt acht Uhr.": [125, 0, 52964],
+  "Meine Brille ist neu.": [125, 52964, 52196],
+  "Ich brauche einen Stift.": [125, 105160, 55652],
+  "Die Karte kostet zehn Euro.": [125, 160812, 64484],
+  "Ich gehe heute zur Schule.": [125, 225296, 56420],
+  "Obwohl ich müde bin, lerne ich Deutsch.": [125, 281716, 68708],
+  "Es regnet. Trotzdem gehe ich spazieren.": [125, 350424, 71396],
+  "Ich bin krank. Deshalb bleibe ich zu Hause.": [125, 421820, 70628],
+  "Ich lerne Deutsch, weil ich in Deutschland wohne.": [125, 492448, 75236],
+  "Eigentlich wollte ich zu Hause bleiben.": [125, 567684, 61028],
+  "Während ich koche, höre ich Musik.": [125, 628712, 61028],
+  "Deutsch ist wichtig. Außerdem macht es Spaß.": [125, 689740, 74084]
 };
 let toastTimer = null;
 function toast(msg) {
@@ -7821,7 +7995,7 @@ function loadBundle(clip) {
      GitHub Pages, so never waste a 404 round-trip on them: go straight
      to the recorded bundle, cache-busted so no stale service-worker or
      HTTP copy can serve a wrong/old bundle. */
-  const bust = "?v=origvoice2";
+  const bust = "?v=origvoice3";
   const bases = [{ url: "assets/audio-bundles/" + file + ".b64" + bust, b64: true }];
   if (location.hostname !== "nyihtut6667-hub.github.io")
     bases.push({ url: stable + file + ".b64" + bust, b64: true });
@@ -8779,7 +8953,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice2-v19gh1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice3-v19alarm2";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -21858,16 +22032,20 @@ render();
       !(window.AndroidBridge.hasFileChooser && window.AndroidBridge.hasFileChooser());
   } catch (e) { needsV19 = !!window.AndroidBridge; }
   if (needsV19) {
-    let dismissedAt = 0;
-    try { dismissedAt = Number(localStorage.getItem("lernen-v19-alarm-dismissed-at") || 0); } catch (e) {}
-    if (!dismissedAt || Date.now() - dismissedAt > 24 * 60 * 60 * 1000) {
-      setTimeout(() => showUpdateBar(
-        "<strong>ပိုကောင်းတဲ့ Features များအတွက် v1.9 update လုပ်ပါ။</strong>",
-        "Update လုပ်မယ် · Update",
-        (e) => { window.downloadV19(e.currentTarget); },
-        () => { try { localStorage.setItem("lernen-v19-alarm-dismissed-at", String(Date.now())); } catch (e) {} }
-      ), 900);
-    }
+    /* Force alarm (2026-12-26): old Application only. The earlier 24h
+       dismiss hid it after one tap on X, so Nyi never saw it again.
+       Show on every open and again when the app returns to front;
+       X only hides it for this view. Website/browser/v1.9 never see it. */
+    const showV19 = () => showUpdateBar(
+      "<strong>ပိုကောင်းတဲ့ Features များအတွက် v1.9 update လုပ်ပါ။</strong>",
+      "Update လုပ်မယ် · Update",
+      (e) => { window.downloadV19(e.currentTarget); },
+      () => {}
+    );
+    setTimeout(showV19, 700);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(showV19, 400); });
+    window.addEventListener("pageshow", () => setTimeout(showV19, 400));
+    window.addEventListener("focus", () => setTimeout(showV19, 400));
   }
   let dismissed = "";
   try { dismissed = localStorage.getItem("lernen-update-dismissed") || ""; } catch (e) {}
