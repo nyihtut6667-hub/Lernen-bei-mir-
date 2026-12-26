@@ -9069,7 +9069,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -9526,10 +9526,6 @@ async function transcribePcmChunks(chunks, sampleRate, onStatus) {
   return finals.join(" ").replace(/\s+/g, " ").trim();
 }
 async function transcribeAudioBlob(blob, onStatus) {
-  if (opts.isStopped && opts.isStopped()) {
-    stream.getTracks().forEach(t => t.stop()); unregisterMicStream(stream);
-    throw sttError("stopped", "stopped");
-  }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) throw sttError("unsupported", "ဒီဖုန်းမှာ အသံစစ်တာ မရပါ။");
   const ctx = new AC();
@@ -21766,6 +21762,27 @@ async function onlineAi(mode, text, history) {
   } catch (e) { return null; }
 }
 window.__onlineAi = onlineAi;
+/* Dynamic AI replies have no recorded clip. Speak them with a German
+   MALE device voice only (never female); recorded content still uses
+   the original recorded male voice via speak(). */
+function speakAiReply(text) {
+  const t = String(text || "").trim(); if (!t) return;
+  if (resolveClip(t)) { speak(t, false, null); return; }
+  try {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel(); stopAudio();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = "de-DE"; u.rate = 0.92;
+    const voices = speechSynthesis.getVoices() || [];
+    const de = voices.filter(v => /^de/i.test(v.lang || ""));
+    const male = de.find(v => /male|mann|stefan|markus|yannick|conrad|klaus|hans|dieter|google deutsch/i.test(v.name) && !/female|frau|katja|anna|petra|hedda|marlene|vicki|zira/i.test(v.name));
+    if (male) { try { u.voice = male; } catch (e) {} u.pitch = 0.95; }
+    else if (de.length) { try { u.voice = de[0]; } catch (e) {} u.pitch = 0.72; }
+    else u.pitch = 0.8;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+window.__speakAiReply = speakAiReply;
 function aiPartnerHtml() {
   if (!aiChat) aiChat = { msgs: [aiOpening()], step: 1 };
   return '<section class="ai-card" id="aiPartner" aria-label="AI Conversation Partner">' +
@@ -21985,6 +22002,7 @@ function aiSend(text, seconds) {
       aiRecordMistakes(meMsg.fix); saveProgressSoon();
     }
     aiDraw();
+    speakAiReply(partnerMsg.de);
   });
 }
 let aiRecorder = null, aiRecChunks = [], aiRecStart = 0, aiRecStream = null;
@@ -22102,10 +22120,11 @@ function wireAiPartner() {
       reset();
       aiVoiceSeconds = res.seconds;
       const input = document.getElementById("aiInput");
-      if (input) { input.value = res.text; input.focus({ preventScroll: true }); }
+      if (input) input.value = "";
       out.innerHTML = '<p class="small muted">ကြားရတာ: <strong class="font-de">' +
-        esc(res.text) + "</strong><br>စာကို စစ်ပြီး ပို့မယ် နှိပ်ပါ။</p>" +
+        esc(res.text) + "</strong><br>AI ကို ပို့ပြီး ပြန်ဖြေနေတယ်။</p>" +
         (res.audioUrl ? '<audio controls src="' + res.audioUrl + '"></audio>' : "");
+      aiSend(res.text, res.seconds); aiVoiceSeconds = 0;
     }).catch(e => {
       reset();
       const inp = document.getElementById("aiInput");
@@ -22156,7 +22175,7 @@ function wireAiPartner() {
           if (el) el.textContent = t;
         }).then(text => {
           const area = document.getElementById("aiVoiceText");
-          if (area && text) area.value = text;
+          if (area && text) { area.value = text; aiSend(text, seconds); }
           const el = out.querySelector("p.small");
           if (el) el.innerHTML = text
             ? 'ကြားရတာ: <strong class="font-de">' + esc(text) +
