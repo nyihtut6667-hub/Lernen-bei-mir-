@@ -10074,7 +10074,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -22692,7 +22692,11 @@ function viewQA() {
       .map(q => '<button data-qa-example="' + esc(q) + '">' + esc(q) + '</button>').join("") + '</div>' +
     '<div class="btnrow" style="margin-top:12px">' +
     '<button class="btn primary" id="qaAskBtn" style="flex:1;justify-content:center;min-height:52px;font-size:1.02rem">Ask · မေးမယ်</button>' +
-    '<button class="btn" id="qaAskClear">Clear · ရှင်း</button></div></section>' +
+    '<button class="btn" id="qaAskClear">Clear · ရှင်း</button></div>' +
+    '<label class="small" style="display:block;margin-top:10px">' +
+    '<input type="checkbox" id="qaOnlineOn" ' +
+    ((typeof aiOnlineEnabled !== "function" || aiOnlineEnabled()) ? "checked" : "") +
+    '> ✦ Online AI အဖြေ (မေးခွန်းစာပဲ ပို့မယ်)</label></section>' +
     '<div id="qaAnswer" aria-live="polite" style="margin-top:14px">' + (state.qaAnswerHtml || "") + '</div>' +
     cefrHtml() +
 
@@ -22715,28 +22719,73 @@ function viewQA() {
   const askInput = document.getElementById("qaAskInput");
   const answerEl = document.getElementById("qaAnswer");
   const askBtn = document.getElementById("qaAskBtn");
+  const qaOnlineToggle = document.getElementById("qaOnlineOn");
+  if (qaOnlineToggle) qaOnlineToggle.addEventListener("change", () => {
+    state.aiOnline = qaOnlineToggle.checked; saveProgressSoon();
+    toast(qaOnlineToggle.checked ? "Online AI ဖွင့်ထားပြီ" : "Online AI ပိတ်ထားပြီ");
+  });
   async function ask() {
     const q = askInput.value.trim();
     state.qaAsk = q;
     if (!q) { askInput.focus({ preventScroll: true }); return; }
     stopAudio();
-    askBtn.disabled = true;
-    answerEl.innerHTML = '<section class="card"><p style="margin:0;font-weight:700">' +
-      'Searching Q&amp;A, grammar and the big dictionary… · အဖြေ ရှာနေသည်</p></section>';
-    try { await loadOpenWords(); } catch (e) { /* course answers still work */ }
-    state.qaAnswerHtml = qaAnswerHtml(q);
-    answerEl.innerHTML = state.qaAnswerHtml;
-    askBtn.disabled = false;
-    onlineAi("qa", q, []).then(d => {
-      if (!d || state.qaAsk !== q) return;
-      const card = '<section class="card"><p style="margin:0"><strong>✦ Online AI · အဖြေ</strong></p>' +
+    /* Offline answer instantly. The big dictionary loads in the
+       background and only improves the offline part; it must never
+       delay Online AI (qaonline1: it used to, by many seconds). */
+    let offlineHtml = qaAnswerHtml(q);
+    let onlineHtml = '<section class="card" id="qaOnlineCard">' +
+      '<p style="margin:0;font-weight:700">✦ Online AI · အဖြေ ရှာနေသည်…</p>' +
+      '<p class="muted small" style="margin:4px 0 0">ခဏစောင့်ပါ (စက္ကန့်အနည်းငယ် ကြာနိုင်တယ်)</p></section>';
+    const render = () => {
+      if (state.qaAsk !== q) return;
+      state.qaAnswerHtml = onlineHtml + offlineHtml;
+      answerEl.innerHTML = state.qaAnswerHtml;
+    };
+    render();
+    answerEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    loadOpenWords().then(() => {
+      if (state.qaAsk !== q) return;
+      offlineHtml = qaAnswerHtml(q); render();
+    }).catch(() => { /* course answers still work */ });
+    if (typeof aiOnlineEnabled === "function" && !aiOnlineEnabled()) {
+      onlineHtml = '<section class="card" id="qaOnlineCard">' +
+        '<p style="margin:0;font-weight:700">✦ Online AI ပိတ်ထားတယ်</p>' +
+        '<p class="muted small" style="margin:4px 0 8px">အပေါ်က Online AI ကို ဖွင့်ရင် အဖြေ ရမယ်။</p>' +
+        '<button class="btn primary" id="qaOnlineEnable">ဖွင့်ပြီး မေးမယ်</button></section>';
+      render(); return;
+    }
+    let d = null;
+    for (let attempt = 0; attempt < 2 && !d; attempt++) {
+      if (attempt) {
+        /* Retry once only after a fast failure; a 60 s timeout
+           already waited long enough, Retry button is manual. */
+        const last = window.__onlineAiLast;
+        if (!last || last.ms > 20000 || last.reason === "timeout") break;
+        await new Promise(r => setTimeout(r, 1500));
+      }
+      if (state.qaAsk !== q) return;
+      d = await onlineAi("qa", q, [], 60000);
+    }
+    if (state.qaAsk !== q) return;
+    if (d) {
+      onlineHtml = '<section class="card" id="qaOnlineCard">' +
+        '<p style="margin:0"><strong>✦ Online AI · အဖြေ</strong></p>' +
         '<div class="font-de" style="font-weight:700;margin-top:6px">' + esc(d.reply_de) + '</div>' +
         (d.reply_my ? '<div class="muted small" style="margin-top:4px">' + esc(d.reply_my) + '</div>' : "") +
+        (d.corrected ? '<div class="font-de small" style="margin-top:4px">✓ ' + esc(d.corrected) + '</div>' : "") +
         '</section>';
-      state.qaAnswerHtml = card + state.qaAnswerHtml;
-      answerEl.innerHTML = state.qaAnswerHtml;
-    });
-    answerEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    } else {
+      const why = (window.__onlineAiLast && window.__onlineAiLast.reason) || "network";
+      const whyMy = why === "offline" ? "Internet မရှိပါ။ Internet ဖွင့်ပြီး ထပ်စမ်းပါ။"
+        : why === "timeout" ? "အချိန်ကြာလွန်းလို့ ရပ်သွားတယ်။ ထပ်စမ်းပါ။"
+        : why === "http-429" ? "ခဏနားပြီး ထပ်စမ်းပါ (မေးတာ များသွားတယ်)။"
+        : "Online AI ကို ဆက်သွယ်မရပါ။ Internet စစ်ပြီး ထပ်စမ်းပါ။";
+      onlineHtml = '<section class="card" id="qaOnlineCard">' +
+        '<p style="margin:0;font-weight:700">✦ Online AI အဖြေ မရသေးပါ</p>' +
+        '<p class="muted small" style="margin:4px 0 8px">' + whyMy + ' (' + esc(why) + ')</p>' +
+        '<button class="btn primary" id="qaOnlineRetry">ထပ်စမ်းမယ် · Retry</button></section>';
+    }
+    render();
   }
   askBtn.addEventListener("click", ask);
   askInput.addEventListener("keydown", (e) => {
@@ -22751,6 +22800,13 @@ function viewQA() {
     askInput.value = b.dataset.qaExample; ask();
   });
   answerEl.addEventListener("click", (e) => {
+    if (e.target.closest("#qaOnlineRetry")) { ask(); return; }
+    if (e.target.closest("#qaOnlineEnable")) {
+      state.aiOnline = true; saveProgressSoon();
+      const t = document.getElementById("qaOnlineOn");
+      if (t) t.checked = true;
+      ask(); return;
+    }
     const dictBtn = e.target.closest("[data-qa-dict]");
     if (dictBtn) {
       const entry = dictEntries().find(x => x.id === dictBtn.dataset.qaDict);
@@ -24356,12 +24412,17 @@ function aiOpening() {
    Any failure falls back to the offline coach instantly. */
 const AI_WORKER_URL = "https://lernen-ai.nyihtut6667.workers.dev/chat";
 function aiOnlineEnabled() { return state.aiOnline !== false; }
-async function onlineAi(mode, text, history) {
-  if (!aiOnlineEnabled() || !navigator.onLine) return null;
+async function onlineAi(mode, text, history, timeoutMs) {
+  const t0 = Date.now();
+  const done = (ok, reason) => {
+    try { window.__onlineAiLast = { mode, ok, reason,
+      ms: Date.now() - t0, at: new Date().toISOString() }; } catch (e) {}
+  };
+  if (!aiOnlineEnabled()) { done(false, "off"); return null; }
+  if (!navigator.onLine) { done(false, "offline"); return null; }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs || 60000);
   try {
-    const ctl = new AbortController();
-    /* Worker tries all FreeModel models as fallback; allow time for it. */
-    const timer = setTimeout(() => ctl.abort(), 60000);
     const r = await fetch(AI_WORKER_URL, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mode, level: state.aiLevel || "A1",
@@ -24369,12 +24430,15 @@ async function onlineAi(mode, text, history) {
         history: history || [] }),
       signal: ctl.signal,
     });
-    clearTimeout(timer);
-    if (!r.ok) return null;
+    if (!r.ok) { done(false, "http-" + r.status); return null; }
     const d = await r.json();
-    if (!d || !d.reply_de) return null;
+    if (!d || !d.reply_de) { done(false, "empty"); return null; }
+    done(true, "ok");
     return d;
-  } catch (e) { return null; }
+  } catch (e) {
+    done(false, e && e.name === "AbortError" ? "timeout" : "network");
+    return null;
+  } finally { clearTimeout(timer); }
 }
 window.__onlineAi = onlineAi;
 /* Dynamic AI replies have no recorded clip. Speak them with a German
