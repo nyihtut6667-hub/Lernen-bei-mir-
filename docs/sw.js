@@ -15,7 +15,7 @@
    - Only successful same-origin GET responses are cached. */
 "use strict";
 
-var CACHE_NAME = "deutsch-lernen-bei-mir-v38-bugcheck20261226d";
+var CACHE_NAME = "deutsch-lernen-bei-mir-v39-bugcheck20261226e";
 var APP_SHELL = ["./", "./index.html"];
 
 self.addEventListener("install", function (event) {
