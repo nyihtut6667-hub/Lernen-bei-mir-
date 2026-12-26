@@ -8957,7 +8957,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice4-v19alarm3";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice4-v19alarm4";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -22005,7 +22005,23 @@ render();
   /* Permanent v1.9 download: APK stored as base64 parts in the repo
      (release-v19/part-00..41.b64), assembled in the browser/app.
      No expiring link, no 404. Install over v1.8, progress stays. */
+  /* Retained APK state: download once, then Install opens the same
+     downloaded APK in the Android installer. Never download again. */
+  window.__v19ApkUrl = window.__v19ApkUrl || null;
+  window.__v19Downloading = false;
+  window.installV19 = function (btn) {
+    if (!window.__v19ApkUrl) { window.downloadV19(btn); return; }
+    if (btn) btn.innerText = "Install ဖွင့်နေတယ်… · Opening installer";
+    const a = document.createElement("a");
+    a.href = window.__v19ApkUrl;
+    a.type = "application/vnd.android.package-archive";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { if (btn) btn.innerText = "Install လုပ်မယ် · Install"; }, 1500);
+  };
   window.downloadV19 = async function (btn) {
+    if (window.__v19ApkUrl) { window.installV19(btn); return; }
+    if (window.__v19Downloading) return;
+    window.__v19Downloading = true;
     const label = btn ? btn.innerText : "";
     try {
       const parts = [];
@@ -22020,15 +22036,16 @@ render();
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.android.package-archive" }));
+      window.__v19ApkUrl = url; /* retained: Install reuses it, no redownload, never revoked */
       const a = document.createElement("a");
       a.href = url; a.download = "Deutsch.Lernen.bei.mir.v1.9.apk";
       document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      if (btn) btn.innerText = "✓ Download ပြီးပြီ · Install လုပ်ပါ";
+      if (btn) btn.innerText = "Install လုပ်မယ် · Install";
+      toast("✓ Download ပြီးပြီ။ Install နှိပ်ပါ။");
     } catch (e) {
       if (btn) btn.innerText = label;
       toast("Download မရသေးပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။");
-    }
+    } finally { window.__v19Downloading = false; }
   };
   let needsV19 = false;
   try {
@@ -22042,7 +22059,7 @@ render();
        X only hides it for this view. Website/browser/v1.9 never see it. */
     const showV19 = () => showUpdateBar(
       "<strong>ပိုကောင်းတဲ့ Features များအတွက် v1.9 update လုပ်ပါ။</strong>",
-      "Update လုပ်မယ် · Update",
+      window.__v19ApkUrl ? "Install လုပ်မယ် · Install" : "Update လုပ်မယ် · Update",
       (e) => { window.downloadV19(e.currentTarget); },
       () => {}
     );
