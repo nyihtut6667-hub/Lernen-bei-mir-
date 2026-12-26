@@ -1,0 +1,121 @@
+<body>
+<div id="openingSplash" role="status" aria-label="Deutsch Lernen bei mir">
+<div class="os-card">
+<span class="os-icon app-icon" role="img" aria-label="Deutsch Lernen bei mir" alt="" width="92" height="92" /></span>
+<div class="os-title" lang="de">Deutsch Lernen<br>bei mir</div>
+<p class="os-sub" lang="my">မြန်မာလို ဂျာမန်စာ လေ့လာကြမယ် (A1-B2)</p>
+<div class="os-articles" aria-hidden="true"><span class="os-der">der</span><span class="os-die">die</span><span class="os-das">das</span></div>
+<div class="os-bar" aria-hidden="true"><span></span></div>
+<p class="os-credit">Created by Nyi Nyi Htut</p>
+<p class="os-skip" lang="my">ထိပြီး ကျော်ရန် (Tap to skip)</p>
+</div>
+</div>
+<noscript><style>#openingSplash{display:none}</style></noscript>
+<script>
+(function(){
+var el=document.getElementById("openingSplash");
+if(!el)return;
+var done=false,timers=[];
+function dismiss(){
+if(done)return;done=true;
+timers.forEach(clearTimeout);
+el.classList.add("os-hide");
+setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},280);
+}
+function dismissAndForward(e){
+var x=null,y=null;
+if(e&&e.changedTouches&&e.changedTouches[0]){x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY;}
+else if(e&&typeof e.clientX==="number"){x=e.clientX;y=e.clientY;}
+var wasDone=done;dismiss();
+if(wasDone||x===null)return;
+setTimeout(function(){
+var t=document.elementFromPoint(x,y);
+var b=t&&t.closest?t.closest("#bottomnav [data-tab],#tabs [data-tab]"):null;
+if(b)b.click();
+},30);
+}
+el.addEventListener("click",dismissAndForward);
+el.addEventListener("touchstart",dismissAndForward,{passive:true});
+document.addEventListener("keydown",dismiss,{once:true});
+var reduced=false;
+try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+timers.push(setTimeout(dismiss,reduced?220:980));
+})();
+</script>
+<header class="topbar"><div class="wrap topbar-in">
+  <div class="brand"><span class="brand-icon app-icon" role="img" aria-label="Deutsch Lernen bei mir" alt="" width="40" height="40" /></span>
+    <span><span class="brand-name">Deutsch lernen <span class="app-version" id="appVersion" title="Latest version v2.0">✦ v2.0</span></span><small>German for Burmese speakers · မြန်မာ + English</small></span></div>
+  <nav class="tabs" id="tabs" aria-label="Sections" role="tablist"></nav>
+  <span class="session-chip" id="sessionChip" title="Progress is saved on this device">0 chapters done</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Theme ပြောင်းရန်"></button>
+</div></header>
+<div class="wrap">
+<section class="install-card" id="installCard" aria-label="ဖုန်းမှာ app တင်ရန် လမ်းညွှန်" hidden>
+  <span class="app-icon" role="img" aria-label="Deutsch Lernen bei mir"></span>
+  <div class="grow">
+    <h2 id="installTitle">iPhone မှာ app လို သုံးရန်</h2>
+    <p id="installSub">Safari မှာ ၄ ဆင့်ပဲ လုပ်ပါ။</p>
+    <div class="install-warn" id="installWarn" hidden></div>
+  </div>
+  <button class="install-x" id="installClose" type="button" aria-label="လမ်းညွှန် ပိတ်ရန်">✕</button>
+  <div id="apkRow" hidden>
+    <button class="btn primary" type="button" onclick="downloadApk(this)">↓ Android app download ဆွဲမယ် (v2.0)</button>
+    <p class="small muted" style="margin:6px 2px 0;word-break:break-all">SHA-256: 6c5508061d39757f5264ffc1f2f8dcc597c499812a2271025c487a073a408364</p>
+  </div>
+  <ol class="install-steps" id="installSteps"></ol>
+  <p class="install-alt" id="installAlt" hidden></p>
+  <div class="btnrow" id="installBtnRow" hidden>
+    <button class="btn primary" id="installBtn" type="button">Install လုပ်မယ်</button>
+  </div>
+</section>
+</div>
+<main class="wrap" id="view"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer>Alles Gute beim Lernen! · ကောင်းကောင်းသင်ယူပါ · Progress is saved on this device (finish a chapter's exercises to unlock its cheat sheet). တိုးတက်မှုကို ဒီဖုန်းမှာ သိမ်းထားတယ်။
+<div class="foot-creator">Deutsch Lernen bei mir · Created by <strong class="font-de">Nyi Nyi Htut</strong> · ဖန်တီးသူ <strong>Nyi Nyi Htut</strong></div>
+<div class="foot-contact"><span>Problem or question? Chat with Nyi Nyi Htut:</span>
+<a href="https://www.facebook.com/share/1N8BobeA6o/" target="_blank" rel="noopener noreferrer">Facebook</a>
+<a href="https://t.me/nyinyihtutjourney" target="_blank" rel="noopener noreferrer">Telegram · @nyinyihtutjourney</a> <a href="https://nyinyihtut.pages.dev/" target="_blank" rel="noopener noreferrer">Website Profile</a></div></footer>
+<nav class="bottomnav" id="bottomnav" role="tablist" aria-label="Sections"></nav>
+<button class="tr-fab" id="trFab" aria-expanded="false" aria-controls="trPanel"
+  title="Drag me anywhere · ဆွဲ၍ နေရာရွှေ့နိုင်သည်"
+  aria-label="Dictionary: Burmese, English and German. Drag to move the button anywhere on the screen. · အဘိဓာန်၊ ခလုတ်ကို ဆွဲ၍ မျက်နှာပြင်ပေါ်တွင် နေရာရွှေ့နိုင်သည်">
+  <span class="tr-fab-hint" aria-hidden="true">↔ ဆွဲ၍ ရွှေ့နိုင်သည် · Drag me</span>
+  <span class="tr-grip" aria-hidden="true"></span>
+  <span class="tr-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><circle cx="12" cy="10" r="3.2"/><path d="m14.5 12.5 2.5 2.5"/></svg></span>
+  <span>Dict<span class="tr-fab-langs"> · MY · EN · DE</span></span>
+  <span class="tr-drag-word" aria-hidden="true">↔ ဆွဲရွှေ့</span>
+</button>
+<section class="tr-panel" id="trPanel" role="dialog" aria-label="Dictionary and DeepL bridge: Burmese, English, German" hidden>
+  <div class="tr-head">
+    <h2>Dictionary + DeepL · အဘိဓာန်<small>မြန်မာ ⇄ English ⇄ Deutsch · DeepL မှာ မြန်မာ မရှိလို့ English ကို တံတားအဖြစ် သုံးသည်</small></h2>
+    <button class="tr-x" id="trClose" aria-label="Close dictionary and go back · အဘိဓာန်ပိတ်ပြီး ပြန်ထွက်ရန်"><span class="tr-x-mark" aria-hidden="true">✕</span> ထွက်ရန်</button>
+  </div>
+  <button class="btn primary tr-open-dict" id="trOpenDict" type="button">
+    <span>Open Dictionary · အဘိဓာန် အပြည့်အစုံ ဖွင့်ရန် →</span>
+    <small>စကားလုံး 60,000+ · ဝါကျ 80,000+ · ≈A1–C2 · der / die / das · အသံ</small>
+  </button>
+  <p class="tr-quick-lbl">Quick look up · စကားလုံး မြန်မြန်ရှာရန်</p>
+  <div class="tr-langs" id="trFrom" role="group" aria-label="Language you type in">
+    <button data-tr-from="my" aria-pressed="true">မြန်မာ</button>
+    <button data-tr-from="en" aria-pressed="false">English</button>
+    <button data-tr-from="de" aria-pressed="false">Deutsch</button>
+  </div>
+  <textarea class="tr-input" id="trInput" maxlength="300" rows="2" enterkeyhint="search" autocomplete="off" autocapitalize="off"
+    placeholder="စကားလုံး ရေးပါ… / Type a word or phrase… / Wort schreiben…"
+    aria-label="Word or phrase to look up"></textarea>
+  <div class="tr-tools">
+    <button class="tr-mini" id="trPaste">Paste · ကူးထည့်</button>
+    <button class="tr-mini" id="trClear">Clear · ရှင်း</button>
+    <span class="tr-count" id="trCount">0 / 300</span>
+  </div>
+  <button class="btn primary tr-go" id="trGo">Look up · ရှာမယ်</button>
+  <button class="btn tr-go tr-deepl-btn" id="trDeepL" type="button">DeepL Translate · DeepL ဖြင့် ဘာသာပြန်မယ်</button>
+  <div id="trOut" aria-live="polite"></div>
+  <div class="tr-refs">
+    <a class="tr-ref" href="https://www.linguee.com/" target="_blank" rel="noopener noreferrer">
+      <span class="tr-ref-name">Linguee ↗</span>
+      <span class="tr-ref-desc">Reference: example sentences, English ⇄ German · ကိုးကားရန် နမူနာဝါကျများ</span>
+    </a>
+  </div>
+  <p class="tr-foot">Look up uses the dictionary built into this app (မြန်မာ + English + Deutsch), with article, plural and verb forms, and sends nothing anywhere. DeepL Translate bridges through English (DeepL has no Burmese): the instant result comes from this app, and only tapping “Open in DeepL” sends the English or German text to DeepL.<br>Look up က ဒီ app ထဲက အဘိဓာန်ကိုပဲ သုံးပြီး ဘယ်ကိုမှ မပို့ပါ။ DeepL Translate က English ကို တံတားအဖြစ် သုံးသည် (DeepL မှာ မြန်မာ မရှိပါ)၊ ချက်ချင်းရလဒ်က ဒီ app က ဖြစ်သည်၊ “Open in DeepL” ကို နှိပ်မှသာ English သို့မဟုတ် Deutsch စာသားကို DeepL သို့ ပို့သည်။<br>Tip: drag the Dict glass button anywhere on the screen. · Dict glass ခလုတ်ကို ဆွဲ၍ နေရာရွှေ့နိုင်သည်။</p>
+</section>
