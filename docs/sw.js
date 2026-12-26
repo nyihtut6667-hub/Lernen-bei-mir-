@@ -5,8 +5,10 @@
    Other sites (YouTube, fonts...) are left alone. */
 "use strict";
 
-var CACHE_NAME = "deutsch-lernen-bei-mir-v46";
-var APP_SHELL = ["./", "./index.html"];
+var CACHE_NAME = "deutsch-lernen-bei-mir-v47";
+/* sound bundles: stable cache, app updates never delete it */
+var AUDIO_CACHE = "deutsch-lernen-bei-mir-audio-v1";
+var APP_SHELL = ["./index.html"];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -22,7 +24,8 @@ self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (names) {
       return Promise.all(names.map(function (name) {
-        if (name !== CACHE_NAME && name.indexOf("deutsch-lernen-bei-mir-") === 0)
+        if (name !== CACHE_NAME && name !== AUDIO_CACHE &&
+            name.indexOf("deutsch-lernen-bei-mir-") === 0)
           return caches.delete(name);
         return null;
       }));
@@ -30,11 +33,11 @@ self.addEventListener("activate", function (event) {
   );
 });
 
-function cachePut(request, response) {
+function cachePut(request, response, cacheName) {
   if (!response || response.status !== 200 || response.type !== "basic")
     return Promise.resolve();
   var copy = response.clone();
-  return caches.open(CACHE_NAME).then(function (cache) {
+  return caches.open(cacheName || CACHE_NAME).then(function (cache) {
     return cache.put(request, copy);
   }).catch(function () { /* quota full: online use still works */ });
 }
@@ -77,14 +80,18 @@ self.addEventListener("fetch", function (event) {
   /* voice model lives in IndexedDB, do not copy it here too
      (that filled the quota and caused repeat downloads) */
   if (/\/assets\/vosk\//.test(path)) return;
+  /* version.json checks carry ?t= cache-busters; never store them. */
+  if (/\/version\.json$/.test(path)) return;
   if (/\/assets\/audio-bundles\//.test(path)) {
     /* cache first: re-downloading a bundle on first tap was
        too slow on mobile data and words stayed silent */
-    event.respondWith(caches.match(event.request).then(function (hit) {
-      if (hit) return hit;
-      return fetch(event.request).then(function (response) {
-        event.waitUntil(cachePut(event.request, response));
-        return response;
+    event.respondWith(caches.open(AUDIO_CACHE).then(function (cache) {
+      return cache.match(event.request).then(function (hit) {
+        if (hit) return hit;
+        return fetch(event.request).then(function (response) {
+          event.waitUntil(cachePut(event.request, response, AUDIO_CACHE));
+          return response;
+        });
       });
     }));
     return;
