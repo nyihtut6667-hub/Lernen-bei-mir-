@@ -8809,7 +8809,8 @@ const AUDIO = {
   "Wie bereitest du dich auf die Prüfung vor?": [140, 1278864, 18831],
   "Wie geht es dir heute? Bist du gesund?": [140, 1297695, 19839],
   "Wie könnte man das Deutschlernen für neue Leute verbessern?": [140, 1317534, 28479],
-  "Wo wohnst du jetzt?": [140, 1346013, 13359]
+  "Wo wohnst du jetzt?": [140, 1346013, 13359],
+  "Ich nehme jeden zweiten Tag ein Bad.": [141, 0, 19407]
 };
 let toastTimer = null;
 function toast(msg) {
@@ -17755,10 +17756,12 @@ function artikelMatches(q){
  const n=artikelCleanQuery(q); if(!n)return[];
  artikelPool(); const ix=ARTIKEL_INDEX,lq=looseDe(n);
  const hit=(list)=>list&&list.length?list.slice(0,3):null;
- let r=hit(ix.bare.get(n))||hit(ix.loose.get(lq));
+ let r=hit(ix.bare.get(n));
  if(r)return r;
- /* plural input: Hunde / Häuser / Taschen -> singular */
- r=hit(ix.plural.get(n))||hit(ix.plural.get(lq));
+ /* plural input before loose surname: Häuser -> das Haus, not der Hauser */
+ r=hit(ix.plural.get(n));
+ if(r)return r;
+ r=hit(ix.loose.get(lq))||hit(ix.plural.get(lq));
  if(r)return r;
  /* genitive / ending strips: Hundes, Kindes, Tasche->Tasch? no: only safe strips */
  for(const suf of ["es","s","en","n","e"]){
@@ -17772,7 +17775,11 @@ function artikelMatches(q){
  /* compound head: Hundehütte -> die Hütte, article from head noun */
  let best=null;
  for(let i=3;i<n.length-3;i++){
-  const tail=n.slice(i),c=ix.bare.get(tail)||ix.loose.get(looseDe(tail));
+  const tail=n.slice(i),pre=n.slice(0,i);
+  const preKnown=ix.bare.has(pre)||ix.plural.has(pre)||ix.loose.has(looseDe(pre))||
+   ["s","en","er","e","n"].some(x=>pre.endsWith(x)&&(ix.bare.has(pre.slice(0,-x.length))||ix.plural.has(pre.slice(0,-x.length))));
+  if(!preKnown)continue;
+  const c=ix.bare.get(tail)||ix.loose.get(looseDe(tail));
   if(c&&c.length&&(!best||tail.length>best.tail.length))best={tail,e:c[0]};
  }
  if(best){
@@ -17892,7 +17899,7 @@ function artikelCheckerHtml(query){
  }else if(matches.length){
   body=matches.map(e=>artikelAnswerHtml(e,false)).join("");
  }else if(ARTIKEL_ONLINE.key===artikelCleanQuery(q)&&ARTIKEL_ONLINE.state==="loading"){
-  body='<div class="artikel-empty">အွန်လိုင်းမှာ စစ်နေပါတယ်… Checking online…</div>';
+  body='<div class="artikel-empty">အွန်လိုင်းမှာ စစ်နေပါတယ်… Checking online…<br><span class="small muted">'+esc(ARTIKEL_ONLINE.diag||"")+'</span></div>';
  }else if(ARTIKEL_ONLINE.key===artikelCleanQuery(q)&&ARTIKEL_ONLINE.entry){
   body=artikelAnswerHtml(ARTIKEL_ONLINE.entry,true);
  }else if(typeof OPEN_WORD_STATE!=="undefined"&&OPEN_WORD_STATE!=="ready"&&OPEN_WORD_STATE!=="error"){
@@ -17944,12 +17951,13 @@ async function artikelOnlineCheck(query,refresh){
   if(refresh)refresh(); return;
  }
  if(typeof onlineAi!=="function"||!aiOnlineEnabled()||!navigator.onLine)return;
- ARTIKEL_ONLINE={key,state:"loading",entry:null}; if(refresh)refresh();
+ ARTIKEL_ONLINE={key,state:"loading",entry:null,diag:"online: checking (attempt 1/3)"}; if(refresh)refresh();
  const noun=String(query).trim().replace(/^(der|die|das)\s+/i,"");
  const prompt='Artikel check: German noun "'+noun+'". Reply ONLY compact JSON in reply_de, no markdown, no extra text: {"article":"der|die|das","de":"CorrectNoun","plural":"die ... or kein Plural","en":"English meaning","my":"Burmese meaning","ex":"one simple German example","exEn":"English translation"}. If not a real German noun: {"article":""}. Do not guess.';
  let entry=null;
  for(let attempt=0;attempt<3&&!entry;attempt++){
   if(attempt)await new Promise(r=>setTimeout(r,1200*attempt));
+  ARTIKEL_ONLINE.diag="online: attempt "+(attempt+1)+"/3"; if(refresh)refresh();
   const d=await onlineAi("qa",prompt,[]);
   try{
    const raw=String(d&&d.reply_de||"").replace(/```json|```/g,"").trim();
@@ -17961,7 +17969,7 @@ async function artikelOnlineCheck(query,refresh){
   }catch(e){}
  }
  if(entry)artikelCachePut(key,entry);
- ARTIKEL_ONLINE={key,state:"done",entry};
+ ARTIKEL_ONLINE={key,state:"done",entry,diag:entry?"online: ok, saved on this device":"online: no answer after 3 attempts"};
  if(refresh)refresh();
 }
 function wireArtikelChecker(root,getQuery,setQuery,refresh){
