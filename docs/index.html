@@ -8127,30 +8127,39 @@ function ensurePlayer() {
 function timeStretchBuffer(buffer, rate) {
   try {
     if (!audioCtx || !buffer || rate >= 0.99) return buffer;
-    const win = 2048, synHop = 512, anaHop = Math.max(1, Math.round(synHop * rate));
+    /* Smooth WSOLA v2 (slowfix1): the old fixed 2048-sample window
+       was 46-128ms long depending on sample rate and its broken
+       normalisation made Slow tremble/vibrate. Now the window is
+       scaled to ~32ms at any sample rate, sqrt-Hann overlap-add
+       with exact normalisation keeps loudness flat (no trembling),
+       and a fine normalised-correlation search keeps grains
+       phase-continuous (no buzzing, pitch unchanged). */
+    const sr = buffer.sampleRate;
+    let win = Math.round(sr * 0.032);
+    win = Math.max(256, Math.min(2048, win));
+    const synHop = Math.max(64, Math.round(win / 4));
+    const anaHop = synHop * rate;
     const inLen = buffer.length, outLen = Math.ceil(inLen / rate) + win;
-    const out = audioCtx.createBuffer(buffer.numberOfChannels, outLen, buffer.sampleRate);
+    const out = audioCtx.createBuffer(buffer.numberOfChannels, outLen, sr);
     const hann = new Float32Array(win);
-    for (let i = 0; i < win; i++) hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (win - 1));
+    for (let i = 0; i < win; i++) hann[i] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / (win - 1)));
     for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
       const inp = buffer.getChannelData(ch), outp = out.getChannelData(ch);
       const norm = new Float32Array(outLen);
       let anaPos = 0;
-      for (let synPos = 0; synPos + win < outLen && anaPos + win < inLen + win; synPos += synHop) {
+      for (let synPos = 0; synPos + win < outLen; synPos += synHop) {
         let best = Math.round(anaPos);
-        if (synPos > 0) {
-          /* WSOLA: search near expected position for best waveform
-             match with the natural continuation of previous grain. */
-          const overlap = win - synHop, tol = 512;
+        if (synPos > 0 && best > 0) {
+          const overlap = win - synHop, tol = Math.round(win / 2);
           let bestScore = -Infinity;
-          const refStart = synPos;
-          for (let cand = Math.max(0, best - tol); cand <= Math.min(inLen - 1, best + tol); cand += 16) {
-            let score = 0, n = 0;
-            for (let i = 0; i < overlap; i += 8) {
-              const a = outp[refStart + i];
-              const b = cand + i < inLen ? inp[cand + i] : 0;
-              score += a * b; n++;
+          const lo = Math.max(0, best - tol), hi = Math.min(inLen - overlap, best + tol);
+          for (let cand = lo; cand <= hi; cand += 2) {
+            let dot = 0, energy = 0;
+            for (let i = 0; i < overlap; i += 4) {
+              const b = inp[cand + i];
+              dot += outp[synPos + i] * b; energy += b * b;
             }
+            const score = dot / (Math.sqrt(energy) + 1e-9);
             if (score > bestScore) { bestScore = score; best = cand; }
           }
         }
@@ -8162,7 +8171,7 @@ function timeStretchBuffer(buffer, rate) {
         anaPos += anaHop;
         if (anaPos >= inLen) break;
       }
-      for (let i = 0; i < outLen; i++) if (norm[i] > 0.25) outp[i] /= Math.max(norm[i], 0.25) > 1 ? norm[i] : 1;
+      for (let i = 0; i < outLen; i++) if (norm[i] > 0.001) outp[i] /= norm[i];
     }
     return out;
   } catch (e) { return buffer; }
@@ -9035,7 +9044,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
