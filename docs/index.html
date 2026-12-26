@@ -2107,7 +2107,7 @@ timers.push(setTimeout(dismiss,reduced?220:980));
   </div>
   <button class="install-x" id="installClose" type="button" aria-label="လမ်းညွှန် ပိတ်ရန်">✕</button>
   <div id="apkRow" hidden>
-    <button class="btn primary" type="button" onclick="downloadV19(this)">↓ Android app download ဆွဲမယ် (v1.9)</button>
+    <button class="btn primary" type="button" onclick="downloadV19(this)">↓ Android app download ဆွဲမယ် (v2.0)</button>
   </div>
   <ol class="install-steps" id="installSteps"></ol>
   <p class="install-alt" id="installAlt" hidden></p>
@@ -10088,7 +10088,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-bugcheck20261226b";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -21368,7 +21368,7 @@ function viewGrammar() {
     '<button type="button" class="pron-entry" data-lab-open="pron">' +
     '<span class="pron-entry-ic" aria-hidden="true">ä</span>' +
     '<span><b>Pronunciation · အသံထွက်</b>' +
-    '<small>R · Ch · ß · W/V/J · ä ö ü · kn/e/ps/pf — နားထောင်၊ လိုက်ပြော၊ Record စစ်၊ Quiz ကစား</small></span>' +
+    '<small>R · Ch · ß · W/V/J · ä ö ü · kn/e/ps/pf (နားထောင်၊ လိုက်ပြော၊ Record စစ်၊ Quiz ကစား)</small></span>' +
     '<span class="pron-entry-go" aria-hidden="true">›</span></button>' +
     grammatikNotesSectionHtml() +
     grammatikAktivSectionHtml() +
@@ -23464,7 +23464,7 @@ function viewQA() {
         await new Promise((r) => setTimeout(r, 1500));
       }
       if (seq !== trSeq) return;
-      d = await onlineAi("qa", prompt, [], 60000);
+      try { d = await onlineAi("qa", prompt, [], 25000); } catch (e) { d = null; }
     }
     if (seq !== trSeq) return;
     if (d && d.reply_de) {
