@@ -1966,6 +1966,23 @@ html[data-theme="light"] .vw-table th,html[data-theme="light"] .vw-table td{bord
 html[data-theme="light"] .vw-table tr.sel td{background:#dcebe8;color:#0c2b2c}
 html[data-theme="light"] .vw-mistakes li{border-top-color:#cfe0de}
 @media (prefers-reduced-motion:reduce){.vw-wheel{transition:none}}
+/* Verb search results (verbsearch1) */
+.vw-results{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px}
+.vw-results:empty{display:none}
+.vw-result-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid #265454;background:#0b2426;color:#f4f7f7;border-radius:14px;padding:10px 14px;cursor:pointer}
+.vw-result-btn b{font-size:1.05rem;font-weight:900;white-space:nowrap}
+.vw-result-btn span{color:#c7d8d8;font-size:.9rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-result-btn small{margin-left:auto;color:#8fe3d2;font-weight:800;white-space:nowrap}
+.vw-result-btn:active,.vw-result-btn.sel{background:#14b8a6;color:#04211d;border-color:#14b8a6}
+.vw-result-btn:active span,.vw-result-btn.sel span{color:#04211d}
+.vw-result-btn:active small,.vw-result-btn.sel small{color:#04211d}
+.vw-search-note{color:#c7d8d8;font-size:.92rem;font-weight:700;margin:6px 2px}
+.vw-search-note button{border:1px solid #265454;background:#143638;color:#eaf4f4;border-radius:999px;padding:6px 14px;font-weight:800;cursor:pointer}
+html[data-theme="light"] .vw-result-btn{background:#ffffff;color:#0c2b2c;border-color:#b9d8d3}
+html[data-theme="light"] .vw-result-btn span{color:#33565a}
+html[data-theme="light"] .vw-result-btn small{color:#0f766e}
+html[data-theme="light"] .vw-search-note{color:#33565a}
+html[data-theme="light"] .vw-search-note button{background:#ffffff;color:#0c2b2c;border-color:#b9d8d3}
 
 
 /* Pronunciation sound cards (pron1): original clean design, both themes */
@@ -10077,7 +10094,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -20935,7 +20952,161 @@ const VW_TENSES = [
  { id:"praet", de:"Präteritum", my:"အတိတ် (စာရေး)", en:"past (written)" },
  { id:"perf", de:"Perfekt", my:"အတိတ် (စကားပြော)", en:"past (spoken)" }
 ];
-let vwState = { verb: 0, pronoun: 0, tense: "praes", rot: 0, favOnly: false, quiz: null, score: 0, total: 0 };
+let vwState = { verb: 0, pronoun: 0, tense: "praes", rot: 0, favOnly: false, quiz: null, score: 0, total: 0, custom: null, query: "" };
+function vwCurrentVerb() { return vwState.custom || VW_VERBS[vwState.verb]; }
+
+/* Full conjugation from principal parts (verbsearch1).
+   Input forms have no pronoun: ich "stehe auf", er "steht auf",
+   past "stand auf", part "aufgestanden", aux "sein"/"haben".
+   Separable particle (the part after the main form) is kept at the
+   end of every Präsens/Präteritum form, exactly as spoken. */
+const VW_SPECIAL = {
+  sein:   { praes:["bin","bist","ist","sind","seid","sind"], praet:["war","warst","war","waren","wart","waren"] },
+  haben:  { praes:["habe","hast","hat","haben","habt","haben"], praet:["hatte","hattest","hatte","hatten","hattet","hatten"] },
+  werden: { praes:["werde","wirst","wird","werden","werdet","werden"], praet:["wurde","wurdest","wurde","wurden","wurdet","wurden"] },
+  tun:    { praes:["tue","tust","tut","tun","tut","tun"], praet:["tat","tatest","tat","taten","tatet","taten"] },
+  wissen: { praes:["weiß","weißt","weiß","wissen","wisst","wissen"], praet:["wusste","wusstest","wusste","wussten","wusstet","wussten"] },
+  "können":{ praes:["kann","kannst","kann","können","könnt","können"], praet:["konnte","konntest","konnte","konnten","konntet","konnten"] },
+  "müssen":{ praes:["muss","musst","muss","müssen","müsst","müssen"], praet:["musste","musstest","musste","mussten","musstet","mussten"] },
+  wollen: { praes:["will","willst","will","wollen","wollt","wollen"], praet:["wollte","wolltest","wollte","wollten","wolltet","wollten"] },
+  "dürfen":{ praes:["darf","darfst","darf","dürfen","dürft","dürfen"], praet:["durfte","durftest","durfte","durften","durftet","durften"] },
+  sollen: { praes:["soll","sollst","soll","sollen","sollt","sollen"], praet:["sollte","solltest","sollte","sollten","solltet","sollten"] },
+  "mögen": { praes:["mag","magst","mag","mögen","mögt","mögen"], praet:["mochte","mochtest","mochte","mochten","mochtet","mochten"] },
+  "möchten":{ praes:["möchte","möchtest","möchte","möchten","möchtet","möchten"], praet:["mochte","mochtest","mochte","mochten","mochtet","mochten"] }
+};
+function vwSplitForm(form) {
+  const parts = String(form || "").trim().split(/\s+/).filter(Boolean);
+  return { main: parts[0] || "", rest: parts.slice(1).join(" ") };
+}
+function vwConjugate(inf, ichForm, erForm, pastForm, part, aux) {
+  const ich = vwSplitForm(ichForm), er = vwSplitForm(erForm), past = vwSplitForm(pastForm);
+  const rest = ich.rest || er.rest || past.rest || "";
+  const tail = rest ? " " + rest : "";
+  const special = VW_SPECIAL[inf];
+  let praes, praet;
+  if (special && !rest) {
+    praes = special.praes.slice(); praet = special.praet.slice();
+  } else {
+    /* Präsens du: from the er form (stem change lives there).
+       spricht->sprichst, arbeitet->arbeitest, liest->liest, tanzt->tanzt */
+    let du;
+    const e = er.main;
+    const ichStem = ich.main.endsWith("e") ? ich.main.slice(0, -1) : ich.main;
+    if (/(?:st|ßt|zt)$/.test(e)) du = e;
+    else if (/et$/.test(e)) du = e.slice(0, -1) + "st";
+    else if (/t$/.test(e) && /t$/.test(ichStem)) du = e + "st";
+    else if (/t$/.test(e)) du = e.slice(0, -1) + "st";
+    else if (/(?:ss|ß)$/.test(e)) du = e + "t";
+    else du = e + "st";
+    /* wir/Sie: infinitive without the separable prefix */
+    let base = inf;
+    if (rest) {
+      const prefix = rest.replace(/\s+/g, "");
+      if (inf.startsWith(prefix) && inf.length > prefix.length) base = inf.slice(prefix.length);
+    }
+    /* ihr: ich-stem + t (e inserted after d/t and hard clusters) */
+    let ihr;
+    if (/(?:eln|ern)$/.test(base)) ihr = base.slice(0, -1) + "t";
+    else {
+      const stem = ich.main.endsWith("e") ? ich.main.slice(0, -1) : ich.main;
+      const needsE = /[dt]$/.test(stem) || /[^aeiouäöüylrmnh][mn]$/.test(stem);
+      ihr = stem + (needsE ? "et" : "t");
+    }
+    praes = [ich.main, du, er.main, base, ihr, base].map(f => f + tail);
+    /* Präteritum from the ich past form */
+    const p0 = past.main;
+    const duPast = /e$/.test(p0) ? p0 + "st"
+      : /ß$/.test(p0) ? p0 + "t"
+      : /s$/.test(p0) ? p0 + "est"
+      : /[dt]$/.test(p0) ? p0 + "est"
+      : p0 + "st";
+    const wirPast = /e$/.test(p0) ? p0 + "n" : p0 + "en";
+    const ihrPast = (!/e$/.test(p0) && /[dt]$/.test(p0)) ? p0 + "et" : p0 + "t";
+    praet = [p0, duPast, p0, wirPast, ihrPast, wirPast].map(f => f + tail);
+  }
+  return { v: inf, praes, praet, part: part || "",
+           aux: (aux === "sein" || aux === "ist") ? "ist" : "hat" };
+}
+
+/* Every verb in the app: curated wheel verbs + course verbs + the
+   open dictionary (8,600+ verbs with principal parts). Burmese and
+   short English meanings are merged in from course entries. */
+let VW_ALL_CACHE = null, VW_ALL_STATE = "";
+function vwAllVerbs() {
+  const stateKey = (typeof OPEN_WORD_STATE !== "undefined" ? OPEN_WORD_STATE : "");
+  if (VW_ALL_CACHE && VW_ALL_STATE === stateKey) return VW_ALL_CACHE;
+  const byInf = new Map();
+  const meaning = new Map();
+  try {
+    dictEntries().forEach(e => {
+      if (!e || !e.de || e.de.includes(" ")) return;
+      const k = e.de.toLowerCase();
+      const m = meaning.get(k) || { my: "", en: "", level: "", ex: "", exEn: "" };
+      if (!m.my && e.my) m.my = e.my;
+      const en = String(e.en || "").split("·")[0].trim();
+      if (en && (!m.en || en.length < m.en.length)) m.en = en;
+      if (!m.level && e.level) m.level = e.level;
+      if (!m.ex && e.ex) { m.ex = e.ex; m.exEn = e.exEn || ""; }
+      meaning.set(k, m);
+    });
+    dictEntries().forEach(e => {
+      if (!e || e.kind !== "verb" || !e.word || !e.word.verb || e.de.includes(" ")) return;
+      const inf = e.de;
+      if (/^(muessen|koennen|duerfen|moechten)$/.test(inf)) return;
+      const vb = e.word.verb;
+      const strip = (t, pron) => String(t || "").replace(new RegExp("^" + pron + "\\s+"), "");
+      const ichF = strip(vb.ich, "ich"), erF = strip(vb.er, "er"), pastF = strip(vb.praet, "ich");
+      const part = String(vb.part || "").trim();
+      if (!ichF || !erF || !pastF || !part || part.includes(" ")) return;
+      if (vwSplitForm(ichF).main.length < 2) return;
+      const m = meaning.get(inf.toLowerCase()) || {};
+      const obj = vwConjugate(inf, ichF, erF, pastF, part, vb.aux);
+      obj.en = m.en || String(e.en || "").split("·")[0].trim();
+      obj.my = m.my || e.my || "";
+      obj.level = m.level || e.level || "";
+      obj.ex = m.ex || e.ex || ""; obj.exEn = m.exEn || e.exEn || "";
+      byInf.set(inf.toLowerCase(), obj);
+    });
+  } catch (err) { /* curated verbs below still work offline */ }
+  VW_VERBS.forEach(x => {
+    const m = meaning.get(x.v.toLowerCase()) || {};
+    byInf.set(x.v.toLowerCase(), { ...x, level: m.level || "A1",
+      ex: (VW_EXAMPLES[x.v] || ["", ""])[0], exEn: "" });
+  });
+  VW_ALL_CACHE = [...byInf.values()].sort((a, b) =>
+    (a.level || "C2").localeCompare(b.level || "C2") || a.v.localeCompare(b.v, "de"));
+  VW_ALL_CACHE.forEach(x => {
+    x._norm = dictNorm(x.v);
+    x._loose = (typeof looseDe === "function") ? looseDe(x._norm) : x._norm;
+    x._forms = dictNorm([x.v, ...x.praes, ...x.praet, x.part].join(" "));
+    x._meaning = dictNorm((x.en || "") + " " + (x.my || ""));
+  });
+  VW_ALL_STATE = stateKey;
+  return VW_ALL_CACHE;
+}
+function vwSearchVerbs(query, limit) {
+  const q = dictNorm(query);
+  if (!q) return [];
+  const lq = (typeof looseDe === "function") ? looseDe(q) : q;
+  const scored = [];
+  vwAllVerbs().forEach(x => {
+    let score = 0;
+    if (x._norm === q) score = 100;
+    else if (x._norm.startsWith(q)) score = 88;
+    else if ((" " + x._forms + " ").includes(" " + q + " ")) score = 80;
+    else if (x._norm.includes(q)) score = 72;
+    else if (lq && x._loose === lq) score = 68;
+    else if (lq && x._loose.startsWith(lq)) score = 64;
+    else if (q.length >= 3 && (" " + x._meaning + " ").includes(" " + q + " ")) score = 55;
+    else if (q.length >= 3 && x._meaning.includes(q)) score = 45;
+    if (score) scored.push([score, x]);
+  });
+  scored.sort((a, b) => b[0] - a[0] ||
+    (a[1].level || "C2").localeCompare(b[1].level || "C2") ||
+    a[1].v.localeCompare(b[1].v, "de"));
+  return scored.slice(0, limit || 12).map(pair => pair[1]);
+}
+window.__vwTest = { conjugate: vwConjugate, all: vwAllVerbs, search: vwSearchVerbs };
 function vwForm(verb, tense, pi) {
   if (tense === "perf") {
     const auxVerb = VW_VERBS.find(x => x.v === (verb.aux === "ist" ? "sein" : "haben"));
@@ -20962,12 +21133,12 @@ function vwQuizNew() {
   vwState.quiz = { vi, pi, tense, correct, opts, picked: null };
 }
 function verbWheelHtml() {
-  const verb = VW_VERBS[vwState.verb];
+  const verb = vwCurrentVerb();
   const tense = VW_TENSES.find(t => t.id === vwState.tense);
   const form = vwForm(verb, vwState.tense, vwState.pronoun);
   const favs = vwFavs();
   const isFav = favs.includes(verb.v);
-  const ex = VW_EXAMPLES[verb.v] || ["", ""];
+  const ex = VW_EXAMPLES[verb.v] || (verb.ex ? [verb.ex, verb.exEn || ""] : ["", ""]);
   const segs = VW_PRONOUNS.map((pr, i) => {
     const ang = i * 60;
     return '<button type="button" class="vw-seg" data-vw-pronoun="' + i + '" aria-pressed="' +
@@ -20978,12 +21149,16 @@ function verbWheelHtml() {
     '<tr' + (i === vwState.pronoun ? ' class="sel"' : '') + '><td>' + esc(pr) + '</td><td>' +
     esc(vwForm(verb, "praes", i)) + '</td><td>' + esc(vwForm(verb, "praet", i)) + '</td><td>' +
     esc(vwForm(verb, "perf", i)) + '</td></tr>').join("");
-  const chips = VW_VERBS.map((x, i) => {
+  const chipBtn = (x, i, active) => {
     const hide = vwState.favOnly && !favs.includes(x.v);
     return '<button type="button" class="vw-verb" data-vw-verb="' + i + '" data-vw-name="' + esc(x.v) +
-      '" aria-pressed="' + (i === vwState.verb) + '"' + (hide ? ' style="display:none"' : '') + '>' +
+      '" aria-pressed="' + active + '"' + (hide ? ' style="display:none"' : '') + '>' +
       (favs.includes(x.v) ? "★ " : "") + esc(x.v) + '</button>';
-  }).join("");
+  };
+  const customChip = (vwState.custom && !VW_VERBS.some(x => x.v === vwState.custom.v))
+    ? chipBtn(vwState.custom, -1, true) : "";
+  const chips = customChip + VW_VERBS.map((x, i) =>
+    chipBtn(x, i, !vwState.custom && i === vwState.verb)).join("");
   let quizHtml = "";
   if (vwState.quiz) {
     const q = vwState.quiz, qv = VW_VERBS[q.vi];
@@ -21011,9 +21186,10 @@ function verbWheelHtml() {
     : "";
   return '<section class="vw-card" aria-label="Verb Concept Wheel">' +
     '<h3 class="vw-title">Verb Wheel · ကြိယာဘီး</h3>' +
-    '<p class="vw-sub">Verb ရွေးပါ၊ pronoun ကို နှိပ်ပါ။ ဘီးလည်ပြီး အဖြေမှန် ပြမယ်။ (Tap a pronoun, the wheel turns.)</p>' +
-    '<div class="vw-tools"><input type="search" id="vwSearch" placeholder="Verb ရှာပါ · Search verb" aria-label="Search verb">' +
+    '<p class="vw-sub">Verb အကုန် ရှာလို့ရတယ်။ ရှာပြီး နှိပ်ပါ၊ pronoun ကို နှိပ်ပါ။ ဘီးလည်ပြီး အဖြေမှန် ပြမယ်။ (Search any verb, tap it, tap a pronoun.)</p>' +
+    '<div class="vw-tools"><input type="search" id="vwSearch" value="' + esc(vwState.query) + '" placeholder="Verb ရှာပါ · Search any verb" aria-label="Search verb" autocomplete="off" enterkeyhint="search">' +
     '<button type="button" data-vw-favfilter aria-pressed="' + vwState.favOnly + '">★</button></div>' +
+    '<div class="vw-results" id="vwResults" role="listbox" aria-label="Verb results"></div>' +
     '<div class="vw-verbs" role="group" aria-label="Verb">' + chips + '</div>' +
     '<div class="vw-tense" role="group" aria-label="Tense">' +
     VW_TENSES.map(t => '<button type="button" data-vw-tense="' + t.id + '" aria-pressed="' +
@@ -21023,7 +21199,8 @@ function verbWheelHtml() {
     '<div class="vw-center"><small>' + esc(verb.v) + ' · ' + tense.de + '</small><b>' +
     esc(VW_PRONOUNS[vwState.pronoun]) + ' ' + esc(form) + '</b></div></div>' +
     '<p class="vw-result">' + esc(VW_PRONOUNS[vwState.pronoun]) + ' ' + esc(form) + '</p>' +
-    '<p class="vw-meaning">' + esc(verb.my) + ' · ' + esc(verb.en) + ' · Perfekt: ' + verb.aux + ' ' + esc(verb.part) + '</p>' +
+    '<p class="vw-meaning">' + esc([verb.my, verb.en].filter(Boolean).join(" · ")) +
+    (verb.level ? ' · ' + esc(verb.level) : "") + ' · Perfekt: ' + verb.aux + ' ' + esc(verb.part) + '</p>' +
     '<div class="vw-listen">' + listenRow(VW_PRONOUNS[vwState.pronoun].split("/")[0] + " " + form) + '</div>' +
     (ex[0] ? '<div class="vw-example"><b>' + esc(ex[0]) + '</b><span>' + esc(ex[1]) + '</span>' +
       '<div class="vw-listen">' + listenRow(ex[0]) + '</div></div>' : "") +
@@ -21052,7 +21229,9 @@ function wireVerbWheel() {
     setTimeout(rerender, extraTurns ? 1250 : 700);
   };
   card.querySelectorAll("[data-vw-verb]").forEach(b => b.addEventListener("click", () => {
-    vwState.verb = Number(b.dataset.vwVerb); rerender();
+    const i = Number(b.dataset.vwVerb);
+    if (i >= 0) { vwState.verb = i; vwState.custom = null; }
+    rerender();
   }));
   card.querySelectorAll("[data-vw-tense]").forEach(b => b.addEventListener("click", () => {
     vwState.tense = b.dataset.vwTense; rerender();
@@ -21061,22 +21240,68 @@ function wireVerbWheel() {
     spinTo(Number(b.dataset.vwPronoun), 0);
   }));
   const search = card.querySelector("#vwSearch");
-  if (search) search.addEventListener("input", () => {
-    const q = search.value.trim().toLowerCase();
-    card.querySelectorAll("[data-vw-verb]").forEach(chip => {
-      const name = (chip.dataset.vwName || "").toLowerCase();
-      const favs = vwFavs();
-      const favHide = vwState.favOnly && !favs.includes(chip.dataset.vwName);
-      chip.style.display = (!q || name.includes(q)) && !favHide ? "" : "none";
+  const resultsBox = card.querySelector("#vwResults");
+  let vwResults = [];
+  const pickVerb = (obj) => {
+    if (!obj) return;
+    const idx = VW_VERBS.findIndex(x => x.v === obj.v);
+    if (idx >= 0) { vwState.verb = idx; vwState.custom = null; }
+    else vwState.custom = obj;
+    vwState.query = "";
+    rerender();
+    const c = $view.querySelector(".vw-card");
+    if (c) c.scrollIntoView({ block: "start" });
+  };
+  const renderResults = () => {
+    if (!resultsBox) return;
+    const q = search ? search.value.trim() : "";
+    vwState.query = q;
+    if (!q) { resultsBox.innerHTML = ""; vwResults = []; return; }
+    vwResults = vwSearchVerbs(q, 12);
+    const loading = (typeof OPEN_WORD_STATE !== "undefined" && OPEN_WORD_STATE === "loading");
+    const failed = (typeof OPEN_WORD_STATE !== "undefined" && OPEN_WORD_STATE === "error");
+    let html = vwResults.map((x, i) =>
+      '<button type="button" class="vw-result-btn" role="option" data-vw-result="' + i + '">' +
+      '<b>' + esc(x.v) + '</b><span>' + esc([x.my, x.en].filter(Boolean).join(" · ")) + '</span>' +
+      (x.level ? '<small>' + esc(x.level) + '</small>' : "") + '</button>').join("");
+    if (loading) html += '<p class="vw-search-note">Verb အကုန် load လုပ်နေတယ်… (loading all verbs)</p>';
+    else if (failed && !vwResults.length)
+      html = '<p class="vw-search-note">Verb စာရင်း load မရပါ။ Internet စစ်ပြီး <button type="button" data-vw-retry>ထပ်စမ်းမယ် · Retry</button></p>';
+    else if (!vwResults.length)
+      html = '<p class="vw-search-note">“' + esc(q) + '” မတွေ့ပါ။ စာလုံးပေါင်း စစ်ပါ (ဥပမာ aufstehen, schlafen, anrufen)။</p>';
+    else if (typeof OPEN_WORD_STATE !== "undefined" && OPEN_WORD_STATE === "ready")
+      html += '<p class="vw-search-note">Verb ' + vwAllVerbs().length.toLocaleString("en-US") + ' လုံးထဲက ရှာထားတယ်။</p>';
+    resultsBox.innerHTML = html;
+    resultsBox.querySelectorAll("[data-vw-result]").forEach(b =>
+      b.addEventListener("click", () => pickVerb(vwResults[Number(b.dataset.vwResult)])));
+    const retry = resultsBox.querySelector("[data-vw-retry]");
+    if (retry) retry.addEventListener("click", () => { ensureData(true); });
+  };
+  const ensureData = (force) => {
+    if (typeof loadOpenWords !== "function") return;
+    if (force && typeof OPEN_WORD_STATE !== "undefined" && OPEN_WORD_STATE === "error")
+      OPEN_WORD_STATE = "idle";
+    if (typeof OPEN_WORD_STATE !== "undefined" && OPEN_WORD_STATE !== "ready") {
+      renderResults();
+      loadOpenWords().then(() => { if (document.body.contains(card)) renderResults(); });
+    }
+  };
+  if (search) {
+    search.addEventListener("focus", () => ensureData(false));
+    search.addEventListener("input", () => { ensureData(false); renderResults(); });
+    search.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); if (vwResults.length) pickVerb(vwResults[0]); }
+      else if (ev.key === "Escape") { search.value = ""; renderResults(); }
     });
-  });
+    if (vwState.query) { search.value = vwState.query; ensureData(false); renderResults(); }
+  }
   const favFilter = card.querySelector("[data-vw-favfilter]");
   if (favFilter) favFilter.addEventListener("click", () => {
     vwState.favOnly = !vwState.favOnly; rerender();
   });
   const favBtn = card.querySelector("[data-vw-fav]");
   if (favBtn) favBtn.addEventListener("click", () => {
-    const name = VW_VERBS[vwState.verb].v;
+    const name = vwCurrentVerb().v;
     let favs = vwFavs();
     favs = favs.includes(name) ? favs.filter(x => x !== name) : [...favs, name];
     try { localStorage.setItem("vw-favs", JSON.stringify(favs)); } catch (e) {}
