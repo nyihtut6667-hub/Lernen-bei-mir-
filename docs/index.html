@@ -10088,7 +10088,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -23212,7 +23212,7 @@ function viewQA() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden) closePanel(true);
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !panel.hidden) lookup();
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !panel.hidden) lookup(true);
   });
   /* First tap outside only closes the panel. It must never also hit
      the lesson button, tab or external link underneath it. Capture
@@ -23240,7 +23240,7 @@ function viewQA() {
   document.getElementById("trPaste").addEventListener("click", async () => {
     try {
       const t = await navigator.clipboard.readText();
-      if (t) { input.value = t.slice(0, 300); manualFrom = false; setFrom(detect(t)); updateCount(); lookup(); return; }
+      if (t) { input.value = t.slice(0, 300); manualFrom = false; setFrom(detect(t)); updateCount(); lookup(true); return; }
       toast("Nothing to paste · ကူးစရာ မရှိပါ");
     } catch (e) { toast("Paste with a long press in the box · အကွက်ကို ကြာကြာနှိပ်၍ ကူးထည့်ပါ"); input.focus({ preventScroll: true }); }
   });
@@ -23399,7 +23399,93 @@ function viewQA() {
         (e.exEn ? '<span class="muted"> (' + esc(e.exEn) + ")</span>" : "") + "</div>" : "") + "</div>";
   }
 
-  async function lookup() {
+  /* Burmese miss -> Online AI closest result (dictai1, 2026-12-26).
+     Only an explicit Look up / Enter (or the one-tap button the auto
+     look-up offers) spends AI tokens; typing never does. The answer
+     is labelled as an Online AI closest match, never as offline
+     dictionary data, and is cached on this device. */
+  const TR_AI_CACHE_KEY = "lernen-dict-ai-closest-v1";
+  function trAiCacheGet(text) {
+    try {
+      const all = JSON.parse(localStorage.getItem(TR_AI_CACHE_KEY) || "{}");
+      const hit = all[norm(text)];
+      return hit && hit.de ? hit : null;
+    } catch (e) { return null; }
+  }
+  function trAiCacheSet(text, value) {
+    try {
+      const all = JSON.parse(localStorage.getItem(TR_AI_CACHE_KEY) || "{}");
+      all[norm(text)] = value;
+      const keys = Object.keys(all);
+      while (keys.length > 80) delete all[keys.shift()];
+      localStorage.setItem(TR_AI_CACHE_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+  function trAiCard(inner) {
+    return '<div class="tr-result" id="trAiClosest"><div class="tr-rhead">' +
+      '<span class="badge">✦ Online AI · အနီးစပ်ဆုံး</span></div>' + inner + "</div>";
+  }
+  function trAiResultHtml(text, d) {
+    const de = String(d.de || d.reply_de || "").trim();
+    const my = String(d.my || d.reply_my || "").trim();
+    return trAiCard(
+      '<div class="tr-note" style="margin-top:0">Offline အဘိဓာန်မှာ မရှိလို့ Online AI က အနီးစပ်ဆုံး ပြပေးတာပါ။</div>' +
+      '<div class="tr-text font-de" data-tr-text="de">' + esc(de) + "</div>" +
+      (my ? '<div class="small muted" style="margin-top:6px">' + esc(my) + "</div>" : "") +
+      '<div class="tr-note">မြန်မာ: ' + esc(text) + "</div>");
+  }
+  async function trAiClosest(text, seq, offlineHtml) {
+    const cached = trAiCacheGet(text);
+    if (cached) {
+      if (seq === trSeq) out.innerHTML = trAiResultHtml(text, cached) + offlineHtml;
+      return;
+    }
+    if (typeof aiOnlineEnabled === "function" && !aiOnlineEnabled()) {
+      out.innerHTML = trAiCard(
+        '<div class="tr-text" style="font-size:1rem">Online AI ပိတ်ထားတယ်</div>' +
+        '<div class="tr-note">ဖွင့်ရင် အနီးစပ်ဆုံး အဖြေ ပြပေးမယ်။</div>' +
+        '<button type="button" class="btn primary" data-tr-ai-enable="1" style="margin-top:8px">ဖွင့်ပြီး ရှာမယ်</button>') + offlineHtml;
+      return;
+    }
+    out.innerHTML = trAiCard(
+      '<div class="tr-text" style="font-size:1rem">✦ Online AI · အနီးစပ်ဆုံး ရှာနေသည်…</div>' +
+      '<div class="tr-note">ခဏစောင့်ပါ (စက္ကန့်အနည်းငယ် ကြာနိုင်တယ်)</div>') + offlineHtml;
+    const prompt = "Dictionary lookup. The learner searched this Burmese word/phrase: \u00ab" + text + "\u00bb. " +
+      "It is not in the offline dictionary. Give the CLOSEST German result. " +
+      "Put in reply_de ONLY: the German word or short phrase first (with der/die/das and plural for a noun, " +
+      "or infinitive for a verb), then English meaning, then one short German example sentence. " +
+      "Put in reply_my a short Burmese explanation of the meaning and any nuance. " +
+      "If several meanings exist, give the most common first and name the others briefly. Be accurate, do not invent.";
+    let d = null;
+    for (let attempt = 0; attempt < 2 && !d; attempt++) {
+      if (attempt) {
+        const last = window.__onlineAiLast;
+        if (!last || last.ms > 20000 || last.reason === "timeout") break;
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      if (seq !== trSeq) return;
+      d = await onlineAi("qa", prompt, [], 60000);
+    }
+    if (seq !== trSeq) return;
+    if (d && d.reply_de) {
+      const value = { de: d.reply_de, my: d.reply_my || "" };
+      trAiCacheSet(text, value);
+      out.innerHTML = trAiResultHtml(text, value) + offlineHtml;
+      return;
+    }
+    const why = (window.__onlineAiLast && window.__onlineAiLast.reason) || "network";
+    const whyMy = why === "offline" ? "Internet မရှိပါ။ Internet ဖွင့်ပြီး ထပ်စမ်းပါ။"
+      : why === "timeout" ? "အချိန်ကြာလွန်းလို့ ရပ်သွားတယ်။ ထပ်စမ်းပါ။"
+      : why === "http-429" ? "ခဏနားပြီး ထပ်စမ်းပါ (မေးတာ များသွားတယ်)။"
+      : "Online AI ကို ဆက်သွယ်မရပါ။ Internet စစ်ပြီး ထပ်စမ်းပါ။";
+    out.innerHTML = trAiCard(
+      '<div class="tr-text" style="font-size:1rem">Online AI အဖြေ မရသေးပါ</div>' +
+      '<div class="tr-note">' + whyMy + " (" + esc(why) + ")</div>" +
+      '<button type="button" class="btn primary" data-tr-ai-retry="1" style="margin-top:8px">ထပ်စမ်းမယ် · Retry</button>') + offlineHtml;
+  }
+  let trAiPending = null; // {text, offlineHtml} for retry/enable taps
+
+  async function lookup(explicit) {
     stopAudio();
     goBtn.disabled = false;
     const text = input.value.trim();
@@ -23444,6 +23530,21 @@ function viewQA() {
       out.innerHTML = '<div class="tr-closest">Offline dictionary · အဘိဓာန်ထဲက ရလဒ်</div>' +
         hits.map((x) => entryHtml(x.e)).join("") +
         closestHtml(matches.filter((m) => !hitKeys.has(norm(m.entry.de))));
+      return;
+    }
+    const isBurmese = /[\u1000-\u109F]/.test(text);
+    if (isBurmese) {
+      /* Offline has no exact/hit for this Burmese search: Online AI
+         shows the closest result (Nyi 2026-12-26). Offline closest
+         cards, when there are any, stay below the AI card. */
+      const offlineHtml = matches.length ? closestHtml(matches)
+        : '<div class="tr-note" style="margin-top:8px">Offline အဘိဓာန်ထဲမှာ မရှိသေးပါ။</div>';
+      trAiPending = { text, offlineHtml };
+      if (explicit) { trAiClosest(text, seq, offlineHtml); return; }
+      out.innerHTML = trAiCard(
+        '<div class="tr-text" style="font-size:1rem">Offline မှာ မရှိပါ</div>' +
+        '<div class="tr-note">Online AI က အနီးစပ်ဆုံး ပြပေးနိုင်တယ်။</div>' +
+        '<button type="button" class="btn primary" data-tr-ai-retry="1" style="margin-top:8px">✦ Online AI နဲ့ ရှာမယ်</button>') + offlineHtml;
       return;
     }
     if (matches.length) {
@@ -23563,19 +23664,29 @@ function viewQA() {
   input.addEventListener("input", () => {
     clearTimeout(trTimer);
     if (input.value.trim().length < 2) return;
-    trTimer = setTimeout(() => { if (!panel.hidden) lookup(); }, 900);
+    trTimer = setTimeout(() => { if (!panel.hidden) lookup(false); }, 900);
   });
-  goBtn.addEventListener("click", lookup);
+  goBtn.addEventListener("click", () => lookup(true));
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       clearTimeout(trTimer);
-      lookup();
+      lookup(true);
     }
   });
 
 
   out.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-tr-ai-retry]") && trAiPending) {
+      trAiClosest(trAiPending.text, ++trSeq, trAiPending.offlineHtml);
+      return;
+    }
+    if (e.target.closest("[data-tr-ai-enable]") && trAiPending) {
+      state.aiOnline = true;
+      if (typeof saveProgressSoon === "function") saveProgressSoon();
+      trAiClosest(trAiPending.text, ++trSeq, trAiPending.offlineHtml);
+      return;
+    }
     const copyBtn = e.target.closest("[data-tr-copy]");
     const card = e.target.closest(".tr-result, .tr-dict") || out;
     if (copyBtn) {
