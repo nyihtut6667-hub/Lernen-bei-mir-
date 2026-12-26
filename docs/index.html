@@ -917,11 +917,11 @@ a.tr-ref:active{transform:scale(.99)}
 
 
 /* ausbildung1: small Mein Ziel card + in-app search sheet */
-.ausb-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:12px 0;padding:14px 16px;border-radius:18px;border:1px solid rgba(45,212,191,.35);background:linear-gradient(135deg,rgba(13,84,80,.55),rgba(8,47,46,.35));color:inherit;cursor:pointer}
+.ausb-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 12px;width:100%;text-align:left;margin:12px 0;padding:14px 16px;border-radius:18px;border:1px solid rgba(45,212,191,.35);background:linear-gradient(135deg,rgba(13,84,80,.55),rgba(8,47,46,.35));color:inherit;cursor:pointer}
 .ausb-card .ausb-ico{font-size:26px;line-height:1}
 .ausb-card b{display:block;font-size:1.02rem}
 .ausb-card small{display:block;opacity:.85;margin-top:2px;font-size:.86rem}
-.ausb-card .ausb-go{margin-left:auto;font-weight:800;color:#5eead4;white-space:nowrap}
+.ausb-card .ausb-go{grid-column:2;justify-self:start;font-weight:800;color:#5eead4;white-space:nowrap}
 html[data-theme="light"] .ausb-card{background:linear-gradient(135deg,#ecfdf5,#f0fdfa);border-color:#99f6e4}
 html[data-theme="light"] .ausb-card .ausb-go{color:#0f766e}
 .ausb-sheet{position:fixed;inset:0;z-index:9999;background:rgba(2,20,19,.72);display:flex;align-items:flex-end;justify-content:center}
