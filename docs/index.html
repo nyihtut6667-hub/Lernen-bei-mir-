@@ -1218,7 +1218,7 @@ html,body{overflow-x:clip}
  transform:translateX(-50%);z-index:3;margin:0;max-width:94%}
 /* Subtitle timing offset: one fixed-height glassy row, so tapping
    -0.5s / +0.5s / Reset never moves the video or the lines. */
-.sub-offset{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px auto 0;min-height:54px;width:100%;max-width:100%;box-sizing:border-box;padding:0 4px}
+.sub-offset{display:flex;align-items:center;gap:6px;margin:8px auto 0;min-height:54px}
 .sub-offset-label{flex:1;min-width:0;font-weight:800;font-size:.9rem;line-height:1.35}
 .sub-offset-label small{display:block;font-weight:600;font-size:.76rem;opacity:.72;line-height:1.4}
 .sub-offset-btn{flex:none;min-height:44px;padding:8px 13px;border-radius:999px;font:inherit;
@@ -1697,12 +1697,12 @@ body{background:#050807;color:#f4f7f7;padding-bottom:calc(150px + max(env(safe-a
 .tr-fab .tr-drag-word{display:inline-flex;align-items:center;background:#9fd8cb;color:#123f3b;border-radius:999px;padding:7px 13px;font-weight:800}
 .tr-grip{width:26px;height:42px;border-radius:14px;background:radial-gradient(circle,#dff7f1 2.2px,transparent 2.6px) 0 0/9px 9px,#5da99b;opacity:1}
 @media(min-width:820px){.bottomnav{display:flex;max-width:820px;margin:0 auto}.tr-fab{right:max(12px,calc(50% - 398px))}}
-@media(max-width:560px){.topbar-in{gap:8px}.brand{flex:1 1 auto;min-width:0;gap:8px}.brand>span{min-width:0}.brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.theme-toggle{padding:7px 9px;font-size:.75rem}}
-@media(max-width:420px){.brand{font-size:.98rem}.brand-icon{width:40px;height:40px}.brand small{font-size:.68rem}.app-version{padding:2px 6px;font-size:.64rem}.home-card{min-height:96px;padding:19px 72px 19px 22px;border-radius:27px}.home-card .chev{right:16px;width:44px;height:44px}.bottomnav button{font-size:.64rem}}
+@media(max-width:420px){.brand{font-size:1.18rem}.brand-icon{width:48px;height:48px}.brand small{font-size:.8rem}.home-card{min-height:96px;padding:19px 72px 19px 22px;border-radius:27px}.home-card .chev{right:16px;width:44px;height:44px}.bottomnav button{font-size:.64rem}}
 
 /* Two themes: dark teal (default) + Clear iOS light/glass. */
-.theme-toggle{margin-left:auto;flex:none;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 13px;font-weight:800;font-size:.82rem;min-height:40px}
+.theme-toggle{margin-left:auto;flex:none;white-space:nowrap;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 13px;font-weight:800;font-size:.82rem;min-height:40px}
 @media(min-width:820px){.theme-toggle{margin-left:0}}
+@media(max-width:560px){.topbar-in{gap:8px}.brand{flex:1 1 auto;min-width:0}.brand small{display:none}.theme-toggle{padding:7px 10px;font-size:.78rem}}
 html[data-theme="light"]{color-scheme:light;--bg:#edf1f2;--surface:#ffffff;--surface2:#f4f8f8;--text:#12262b;--dim:#54686e;--border:#d5e0e2;--accent:#0c3b3c;--on-accent:#ffffff;--accent-soft:#dcebe8;--amber:#9a6503;--amber-bg:#fdf3dd;--der:#2563c9;--der-bg:#e3edfb;--die:#c93b5e;--die-bg:#fbe7ed;--das:#177a4e;--das-bg:#e2f3ea;--good:#177a4e;--good-bg:#e2f3ea;--bad:#b3372a;--bad-bg:#fbe9e7;--shadow:0 1px 3px rgba(10,40,45,.08),0 6px 18px rgba(10,40,45,.06)}
 html[data-theme="light"] body{background:#edf1f2;color:#12262b}
 html[data-theme="light"] .topbar{background:rgba(237,241,242,.9);border-bottom-color:#d5e0e2}
@@ -2084,20 +2084,8 @@ timers.forEach(clearTimeout);
 el.classList.add("os-hide");
 setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},280);
 }
-function dismissAndForward(e){
-var x=null,y=null;
-if(e&&e.changedTouches&&e.changedTouches[0]){x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY;}
-else if(e&&typeof e.clientX==="number"){x=e.clientX;y=e.clientY;}
-var wasDone=done;dismiss();
-if(wasDone||x===null)return;
-setTimeout(function(){
-var t=document.elementFromPoint(x,y);
-var b=t&&t.closest?t.closest("#bottomnav [data-tab],#tabs [data-tab]"):null;
-if(b)b.click();
-},30);
-}
-el.addEventListener("click",dismissAndForward);
-el.addEventListener("touchstart",dismissAndForward,{passive:true});
+el.addEventListener("click",dismiss);
+el.addEventListener("touchstart",dismiss,{passive:true});
 document.addEventListener("keydown",dismiss,{once:true});
 var reduced=false;
 try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
@@ -2120,7 +2108,7 @@ timers.push(setTimeout(dismiss,reduced?220:980));
   </div>
   <button class="install-x" id="installClose" type="button" aria-label="လမ်းညွှန် ပိတ်ရန်">✕</button>
   <div id="apkRow" hidden>
-    <button class="btn primary" type="button" onclick="downloadV19(this)">↓ Android app download ဆွဲမယ် (v1.9)</button>
+    <button class="btn primary" type="button" onclick="downloadV19(this)">↓ Android app download ဆွဲမယ် (v2.0)</button>
   </div>
   <ol class="install-steps" id="installSteps"></ol>
   <p class="install-alt" id="installAlt" hidden></p>
@@ -8989,33 +8977,10 @@ if ("speechSynthesis" in window) {
    are instant. Original recorded voice first; the online/device voice
    is fallback only when no recording can be loaded. */
 function validClipBytes(buf, start, len) {
-  if (!buf || len < 4 || buf.byteLength < start + len) return false;
-  const b = new Uint8Array(buf, start, len);
-  let off = 0;
-  if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) { /* ID3v2 */
-    if (len < 10) return false;
-    const tagSize = ((b[6] & 0x7f) << 21) | ((b[7] & 0x7f) << 14) |
-      ((b[8] & 0x7f) << 7) | (b[9] & 0x7f);
-    off = 10 + tagSize + ((b[5] & 0x10) ? 10 : 0); /* optional footer */
-    if (off + 4 > len) return false;
-  }
-  /* First MPEG audio frame: sync, not reserved version/layer, sane bitrate index. */
-  return b[off] === 0xff && (b[off + 1] & 0xe0) === 0xe0 &&
-    ((b[off + 1] >> 3) & 0x03) !== 0x01 && ((b[off + 1] >> 1) & 0x03) !== 0 &&
-    ((b[off + 2] >> 4) & 0x0f) !== 0 && ((b[off + 2] >> 4) & 0x0f) !== 0x0f;
-}
-function evictBundleCache(clip) {
-  try { bundleCache.delete(clip[0]); } catch (e) {}
-  try { clipCache.delete(clip[0] + ":" + clip[1]); } catch (e) {}
-  try { decodedCache.delete(clip[0] + ":" + clip[1]); } catch (e) {}
-  try {
-    if (!window.caches) return;
-    const file = "bundle-" + String(clip[0]).padStart(2, "0") + ".mp3.b64";
-    caches.keys().then(names => Promise.all(names.map(name =>
-      caches.open(name).then(cache => cache.keys().then(reqs =>
-        Promise.all(reqs.filter(r => r.url.includes(file)).map(r => cache.delete(r)))))
-    ))).catch(() => {});
-  } catch (e) {}
+  if (!buf || buf.byteLength < start + len) return false;
+  const head = new Uint8Array(buf, start, Math.min(3, len));
+  return (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) ||
+    (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
 }
 function loadBundle(clip) {
   const hit = bundleCache.get(clip[0]);
@@ -9027,7 +8992,7 @@ function loadBundle(clip) {
      GitHub Pages, so never waste a 404 round-trip on them: go straight
      to the recorded bundle, cache-busted so no stale service-worker or
      HTTP copy can serve a wrong/old bundle. */
-  const bust = "?v=" + (window.__APP_BUILD_ID || "soundfix1");
+  const bust = "?v=soundfix1";
   const bases = [{ url: "assets/audio-bundles/" + file + ".b64" + bust, b64: true }];
   if (location.hostname !== "nyihtut6667-hub.github.io")
     bases.push({ url: stable + file + ".b64" + bust, b64: true });
@@ -9090,7 +9055,7 @@ function decodeClip(clip) {
     // stay usable for the audio-element fallback.
     const done = audioCtx.decodeAudioData(buf.slice(0), resolve, reject);
     if (done && done.catch) done.catch(reject);
-  })).catch((err) => { evictBundleCache(clip); throw err; });
+  })).catch((err) => { decodedCache.delete(id); throw err; });
   decodedCache.set(id, p);
   while (decodedCache.size > 24) decodedCache.delete(decodedCache.keys().next().value);
   return p;
@@ -9183,9 +9148,8 @@ function timeStretchBuffer(buffer, rate) {
     const N = 2048, H = 512, bins = N / 2 + 1;
     const win = new Float32Array(N);
     for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
-    const outLen = Math.ceil(buffer.length / rate);
+    const outLen = Math.ceil(buffer.length / rate) + N;
     const out = audioCtx.createBuffer(buffer.numberOfChannels, outLen, buffer.sampleRate);
-    let peak = 0;
     for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
       const inp = buffer.getChannelData(ch), outp = out.getChannelData(ch);
       const norm = new Float32Array(outLen);
@@ -9223,20 +9187,7 @@ function timeStretchBuffer(buffer, rate) {
           norm[start + i] += win[i] * win[i];
         }
       }
-      for (let i = 0; i < outLen; i++) outp[i] /= Math.max(norm[i], 0.25);
-      const fade = Math.min(480, Math.floor(outLen / 4));
-      for (let i = 0; i < fade; i++) {
-        const g = i / fade;
-        outp[i] *= g; outp[outLen - 1 - i] *= g;
-      }
-      for (let i = 0; i < outLen; i++) peak = Math.max(peak, Math.abs(outp[i]));
-    }
-    if (peak > 0.99) {
-      const gain = 0.99 / peak;
-      for (let ch = 0; ch < out.numberOfChannels; ch++) {
-        const d = out.getChannelData(ch);
-        for (let i = 0; i < d.length; i++) d[i] *= gain;
-      }
+      for (let i = 0; i < outLen; i++) if (norm[i] > 1e-6) outp[i] /= norm[i];
     }
     return out;
   } catch (e) { return buffer; }
@@ -9259,7 +9210,6 @@ function playRecorded(key, slow, clip) {
       soundDiag("ctx", audioCtx.state);
     }
     if (token !== playToken) return; // stopped or superseded while loading
-    if (slow && buffer.duration > 8) { playClipElement(key, slow, clip, token); return; }
     const src = audioCtx.createBufferSource();
     src.buffer = slow ? timeStretchBuffer(buffer, 0.65) : buffer;
     src.playbackRate.value = 1; /* pitch preserved by time-stretch, never deep */
@@ -9364,7 +9314,7 @@ function playClipElement(key, slow, clip, token) {
    cannot load or does not exist, say so honestly instead of playing a
    different Google/ResponsiveVoice/device voice. */
 function recordedVoiceFail(key) {
-  soundDiag("failed", key + " (copy this log and send it)");
+  soundDiag("failed", key + " — copy this log and send it");
   stopAudio();
   toast("🔇 မူရင်းအသံ မရသေးပါ။ Original voice recording not available yet.");
 }
@@ -9374,7 +9324,6 @@ function recordedVoiceFail(key) {
    to the phone voice, which is silent on phones without a German voice. */
 function resolveClip(key) {
   const rawKey = String(key).replace(/\s+/g, " ").trim();
-  if (["\u1038", "\u103a", "\u1037", "\u1039"].includes(rawKey)) return null; /* silent clips */
   if (AUDIO[rawKey]) return AUDIO[rawKey]; /* exact key incl. German quotes */
   key = rawKey.replace(/[\u201c\u201d\u201e\u00ab\u00bb"]/g, "").trim();
   if (AUDIO[key]) return AUDIO[key];
@@ -9386,17 +9335,6 @@ function resolveClip(key) {
     for (const a of ["der", "die", "das"]) candidates.push(a + " " + cap, a + " " + bare);
   }
   for (const c of candidates) if (AUDIO[c]) return AUDIO[c];
-  if (!window.__audioLower) {
-    window.__audioLower = {};
-    for (const k of Object.keys(AUDIO)) {
-      const lk = k.toLowerCase();
-      if (!(lk in window.__audioLower)) window.__audioLower[lk] = AUDIO[k];
-    }
-  }
-  for (const c of [key, bare]) {
-    const hit = window.__audioLower[c.toLowerCase()];
-    if (hit) return hit;
-  }
   /* Alias: recordings are keyed by full form ("die Adresse, die
      Adressen.") but buttons also ask for "die Adresse" / "Adresse".
      Map first segment, bare noun and plural segment to that clip. */
@@ -9416,7 +9354,7 @@ function resolveClip(key) {
   /* Full noun/verb form missing: fall back to singular/plural/infinitive clip */
   const seg = bare.split(", ")[0].split(". ")[0];
   const segBare = seg.replace(/^(?:der|die|das) /, "");
-  for (const c of [seg, seg + ".", segBare]) if (c && AUDIO[c]) return AUDIO[c];
+  for (const c of [seg, seg + ".", segBare, bare.split(", ")[1] || ""]) if (c && AUDIO[c]) return AUDIO[c];
   if (window.__audioAlias[seg] || window.__audioAlias[segBare]) return window.__audioAlias[seg] || window.__audioAlias[segBare];
   return null;
 }
@@ -9736,7 +9674,7 @@ document.addEventListener("pointerdown", (e) => {
   }
   if (!leaving) return;
   stopAudio();
-  ytTeardownKeepPlace(); // kill iframe now: pause alone is async and sound followed (bug check 2026-12-26)
+  ytPauseKeepPlace(); // pause now; the click's teardown removes it
 }, { passive: true, capture: true });
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-tab]");
@@ -10151,9 +10089,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-overnight500fix1-dictaiwatch1-bugcheck1206";
-const APP_BUILD_ID = 2026122603;
-window.__APP_BUILD_ID = APP_BUILD_ID;;
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-bugcheck20261226c";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -10364,7 +10300,7 @@ async function voiceEnsureChunk(man, kind, i, legacyWhole) {
   if (window.caches) {
     try {
       const hit = await caches.match(
-        new URL(VOSK_BASE + spec.name, location.href).href, { ignoreSearch: true });
+        new URL(VOSK_BASE + spec.name, document.baseURI).href, { ignoreSearch: true });
       if (hit) {
         const bytes = voiceDecodeB64(await hit.text());
         if (bytes.byteLength === spec.bytes &&
@@ -12132,7 +12068,7 @@ function wireShdLines(box) {
           ? esc(found.my || "") + (found.en ? " · " + esc(found.en) : "")
           : "အဓိပ္ပာယ် မတွေ့ပါ။ Dict မှာ ရှာကြည့်ပါ။ (Not found. Search in Dict.)") + '</p>' +
         '<div class="acts"><button type="button" class="shd-pill" data-speak="' + esc(w) + '">🔊 နားထောင်မယ်</button>' +
-        '<button type="button" class="shd-pill" data-speak-slow="' + esc(w) + '">🐌 နှေးနှေး</button></div>' +
+        '<button type="button" class="shd-pill" data-speak="' + esc(w) + '" data-slow="1">🐌 နှေးနှေး</button></div>' +
         '</div></div>';
       return;
     }
@@ -12624,14 +12560,8 @@ function shdRecommended() {
 let shdLibFilter = { q: "", kind: "all", chan: "all" };
 let shdAbLoop = { a: null, b: null, on: false };
 function shdLibData() {
-  try { const d = JSON.parse(localStorage.getItem("lernen-shd-lib-v1") || "{}");
-    if (!d || typeof d !== "object" || Array.isArray(d)) return {};
-    d.recent = Array.isArray(d.recent) ? d.recent.filter(r => r && typeof r === "object") : [];
-    d.fav = Array.isArray(d.fav) ? d.fav.filter(x => typeof x === "string") : [];
-    d.my = Array.isArray(d.my) ? d.my.filter(m => m && typeof m === "object") : [];
-    if (!d.manual || typeof d.manual !== "object" || Array.isArray(d.manual)) d.manual = {};
-    if (!d.progress || typeof d.progress !== "object" || Array.isArray(d.progress)) d.progress = {};
-    return d; } catch (e) { return {}; }
+  try { return JSON.parse(localStorage.getItem("lernen-shd-lib-v1") || "{}") || {}; }
+  catch (e) { return {}; }
 }
 function shdLibSave(d) {
   try { localStorage.setItem("lernen-shd-lib-v1", JSON.stringify(d)); } catch (e) {}
@@ -17021,9 +16951,9 @@ function dictHeadwordHtml(e, big) {
   return '<span class="font-de' + (big ? " hw-big" : "") + '">' + art + esc(e.de) + "</span>";
 }
 function dictListen(text) {
-  /* Original recorded voice only: no button where no clip exists,
-     instead of a button that always ends in a failure toast. */
-  return resolveClip(text) ? listenRow(text) : "";
+  // Recorded native voice where a clip exists; speak() falls back to
+  // the phone's German voice for the rest, so every entry has audio.
+  return listenRow(text);
 }
 const DICT_EX_CACHE = new Map();
 function dictExamples(e) {
@@ -17633,8 +17563,6 @@ async function fetchGzipJson(url) {
     return withTimeout(new Response(stream).text().then((t) => JSON.parse(t)), 40000);
   };
   try {
-    if (location.hostname.endsWith(".github.io") && String(url).endsWith(".gz"))
-      throw new Error("github pages stores .b64");
     const res = await fetchWithTimeout(url, {}, 30000);
     if (!res.ok) throw new Error("HTTP " + res.status);
     return await gunzip(res.body);
@@ -17913,11 +17841,11 @@ function artikelEdit(a,b){
  return prev[b.length];
 }
 function artikelMatches(q){
- const n=artikelCleanQuery(q); if(!n||["der","die","das"].includes(n))return[];
+ const n=artikelCleanQuery(q); if(!n)return[];
  artikelPool(); const ix=ARTIKEL_INDEX,lq=looseDe(n);
  const hit=(list)=>list&&list.length?list.slice(0,3):null;
  let r=hit(ix.bare.get(n));
- if(r)return r.slice().sort((a,b)=>(b.de.includes("ß")?1:0)-(a.de.includes("ß")?1:0));
+ if(r)return r;
  /* plural input before loose surname: Häuser -> das Haus, not der Hauser */
  r=hit(ix.plural.get(n));
  if(r)return r;
@@ -18057,11 +17985,7 @@ function artikelCheckerHtml(query){
   body='<div class="artikel-empty">နာမ်တစ်လုံး ရိုက်ထည့်ပါ။ အဖြေ ချက်ချင်း ပြပါမယ်။<br>Type a noun. The answer appears instantly.</div>'+
    '<div class="artikel-chips" style="justify-content:center">'+["Husten","Tasche","Apfel","Zeitung"].map(w=>'<button type="button" class="artikel-chip" data-artikel-word="'+w+'">'+w+'</button>').join("")+'</div>';
  }else if(matches.length){
-  const clean=artikelCleanQuery(q);
-  const exact=matches.some(e=>dictNorm(e.de)===clean||looseDe(dictNorm(e.de))===looseDe(clean)||
-   dictNorm(String(artikelPlural(e)).replace(/^die\s+/i,""))===clean);
-  body=(exact?"":'<div class="artikel-empty">အနီးစပ်ဆုံး အကြံပြုချက်သာ ဖြစ်ပါတယ်။ ရိုက်ထားတဲ့ စာလုံး အတိအကျ မဟုတ်ပါ။<br>Suggestion only (not the exact word you typed). Check the spelling.</div>')+
-   matches.map(e=>artikelAnswerHtml(e,false)).join("");
+  body=matches.map(e=>artikelAnswerHtml(e,false)).join("");
  }else if(ARTIKEL_ONLINE.key===artikelCleanQuery(q)&&ARTIKEL_ONLINE.state==="loading"){
   body='<div class="artikel-empty">အွန်လိုင်းမှာ စစ်နေပါတယ်… Checking online…<br><span class="small muted">'+esc(ARTIKEL_ONLINE.diag||"")+'</span></div>';
  }else if(ARTIKEL_ONLINE.key===artikelCleanQuery(q)&&ARTIKEL_ONLINE.entry){
@@ -18088,19 +18012,18 @@ function artikelSpeak(text,slow){
   speechSynthesis.cancel(); stopAudio();
   const u=new SpeechSynthesisUtterance(text); u.lang="de-DE"; u.rate=slow?0.62:0.92;
   const de=(speechSynthesis.getVoices()||[]).filter(v=>/^de/i.test(v.lang||""));
-  const male=de.find(v=>/male|mann|stefan|markus|yannick|conrad|klaus|hans|dieter/i.test(v.name)&&!/female|frau|katja|anna|petra|hedda|marlene|vicki|zira/i.test(v.name));
+  const male=de.find(v=>/male|mann|stefan|markus|yannick|conrad|klaus|hans|dieter|google deutsch/i.test(v.name)&&!/female|frau|katja|anna|petra|hedda|marlene|vicki|zira/i.test(v.name));
   if(male){try{u.voice=male;}catch(e){}u.pitch=0.95;}
-  else { toast("🔇 အသံ မရသေးပါ။ Voice not available yet."); return; }
+  else if(de.length){try{u.voice=de[0];}catch(e){}u.pitch=0.72;}
+  else u.pitch=0.8;
   speechSynthesis.speak(u);
  }catch(e){toast("🔇 အသံ မရသေးပါ။ Voice not available yet.");}
 }
 function artikelCacheGet(key){
- try{const c=JSON.parse(localStorage.getItem("artikel-cache-v1")||"{}");
-  return (c&&typeof c==="object"&&!Array.isArray(c))?(c[key]||null):null;}catch(e){return null;}
+ try{const c=JSON.parse(localStorage.getItem("artikel-cache-v1")||"{}");return c[key]||null;}catch(e){return null;}
 }
 function artikelCachePut(key,entry){
- try{let c=JSON.parse(localStorage.getItem("artikel-cache-v1")||"{}");
-  if(!c||typeof c!=="object"||Array.isArray(c))c={};
+ try{const c=JSON.parse(localStorage.getItem("artikel-cache-v1")||"{}");
   c[key]={de:entry.de,article:entry.article,en:entry.en,my:entry.my,ex:entry.ex,exEn:entry.exEn,plural:(entry.word&&entry.word.plural)||""};
   const keys=Object.keys(c); if(keys.length>300)delete c[keys[0]];
   localStorage.setItem("artikel-cache-v1",JSON.stringify(c));}catch(e){}
@@ -18138,10 +18061,7 @@ async function artikelOnlineCheck(query,refresh){
  if(refresh)refresh();
 }
 function wireArtikelChecker(root,getQuery,setQuery,refresh){
- if(refresh&&!ARTIKEL_REFRESHERS.has(refresh)){
-  while(ARTIKEL_REFRESHERS.size>=4)ARTIKEL_REFRESHERS.delete(ARTIKEL_REFRESHERS.values().next().value);
-  ARTIKEL_REFRESHERS.add(refresh);
- }
+ if(refresh)ARTIKEL_REFRESHERS.add(refresh);
  if(!root||root._artikelWired)return; root._artikelWired=true;
  root.addEventListener("click",ev=>{
   const listen=ev.target.closest("[data-artikel-listen]");
@@ -18286,7 +18206,7 @@ function viewDictionary() {
   });
 
   function filtered() {
-    const q = dictNorm(state.dictQuery).replace(/^(der|die|das) (?=\S)/, "");
+    const q = dictNorm(state.dictQuery);
     const letter = state.dictLetter;
     const pass = (e) =>
       (state.dictKind === "all" || (state.dictKind === "fav" ? state.dictFavs[e.id]
@@ -18390,8 +18310,7 @@ function viewDictionary() {
     if (q) {
       const scored = [];
       for (const s of list) {
-        if (!s._search) s._search = dictNorm(s.de + " " + s.en + " " + (s.my || ""));
-        if (!s._searchLoose) s._searchLoose = looseDe(s._search);
+        if (!s._search) { s._search = dictNorm(s.de + " " + s.en + " " + (s.my || "")); s._searchLoose = looseDe(s._search); }
         let hits = 0;
         for (const tok of toks) if (s._search.includes(tok) || s._searchLoose.includes(looseDe(tok))) hits++;
         if (hits === toks.length)
@@ -18401,10 +18320,11 @@ function viewDictionary() {
       list = scored.map(x => x.s);
     }
     const shown = list.slice(0, 40);
-    sentCountEl.textContent = fmt(list.length) +
-      (list.length === 1 ? " sentence" : " sentences") +
-      (list.length > shown.length ? " (showing first " + shown.length + "), type more to narrow down" : "") +
-      (list.length ? " · Tap a word to open its entry" : "");
+    sentCountEl.textContent = list.length
+      ? fmt(list.length) + (list.length === 1 ? " sentence" : " sentences") +
+        (list.length > shown.length ? " (showing first) " + shown.length + ", type more to narrow down" : "") +
+        " · Tap a word to open its entry"
+      : "";
     sentEl.innerHTML = shown.length ? shown.map(s =>
       '<article class="card"><div class="example" style="margin:0"><div style="flex:1;min-width:0">' +
       '<div class="font-de" style="font-weight:700;font-size:1.08rem;line-height:1.6">' +
@@ -18446,8 +18366,10 @@ function viewDictionary() {
     if (sentMode) { drawSentences(); return; }
     const list = filtered();
     const shown = list.slice(0, 60);
-    countEl.textContent = fmt(list.length) + (list.length === 1 ? " entry" : " entries") +
-      (list.length > shown.length ? " (showing first " + shown.length + "), type more to narrow down" : "");
+    countEl.textContent = list.length
+      ? fmt(list.length) + (list.length === 1 ? " entry" : " entries") +
+        (list.length > shown.length ? " (showing first) " + shown.length + ", type more to narrow down" : "")
+      : "";
     resultsEl.innerHTML = shown.length ? shown.map(e =>
       '<button class="dict-row" data-dict-id="' + e.id + '" aria-current="' + (e.id === state.dictId) + '">' +
       '<span class="grow"><span class="hw">' + dictHeadwordHtml(e, false) + "</span> " +
@@ -18700,7 +18622,7 @@ function viewWords() {
         (w.plural && looseDe(w.plural).includes(lq)) ||
         (w.verb && looseDe(w.verb.ich + " " + w.verb.er + " " + w.verb.praet + " " + w.verb.perf).includes(lq))));
     grid.innerHTML = list.length ? list.map(wordCard).join("") :
-      '<p class="muted">216 စကားလုံးစာရင်းထဲမှာ မတွေ့ပါ။ အပေါ်က Artikel Checker နဲ့ Dictionary မှာ ရလဒ် ကြည့်ပါ။</p>';
+      '<p class="muted">စကားလုံး မတွေ့ပါ။ အခြား စကားလုံး ရှာကြည့်ပါ။</p>';
     extra.innerHTML = extraHtml(q);
     refreshWordArtikel();
   }
@@ -19932,15 +19854,12 @@ function cefrMcqHtml(c, skill, item) {
       '<span class="muted">(အသံ ' + Math.max(0, 3 - c.plays) + ' ကြိမ် ကျန်သေးသည် · ' +
       Math.max(0, 3 - c.plays) + ' plays left)</span></p>' +
       '<div class="btnrow" style="margin-top:0">' +
-      '<button class="btn primary" id="cefrPlay"' +
-      ((c.plays >= 3 || !resolveClip(item.audio)) ? " disabled" : "") +
+      '<button class="btn primary" id="cefrPlay"' + (c.plays >= 3 ? " disabled" : "") +
       '>▶ အသံဖွင့်ရန် · Play</button>' +
       '<button class="btn cefr-stop" id="cefrStopAudio">■ ရပ်ရန် · Stop</button>' +
       '<button class="btn" id="cefrEndListening">Listening အပိုင်း ပြီးရန် · End listening</button></div>' +
       '<p class="small muted" id="cefrListenStatus" role="status" style="margin:8px 0 0">' +
-      (!resolveClip(item.audio)
-        ? "ဒီအသံ မရသေးပါ။ Listening အပိုင်းကို ကျော်နိုင်သည်။ (This recording is not available yet. You can end the listening part.)"
-        : c.plays ? "နားထောင်ပြီးပါပြီ။ အဖြေရွေးပါ။ (You listened. Choose your answer.)"
+      (c.plays ? "နားထောင်ပြီးပါပြီ။ အဖြေရွေးပါ။ (You listened. Choose your answer.)"
         : "Play ကို နှိပ်ပြီး နားထောင်ပါ။ စာကို မပြထားပါ။ (Tap Play and listen. The text is not shown.)") +
       '</p></div>';
   }
@@ -20788,11 +20707,6 @@ function wireCefr() {
       const status = card.querySelector("#cefrListenStatus");
       if (play) play.addEventListener("click", () => {
         if (c.plays >= 3) return;
-        if (!resolveClip(item.audio)) {
-          if (status) status.textContent =
-            "ဒီအသံ မရသေးပါ။ (This recording is not available yet.)";
-          return;
-        }
         const wasPlaying = !!playingKey;
         speak(item.audio, false, play);
         if (!wasPlaying) {
@@ -21091,7 +21005,7 @@ function vwConjugate(inf, ichForm, erForm, pastForm, part, aux) {
     else {
       const stem = ich.main.endsWith("e") ? ich.main.slice(0, -1) : ich.main;
       const needsE = /[dt]$/.test(stem) || /[^aeiouäöüylrmnh][mn]$/.test(stem);
-      ihr = (e === stem + "et") ? e : stem + (needsE ? "et" : "t");
+      ihr = stem + (needsE ? "et" : "t");
     }
     praes = [ich.main, du, er.main, base, ihr, base].map(f => f + tail);
     /* Präteritum from the ich past form */
@@ -21173,8 +21087,8 @@ function vwSearchVerbs(query, limit) {
   vwAllVerbs().forEach(x => {
     let score = 0;
     if (x._norm === q) score = 100;
-    else if ((" " + x._forms + " ").includes(" " + q + " ")) score = 95;
     else if (x._norm.startsWith(q)) score = 88;
+    else if ((" " + x._forms + " ").includes(" " + q + " ")) score = 80;
     else if (x._norm.includes(q)) score = 72;
     else if (lq && x._loose === lq) score = 68;
     else if (lq && x._loose.startsWith(lq)) score = 64;
@@ -21196,11 +21110,8 @@ function vwForm(verb, tense, pi) {
   return verb[tense][pi];
 }
 
-function vwFavs() { try { const v = JSON.parse(localStorage.getItem("vw-favs") || "[]");
-  return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 500) : []; } catch (e) { return []; } }
-function vwMistakes() { try { const v = JSON.parse(localStorage.getItem("vw-mistakes") || "[]");
-  return Array.isArray(v) ? v.filter(m => m && typeof m === "object" &&
-    ["key", "verb", "pronoun", "correct", "tense"].every(k => typeof m[k] === "string")).slice(0, 30) : []; } catch (e) { return []; } }
+function vwFavs() { try { return JSON.parse(localStorage.getItem("vw-favs") || "[]"); } catch (e) { return []; } }
+function vwMistakes() { try { return JSON.parse(localStorage.getItem("vw-mistakes") || "[]"); } catch (e) { return []; } }
 function vwQuizNew() {
   const vi = Math.floor(Math.random() * VW_VERBS.length);
   const pi = Math.floor(Math.random() * 6);
@@ -21458,7 +21369,7 @@ function viewGrammar() {
     '<button type="button" class="pron-entry" data-lab-open="pron">' +
     '<span class="pron-entry-ic" aria-hidden="true">ä</span>' +
     '<span><b>Pronunciation · အသံထွက်</b>' +
-    '<small>R · Ch · ß · W/V/J · ä ö ü · kn/e/ps/pf (နားထောင်၊ လိုက်ပြော၊ Record စစ်၊ Quiz ကစား</small></span>' +
+    '<small>R · Ch · ß · W/V/J · ä ö ü · kn/e/ps/pf (နားထောင်၊ လိုက်ပြော၊ Record စစ်၊ Quiz ကစား)</small></span>' +
     '<span class="pron-entry-go" aria-hidden="true">›</span></button>' +
     grammatikNotesSectionHtml() +
     grammatikAktivSectionHtml() +
@@ -22914,8 +22825,7 @@ function viewQA() {
     const dictBtn = e.target.closest("[data-qa-dict]");
     if (dictBtn) {
       const entry = dictEntries().find(x => x.id === dictBtn.dataset.qaDict);
-      if (entry) { state.dictId = entry.id; state.dictQuery = entry.de;
-        state.formDrafts.dictSearch = entry.de; state.dictMode = "words"; }
+      if (entry) { state.dictId = entry.id; state.dictQuery = entry.de; state.dictMode = "words"; }
       state.dictReturn = placeSnapshot();
       go("dict"); return;
     }
@@ -22934,14 +22844,11 @@ function viewQA() {
   const dialogueEl = document.getElementById("qaDialogueList");
   let qaSearchTimer = null, qaComposing = false;
   const drawLists = () => {
-    if (!document.body.contains(faqEl) || !document.body.contains(dialogueEl)) return;
     stopAudio(); // the lists are replaced: their audio must not carry over
     faqEl.innerHTML = faqListHtml(); dialogueEl.innerHTML = dialogueListHtml();
-    const faqHeading = document.getElementById("qaFaqHeading");
-    const dialogueHeading = document.getElementById("qaDialogueHeading");
-    if (faqHeading) faqHeading.textContent =
+    document.getElementById("qaFaqHeading").textContent =
       "Common questions · အမေးများသော မေးခွန်းများ (" + filteredFaqs().length + ")";
-    if (dialogueHeading) dialogueHeading.textContent =
+    document.getElementById("qaDialogueHeading").textContent =
       "Question & answer practice · မေးဖြေ လေ့ကျင့်ခြင်း (" + filteredDialogues().length + ")";
   };
   search.addEventListener("compositionstart", () => { qaComposing = true; });
@@ -23299,7 +23206,6 @@ function viewQA() {
   });
   document.getElementById("trOpenDict").addEventListener("click", () => {
     state.dictQuery = input.value.trim();
-    state.formDrafts.dictSearch = state.dictQuery;
     state.dictId = null;
     if (state.tab !== "dict") state.dictReturn = placeSnapshot();
     closePanel(false, { instant: true });
@@ -23382,9 +23288,6 @@ function viewQA() {
     });
   }
   WORDS.forEach((w) => addEntry((w.article ? w.article + " " : "") + w.de, w.en, w.my, w));
-  if (typeof ARTIKEL_COMMON !== "undefined")
-    ARTIKEL_COMMON.concat(ARTIKEL_EXTRA).forEach((e) =>
-      addEntry(e.article + " " + e.de, e.en, e.my, e.word));
   USEFUL_PHRASES.forEach((p) => addEntry(p.de, p.en, p.my));
   SITUATIONS.forEach((g) => g.sentences.forEach((p) => addEntry(p.de, p.en, p.my)));
   SLANG.forEach((p) => addEntry(p.de, p.en, p.my));
@@ -23506,15 +23409,13 @@ function viewQA() {
   function trAiCacheGet(text) {
     try {
       const all = JSON.parse(localStorage.getItem(TR_AI_CACHE_KEY) || "{}");
-      if (!all || typeof all !== "object" || Array.isArray(all)) return null;
       const hit = all[norm(text)];
       return hit && hit.de ? hit : null;
     } catch (e) { return null; }
   }
   function trAiCacheSet(text, value) {
     try {
-      let all = JSON.parse(localStorage.getItem(TR_AI_CACHE_KEY) || "{}");
-      if (!all || typeof all !== "object" || Array.isArray(all)) all = {};
+      const all = JSON.parse(localStorage.getItem(TR_AI_CACHE_KEY) || "{}");
       all[norm(text)] = value;
       const keys = Object.keys(all);
       while (keys.length > 80) delete all[keys.shift()];
@@ -23557,31 +23458,15 @@ function viewQA() {
       "Put in reply_my a short Burmese explanation of the meaning and any nuance. " +
       "If several meanings exist, give the most common first and name the others briefly. Be accurate, do not invent.";
     let d = null;
-    /* Watchdog: the loading card must never stick (bug check
-       2026-12-26, Dict AI enable-after-failure). If no answer or
-       failure card replaced it within 75s, show Retry instead. */
-    const watchdog = setTimeout(() => {
-      if (seq !== trSeq) return;
-      const card = document.getElementById("trAiClosest");
-      if (!card || !card.textContent.includes("ရှာနေသည်")) return;
-      trSeq++;
-      out.innerHTML = trAiCard(
-        '<div class="tr-text" style="font-size:1rem">Online AI အဖြေ မရသေးပါ</div>' +
-        '<div class="tr-note">အချိန်ကြာလွန်းလို့ ရပ်သွားတယ်။ ထပ်စမ်းပါ။ (timeout)</div>' +
-        '<button type="button" class="btn primary" data-tr-ai-retry="1" style="margin-top:8px">ထပ်စမ်းမယ် · Retry</button>') + offlineHtml;
-    }, 75000);
-    try {
-      for (let attempt = 0; attempt < 2 && !d; attempt++) {
-        if (attempt) {
-          const last = window.__onlineAiLast;
-          if (!last || last.ms > 20000 || last.reason === "timeout") break;
-          await new Promise((r) => setTimeout(r, 1500));
-        }
-        if (seq !== trSeq) return;
-        try { d = await onlineAi("qa", prompt, [], 60000); }
-        catch (e) { d = null; break; }
+    for (let attempt = 0; attempt < 2 && !d; attempt++) {
+      if (attempt) {
+        const last = window.__onlineAiLast;
+        if (!last || last.ms > 20000 || last.reason === "timeout") break;
+        await new Promise((r) => setTimeout(r, 1500));
       }
-    } finally { clearTimeout(watchdog); }
+      if (seq !== trSeq) return;
+      try { d = await onlineAi("qa", prompt, [], 25000); } catch (e) { d = null; }
+    }
     if (seq !== trSeq) return;
     if (d && d.reply_de) {
       const value = { de: d.reply_de, my: d.reply_my || "" };
@@ -23794,12 +23679,10 @@ function viewQA() {
 
   out.addEventListener("click", async (e) => {
     if (e.target.closest("[data-tr-ai-retry]") && trAiPending) {
-      clearTimeout(trTimer);
       trAiClosest(trAiPending.text, ++trSeq, trAiPending.offlineHtml);
       return;
     }
     if (e.target.closest("[data-tr-ai-enable]") && trAiPending) {
-      clearTimeout(trTimer);
       state.aiOnline = true;
       if (typeof saveProgressSoon === "function") saveProgressSoon();
       trAiClosest(trAiPending.text, ++trSeq, trAiPending.offlineHtml);
@@ -24697,9 +24580,7 @@ function aiOpening() {
 }
 /* Online AI via secure Cloudflare Worker proxy (FreeModel).
    The API key lives only as a Worker secret, never in this app.
-   Typed/transcribed text is sent only when Online AI is on. Recorded
-   audio is uploaded for transcription only as a fallback, only in the
-   AI Conversation mic path, and only while Online AI is on.
+   Only typed/transcribed text is sent, only when Online AI is on.
    Any failure falls back to the offline coach instantly. */
 const AI_WORKER_URL = "https://lernen-ai.nyihtut6667.workers.dev/chat";
 function aiOnlineEnabled() { return state.aiOnline !== false; }
@@ -24745,9 +24626,10 @@ function speakAiReply(text) {
     u.lang = "de-DE"; u.rate = 0.92;
     const voices = speechSynthesis.getVoices() || [];
     const de = voices.filter(v => /^de/i.test(v.lang || ""));
-    const male = de.find(v => /male|mann|stefan|markus|yannick|conrad|klaus|hans|dieter/i.test(v.name) && !/female|frau|katja|anna|petra|hedda|marlene|vicki|zira/i.test(v.name));
+    const male = de.find(v => /male|mann|stefan|markus|yannick|conrad|klaus|hans|dieter|google deutsch/i.test(v.name) && !/female|frau|katja|anna|petra|hedda|marlene|vicki|zira/i.test(v.name));
     if (male) { try { u.voice = male; } catch (e) {} u.pitch = 0.95; }
-    else return; /* no identified male German voice: stay silent */
+    else if (de.length) { try { u.voice = de[0]; } catch (e) {} u.pitch = 0.72; }
+    else u.pitch = 0.8;
     speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -24759,7 +24641,7 @@ function aiPartnerHtml() {
     '<p class="sub" style="margin:4px 0 0">ဂျာမန်လို ရေးပါ သို့မဟုတ် အသံသွင်းပြောပါ။ သဒ္ဒါ ပြင်ပေးမယ်၊ ' +
     'မြန်မာလို ရှင်းပြမယ်၊ ပိုကောင်းတဲ့ စကားလုံး အကြံပေးမယ်၊ ပြောနှုန်း စစ်ပေးမယ်။<br>' +
     '<span class="small">This partner runs inside the app on your device (grammar and fluency checks on the phone, ' +
-    'no account). Offline coach works on this phone. If Online AI is on, typed or transcribed text is sent for the reply, and a recording is uploaded only if on-device transcription fails. Turn Online AI off and nothing leaves the phone.</span></p>' +
+    'not a cloud AI and no account). Nothing you type or record is sent anywhere.</span></p>' +
     '<div class="chips" id="aiLevels" role="group" aria-label="အဆင့်">' +
       ["A1", "A2", "B1", "B2"].map(l =>
       '<button type="button" data-ailevel="' + l + '" aria-pressed="' + (state.aiLevel === l) + '">' + l + '</button>').join("") + '</div>' +
@@ -25269,27 +25151,18 @@ render();
          the phone stayed on the old build). Raw GitHub avoids Pages
          CDN lag. IMPORTANT for future builds: update docs/version.json
          build together with APP_BUILD, or auto-sync will not see it. */
-      let remoteBuild = "", remoteBuildId = 0;
-      const versionUrls = [
-        "https://raw.githubusercontent.com/nyihtut6667-hub/Lernen-bei-mir-/main/docs/version.json?t=" + Date.now(),
-        "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/version.json?t=" + Date.now()
-      ];
-      for (const url of versionUrls) {
-        try {
-          const vr = await fetch(url, { cache: "no-store" });
-          if (!vr.ok) continue;
-          const vj = await vr.json();
-          remoteBuild = vj.build || "";
-          remoteBuildId = Number(vj.buildId) || 0;
-          if (remoteBuild) break;
-        } catch (e) {}
+      let remoteBuild = "";
+      try {
+        const vr = await fetch("https://raw.githubusercontent.com/nyihtut6667-hub/Lernen-bei-mir-/main/docs/version.json?t=" + Date.now(), { cache: "no-store" });
+        if (vr.ok) remoteBuild = (await vr.json()).build || "";
+      } catch (e) {}
+      if (!remoteBuild) {
+        const resp = await fetch("https://nyihtut6667-hub.github.io/Lernen-bei-mir-/?vcheck=" + Date.now(), { cache: "no-store" });
+        if (!resp.ok) return;
+        const m2 = (await resp.text()).match(/APP_BUILD = "([^"]+)"/);
+        remoteBuild = m2 ? m2[1] : "";
       }
-      /* Numeric build id decides. Never download the whole page just
-         to check for an update; if version.json cannot be read, defer
-         to the next open/resume check. */
-      if (remoteBuild && remoteBuild !== APP_BUILD &&
-          (remoteBuildId > APP_BUILD_ID ||
-           (!remoteBuildId && remoteBuild.length >= APP_BUILD.length))) {
+      if (remoteBuild && remoteBuild !== APP_BUILD && remoteBuild.length >= APP_BUILD.length) {
         /* App AND website auto-sync (Nyi 2026-12-26: Muse Space changed
            but Application/Website did not). Clear Cache Storage first
            so a stale service-worker page cannot survive the reload.
@@ -25446,8 +25319,7 @@ function ausbUrl(job, place, radius){
 }
 function openAusbildungSearch(){
   var old=document.getElementById("ausbSheet"); if(old) old.remove();
-  var saved={}; try{ saved=JSON.parse(localStorage.getItem("ausb-search")||"{}");
-    if(!saved||typeof saved!=="object"||Array.isArray(saved))saved={}; }catch(e){ saved={}; }
+  var saved={}; try{ saved=JSON.parse(localStorage.getItem("ausb-search")||"{}"); }catch(e){}
   var goalJob=""; try{ var _m={kita:"Erzieher",pflege:"Pflegefachkraft",buero:"Kaufmann Büromanagement",verkauf:"Verkäufer",lager:"Fachkraft Lagerlogistik",gastro:"Koch",handwerk:"Anlagenmechaniker",amt:"Verwaltungsfachangestellter",gesundheit:"Medizinische Fachangestellte",studium:"Duales Studium"}; goalJob=_m[state.labInterest]||""; }catch(e){}
   var wrap=document.createElement("div"); wrap.className="ausb-sheet"; wrap.id="ausbSheet";
   wrap.innerHTML='<div class="ausb-panel" role="dialog" aria-label="Ausbildung Search">'
