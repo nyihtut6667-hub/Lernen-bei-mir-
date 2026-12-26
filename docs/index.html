@@ -10181,8 +10181,8 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-overnight500fix1-dictaiwatch1-bugcheck1206-bugcheck20261226e-webfix1-installstep2-profilebtn1-introduce1-themebg1-bugcheck20261226f";
-const APP_BUILD_ID = 2026122611;
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-overnight500fix1-dictaiwatch1-bugcheck1206-bugcheck20261226e-webfix1-installstep2-profilebtn1-introduce1-themebg1-bugcheck20261226f-loopfix1";
+const APP_BUILD_ID = 2026122612;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
@@ -25305,21 +25305,35 @@ render();
          the phone stayed on the old build). Raw GitHub avoids Pages
          CDN lag. IMPORTANT for future builds: update docs/version.json
          build together with APP_BUILD, or auto-sync will not see it. */
-      let remoteBuild = "", remoteBuildId = 0;
+      /* loopfix1 (2026-12-26): raw GitHub sees a new build minutes
+         before the Pages CDN serves it. Reloading on raw alone
+         fetched the stale Pages page again and again, so the app
+         kept returning to the loading splash. Fetch BOTH: only
+         reload once Pages itself reports the new build, i.e. the
+         reload will really land on the new page. Until then defer
+         silently to the next open/resume check. */
+      let remoteBuild = "", remoteBuildId = 0, pagesBuildId = 0;
       const versionUrls = [
         "https://raw.githubusercontent.com/nyihtut6667-hub/Lernen-bei-mir-/main/docs/version.json?t=" + Date.now(),
         "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/version.json?t=" + Date.now()
       ];
-      for (const url of versionUrls) {
+      for (let i = 0; i < versionUrls.length; i++) {
         try {
-          const vr = await fetch(url, { cache: "no-store" });
+          const vr = await fetch(versionUrls[i], { cache: "no-store" });
           if (!vr.ok) continue;
           const vj = await vr.json();
-          remoteBuild = vj.build || "";
-          remoteBuildId = Number(vj.buildId) || 0;
-          if (remoteBuild) break;
+          const bid = Number(vj.buildId) || 0;
+          if (i === 1) pagesBuildId = bid;
+          if (bid > remoteBuildId || !remoteBuild) {
+            remoteBuild = vj.build || remoteBuild;
+            remoteBuildId = Math.max(remoteBuildId, bid);
+          }
         } catch (e) {}
       }
+      const onPages = /\.github\.io$/.test(location.hostname) ||
+        !!window.AndroidBridge;
+      if (onPages && remoteBuildId > APP_BUILD_ID &&
+          pagesBuildId < remoteBuildId) return; /* Pages lag: no reload */
       /* Numeric build id decides. Never download the whole page just
          to check for an update; if version.json cannot be read, defer
          to the next open/resume check. */
@@ -25333,15 +25347,30 @@ render();
            one-shot session guard; if that reload fetched stale, it
            never retried). Progress/study place are saved on device. */
         try {
-          const k = "lernen-sync2-" + remoteBuild;
-          const n = parseInt(localStorage.getItem(k) || "0", 10) || 0;
-          if (n >= 3) return;
-          localStorage.setItem(k, String(n + 1));
+          /* loopfix1: at most 2 sync reloads per build, at least
+             5 minutes apart, so a stale edge can never bounce the
+             app back to the loading splash repeatedly. */
+          const k = "lernen-sync3-" + (remoteBuildId || remoteBuild);
+          const prev = JSON.parse(localStorage.getItem(k) || "{}");
+          const n = Number(prev.n) || 0;
+          if (n >= 2) return;
+          if (prev.t && Date.now() - Number(prev.t) < 300000) return;
+          localStorage.setItem(k, JSON.stringify({ n: n + 1, t: Date.now() }));
         } catch (e) {}
         try {
           if (window.caches) {
+            /* Drop only the cached app page, keep sound bundles:
+               clearing every cache made each reload slow. */
             const names = await caches.keys();
-            await Promise.all(names.map((x) => caches.delete(x)));
+            await Promise.all(names.map(async (x) => {
+              const c = await caches.open(x);
+              const reqs = await c.keys();
+              await Promise.all(reqs.map((r) => {
+                const p = new URL(r.url).pathname;
+                return (p.endsWith("/") || p.endsWith("/index.html"))
+                  ? c.delete(r) : null;
+              }));
+            }));
           }
           if (navigator.serviceWorker) {
             const reg = await navigator.serviceWorker.getRegistration();
