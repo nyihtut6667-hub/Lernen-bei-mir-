@@ -1728,6 +1728,20 @@ html[data-theme="light"] .tr-fab{background:rgba(255,255,255,.94);border-color:#
 
 /* Dict pill above tab bar; opened Dict is a full-screen sheet. */
 .tr-fab{z-index:90 !important}
+/* Design 8 auto-fade (2026-12-26): same glass pill, but idle it
+   fades to a quiet ghost so it stops cluttering the lesson; touch,
+   hover, focus, drag or the first-time hint wake it to full glass. */
+.tr-fab{transition:opacity .45s ease,visibility .28s ease}
+.tr-fab.fab-faded:not(.fab-hidden){opacity:.48;filter:saturate(.72)}
+.tr-fab.fab-faded:hover,.tr-fab.fab-faded:focus-visible,
+.tr-fab.fab-faded:active,.tr-fab.fab-faded.dragging,
+.tr-fab.fab-faded.hint-on{opacity:1;filter:none}
+.tr-fab .tr-fab-hint{display:block}
+.tr-fab.hint-on{animation:trFabNudge .9s ease-in-out 2}
+@media(prefers-reduced-motion:reduce){
+  .tr-fab{transition:none}
+  .tr-fab.hint-on{animation:none}
+}
 /* Floating Dict opens as a clean full-screen sheet: whole screen,
    results scroll inside, tab bar and lesson never cover actions. */
 .tr-panel{inset:0 !important;width:auto !important;height:var(--tr-vh,100dvh);
@@ -10074,7 +10088,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -22935,15 +22949,59 @@ function viewQA() {
     window.visualViewport.addEventListener("resize", positionPanel);
     window.visualViewport.addEventListener("scroll", positionPanel);
   }
-  /* First-open hint: bubble + gentle nudge so everyone sees the
-     glass button can be dragged; gone after a few seconds or the
-     first touch, whichever comes first. */
-  let hintTimer = setTimeout(() => fab.classList.remove("hint-on"), 6500);
-  requestAnimationFrame(() => setTimeout(() => fab.classList.add("hint-on"), 500));
+  /* Design 8 auto-fade + first-time drag hint: the bubble and a
+     gentle wiggle show only the very first time, so new users learn
+     the glass button can be dragged; after that (and whenever the
+     learner is idle or scrolling) the pill fades to a quiet ghost
+     and wakes to full glass on touch, hover, focus or drag. */
+  const HINT_KEY = "lernen-dict-drag-hint-seen-v1";
+  let hintSeen = false;
+  try { hintSeen = localStorage.getItem(HINT_KEY) === "1"; } catch (e) {}
+  let hintTimer = null, hintShowTimer = null, fadeTimer = null;
+  function scheduleFade(delay) {
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(() => {
+      if (!panel.hidden || fab.classList.contains("dragging") ||
+          fab.classList.contains("hint-on")) { scheduleFade(1200); return; }
+      fab.classList.add("fab-faded");
+    }, delay == null ? 2800 : delay);
+  }
+  function wakeFab(delay) {
+    fab.classList.remove("fab-faded");
+    scheduleFade(delay);
+  }
   function dismissHint() {
     clearTimeout(hintTimer);
+    clearTimeout(hintShowTimer);
     fab.classList.remove("hint-on");
+    if (!hintSeen) {
+      hintSeen = true;
+      try { localStorage.setItem(HINT_KEY, "1"); } catch (e) {}
+    }
+    wakeFab();
   }
+  if (!hintSeen) {
+    hintShowTimer = setTimeout(() => {
+      if (!panel.hidden) { dismissHint(); return; }
+      fab.classList.remove("fab-faded");
+      fab.classList.add("hint-on");
+      hintTimer = setTimeout(dismissHint, 4200);
+    }, 600);
+  }
+  scheduleFade(hintSeen ? 2800 : 5600);
+  fab.addEventListener("pointerenter", () => wakeFab(4000));
+  fab.addEventListener("focus", () => wakeFab(4000));
+  /* Scrolling is studying: fade sooner, never pop back mid-scroll. */
+  let scrollFadeQueued = false;
+  window.addEventListener("scroll", () => {
+    if (scrollFadeQueued) return;
+    scrollFadeQueued = true;
+    requestAnimationFrame(() => {
+      scrollFadeQueued = false;
+      if (panel.hidden && !fab.classList.contains("hint-on"))
+        scheduleFade(700);
+    });
+  }, { passive: true });
   let drag = null, suppressClickUntil = 0;
   fab.addEventListener("pointerdown", (e) => {
     dismissHint();
@@ -22970,6 +23028,7 @@ function viewQA() {
     if (wasDrag) suppressClickUntil = Date.now() + 350;
     drag = null;
     fab.classList.remove("dragging");
+    wakeFab(3500);
     if (wasDrag) {
       try {
         const r0 = fab.getBoundingClientRect();
@@ -23037,6 +23096,7 @@ function viewQA() {
     fab.classList.toggle("fab-hidden", hide);
     fab.setAttribute("aria-hidden", String(hide));
     fab.tabIndex = hide ? -1 : 0;
+    if (!hide) wakeFab(3500);
     /* No pop animation: it read as disappear/reappear on Huawei. */
   }
   function openPanel() {
