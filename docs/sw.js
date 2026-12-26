@@ -15,7 +15,7 @@
    - Only successful same-origin GET responses are cached. */
 "use strict";
 
-var CACHE_NAME = "deutsch-lernen-bei-mir-v25-artikel3";
+var CACHE_NAME = "deutsch-lernen-bei-mir-v27-soundfix1";
 var APP_SHELL = ["./", "./index.html"];
 
 self.addEventListener("install", function (event) {
@@ -89,8 +89,20 @@ self.addEventListener("fetch", function (event) {
      Never duplicate them into Cache Storage: the duplicate copies
      caused quota eviction and repeated 46 MB downloads. */
   if (/\/assets\/vosk\//.test(path)) return;
-  if (request.mode === "navigate" || /\/index\.html$/.test(path) ||
-      /\/assets\/audio-bundles\//.test(path)) {
+  if (/\/assets\/audio-bundles\//.test(path)) {
+    /* soundfix1: bundles are cache-first (query bust ?v= versions them).
+       Network-first re-downloaded ~1MB on every first tap and timed
+       out on slow connections, so words stayed silent. */
+    event.respondWith(caches.match(event.request).then(function (hit) {
+      if (hit) return hit;
+      return fetch(event.request).then(function (response) {
+        event.waitUntil(cachePut(event.request, response));
+        return response;
+      });
+    }));
+    return;
+  }
+  if (request.mode === "navigate" || /\/index\.html$/.test(path)) {
     event.respondWith(networkFirst(event));
     return;
   }

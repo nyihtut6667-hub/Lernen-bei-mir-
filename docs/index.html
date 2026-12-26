@@ -8876,6 +8876,37 @@ function soundFailToast() {
    audio.play() after the download is refused and the word stays silent.
    An AudioContext resumed during the tap stays unlocked, so clips are
    decoded and played through it instead. */
+
+/* Visible sound diagnostics (soundfix1): Huawei reported no sound on
+   many words while headless tests passed, so every stage of a tap is
+   logged on screen with a Copy button instead of failing silently. */
+window.__soundDiag = [];
+function soundDiag(stage, detail) {
+  const line = new Date().toTimeString().slice(0,8) + " " + stage + (detail ? ": " + detail : "");
+  window.__soundDiag.push(line); if (window.__soundDiag.length > 40) window.__soundDiag.shift();
+  let box = document.getElementById("soundDiagBox");
+  if (!box) {
+    box = document.createElement("div"); box.id = "soundDiagBox";
+    box.style.cssText = "position:fixed;left:10px;right:10px;bottom:86px;z-index:9999;background:rgba(2,28,27,.96);color:#ecfeff;border:1px solid #14b8a6;border-radius:14px;padding:10px 12px;font:12px/1.5 monospace;max-height:34vh;overflow:auto";
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;font-weight:800">'
+      + '<span>🔊 အသံ စစ်ဆေးချက် (Sound check)</span><span>'
+      + '<button type="button" id="soundDiagCopy" style="margin-right:6px">ကူးမယ် Copy</button>'
+      + '<button type="button" id="soundDiagClose">✕</button></span></div>'
+      + '<div id="soundDiagLines"></div>';
+    document.body.appendChild(box);
+    box.querySelector("#soundDiagClose").onclick = () => { box.style.display = "none"; };
+    box.querySelector("#soundDiagCopy").onclick = () => {
+      const t = window.__soundDiag.join("\n");
+      if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
+      toast("စစ်ဆေးချက် ကူးပြီးပြီ။ Sound check copied.");
+    };
+  }
+  box.style.display = "block";
+  const lines = box.querySelector("#soundDiagLines");
+  if (lines) { lines.textContent = window.__soundDiag.slice(-12).join("\n"); lines.style.whiteSpace = "pre-wrap"; }
+  clearTimeout(box._hide);
+  if (stage === "playing") box._hide = setTimeout(() => { box.style.display = "none"; }, 5000);
+}
 function unlockAudio() {
   try {
     const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -8888,7 +8919,16 @@ function unlockAudio() {
     }
   } catch (e) { /* fall through to the audio element path */ }
   ensurePlayer(); // create the fallback element inside the tap too
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent || "")) primePlayer();
+  primePlayer(); /* soundfix1: prime on Huawei/Android too, not only iOS:
+     an element first played after an async bundle download is refused
+     (NotAllowedError) or stays silent in WebView. */
+  try { /* silent buffer keeps the context running/unlocked */
+    if (audioCtx && !audioCtx._primed) {
+      const b = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+      const src = audioCtx.createBufferSource(); src.buffer = b;
+      src.connect(audioCtx.destination); src.start(); audioCtx._primed = true;
+    }
+  } catch (e) {}
 }
 /* iOS only lets an audio element play later (after a download) if that
    same element already played inside a tap. Play a silent instant once,
@@ -8940,11 +8980,11 @@ function loadBundle(clip) {
      GitHub Pages, so never waste a 404 round-trip on them: go straight
      to the recorded bundle, cache-busted so no stale service-worker or
      HTTP copy can serve a wrong/old bundle. */
-  const bust = "?v=voiceall2";
+  const bust = "?v=soundfix1";
   const bases = [{ url: "assets/audio-bundles/" + file + ".b64" + bust, b64: true }];
   if (location.hostname !== "nyihtut6667-hub.github.io")
     bases.push({ url: stable + file + ".b64" + bust, b64: true });
-  const attempt = (base) => withTimeout(fetchWithTimeout(base.url, {}, 12000)
+  const attempt = (base) => { const t0 = Date.now(); soundDiag("bundle", file + " loading"); return withTimeout(fetchWithTimeout(base.url, {}, 30000)
     .then((r) => {
       if (!r.ok) { const e = new Error("bundle " + r.status); e.status = r.status; throw e; }
       if (!base.b64) return r.arrayBuffer();
@@ -8956,8 +8996,9 @@ function loadBundle(clip) {
       });
     }).then((buf) => {
       if (!validClipBytes(buf, clip[1], clip[2])) throw new Error("bundle clip invalid");
+      soundDiag("bundle ok", file + " " + Math.round(buf.byteLength/1024) + "KB " + (Date.now()-t0) + "ms");
       return buf;
-    }), 15000);
+    }), 35000); };
   const tryBase = (i) => attempt(bases[i]).catch((err) => {
     if (err && err.timeout) {
       if (i + 1 < bases.length) return tryBase(i + 1);
@@ -9028,7 +9069,8 @@ function stopAudio() {
        playingKey is already null and the handlers are cleared, so the
        media error this fires stays silent; the clip URL itself is
        still only revoked when the next clip replaces it. */
-    try { audioPlayer.removeAttribute("src"); audioPlayer.load(); } catch (e) {} }
+    /* soundfix1: do NOT removeAttribute/load here — that un-primes the
+       element on Huawei WebView and the next async play() is refused. */ }
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   /* Recordings the learner played back (<audio controls>) stop too:
      leaving a section must never leave any sound behind. */
@@ -9146,8 +9188,15 @@ function playRecorded(key, slow, clip) {
      Huawei phone/website. The blob audio-element-first change in
      origvoice2 left playback silent there, so the element is only a
      fallback when decode fails or the context never starts. */
-  if (slow || !audioCtx) { playClipElement(key, slow, clip, token); return; } /* slowfix2: native preservesPitch first, smooth like atempo */
-  decodeClip(clip).then((buffer) => {
+  if (!audioCtx) { playClipElement(key, slow, clip, token); return; }
+  /* soundfix1: Slow also goes WebAudio-first (phase-vocoder stretch).
+     The blob-element-first slow path was silent on Huawei. */
+  decodeClip(clip).then(async (buffer) => {
+    soundDiag("decoded", key + " " + buffer.duration.toFixed(2) + "s ctx=" + audioCtx.state);
+    if (audioCtx.state !== "running") {
+      try { await withTimeout(audioCtx.resume(), 1500); } catch (e) {}
+      soundDiag("ctx", audioCtx.state);
+    }
     if (token !== playToken) return; // stopped or superseded while loading
     const src = audioCtx.createBufferSource();
     src.buffer = slow ? timeStretchBuffer(buffer, 0.65) : buffer;
@@ -9163,6 +9212,7 @@ function playRecorded(key, slow, clip) {
       if (r && r.catch) r.catch(() => {});
     }
     src.start();
+    soundDiag("playing", key + (slow ? " slow" : "") + " webaudio");
     /* End watchdog: if the context is interrupted mid-play (call,
        screen lock) onended may never fire and the button would stay
        "playing" forever. The clip length is known, so cap it. */
@@ -9182,7 +9232,8 @@ function playRecorded(key, slow, clip) {
       try { src.disconnect(); } catch (e) {}
       playClipElement(key, slow, clip, token);
     }, 700);
-  }).catch(() => { if (token !== playToken) return; playClipElement(key, slow, clip, token); });
+  }).catch((err) => { if (token !== playToken) return;
+    soundDiag("webaudio failed", (err && err.name) || String(err)); playClipElement(key, slow, clip, token); });
 }
 /* Same recorded clip through a plain audio element, for phones where
    WebAudio decoding is unavailable. */
@@ -9217,16 +9268,30 @@ function playClipElement(key, slow, clip, token) {
         recordedVoiceFail(key);
       }
     }, 1000);
+    soundDiag("element", key + " blob play");
     return player.play();
   }).catch((err) => {
     if (stallTimer) { clearInterval(stallTimer); stallTimer = null; }
     if (token !== playToken) return;
     /* A play() interrupted by tapping stop/next is not an error. */
     if (err && err.name === "AbortError") return;
+    soundDiag("element failed", (err && err.name) || String(err));
     if (err && err.name === "NotAllowedError") {
       stopAudio(); toast("🔊 အသံအတွက် တစ်ခါ ထပ်နှိပ်ပါ။ Tap once more for sound."); return;
     }
-    recordedVoiceFail(key);
+    /* Last resort: data-URI clip (some WebViews block blob: media). */
+    loadClip(clip).then((buf) => {
+      if (token !== playToken) return;
+      const bytes = new Uint8Array(buf); let bin = "";
+      for (let i = 0; i < bytes.length; i += 8192)
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+      const player = ensurePlayer(); player._online = false;
+      player.src = "data:audio/mpeg;base64," + btoa(bin);
+      player.playbackRate = slow ? 0.65 : 1; player.preservesPitch = true;
+      soundDiag("element", key + " data-uri play");
+      return player.play();
+    }).then(() => { if (token === playToken) soundDiag("playing", key + " data-uri"); })
+      .catch((e2) => { if (token === playToken) { soundDiag("data-uri failed", (e2 && e2.name) || String(e2)); recordedVoiceFail(key); } });
   });
 }
 /* STANDING RULE (confirmed 2026-12-26): the recorded bundle voice
@@ -9237,6 +9302,7 @@ function playClipElement(key, slow, clip, token) {
    cannot load or does not exist, say so honestly instead of playing a
    different Google/ResponsiveVoice/device voice. */
 function recordedVoiceFail(key) {
+  soundDiag("failed", key + " — copy this log and send it");
   stopAudio();
   toast("🔇 မူရင်းအသံ မရသေးပါ။ Original voice recording not available yet.");
 }
@@ -9285,12 +9351,14 @@ function speak(text, slow, btn) {
   if (!key) return;
   const playId = key + (slow ? "|slow" : "");
   if (playingKey === playId) { stopAudio(); return; }
-  unlockAudio(); // inside the tap: this is what lets the clip play after it loads
   stopAudio();
+  unlockAudio(); // inside the tap, after stopping: primes ctx + element
   playingKey = playId; playingBtn = btn || null;
   if (playingBtn) { playingBtn.classList.add("playing");
     playingBtn.setAttribute("aria-pressed", "true"); }
   const clip = resolveClip(key);
+  soundDiag("tap", key + (slow ? " slow" : "") + " clip=" + (clip ? clip.join("/") : "none")
+    + " bridge=" + !!window.AndroidBridge + " online=" + navigator.onLine);
   if (!clip) { recordedVoiceFail(key); return; } /* original recorded voice first; TTS only when no recording */
   playRecorded(key, slow, clip);
 }
@@ -10009,7 +10077,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -11153,15 +11221,23 @@ async function speechToTextDe(opts) {
       "Huawei Browser မှာ မိုက်ခရိုဖုန်း အသံစစ်တာ မရနိုင်ပါ။ Deutsch Lernen bei mir App (v2.0) ထဲမှာ သုံးပါ၊ သို့မဟုတ် Chrome နဲ့ ဖွင့်ပြီး စမ်းပါ။");
   return voskSpeech(opts);
 }
+function micUpdateNote() {
+  try {
+    if (window.AndroidBridge &&
+        !(window.AndroidBridge.hasPcmCapture && window.AndroidBridge.hasPcmCapture()))
+      return " (လိုချင်ရင် Speak အတွက် v2.0 APK update လုပ်လို့ရတယ်။ မလုပ်လည်း စာရိုက်သုံးလို့ရတယ်။)";
+  } catch (e) {}
+  return "";
+}
 function sttMessageMy(e) {
   if (!e) return "အသံစစ်တာ မရပါ။ ထပ်နှိပ်ပြီး ပြောပါ။";
-  if (e.code === "mic-denied") return "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ Browser setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။";
-  if (e.code === "mic-busy") return "မိုက်ခရိုဖုန်း အလုပ်ရှုပ်နေတယ်။ တခြား အသံသွင်း/ဖုန်းခေါ် App တွေပိတ်ပြီး ထပ်နှိပ်ပါ။";
+  if (e.code === "mic-denied") return "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုတယ်။ Browser setting မှာ Microphone ကို ခွင့်ပြုပြီး ထပ်နှိပ်ပါ။" + micUpdateNote();
+  if (e.code === "mic-busy") return "မိုက်ခရိုဖုန်း အလုပ်ရှုပ်နေတယ်။ တခြား အသံသွင်း/ဖုန်းခေါ် App တွေပိတ်ပြီး ထပ်နှိပ်ပါ။" + micUpdateNote();
   if (e.code === "mic-blocked") return "မိုက်ခရိုဖုန်း ဖွင့်မရသေးပါ။ ခဏစောင့်ပြီး Record ထပ်နှိပ်ပါ။ မရရင် App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။";
   if (e.code === "mic-none") return "မိုက်ခရိုဖုန်း မတွေ့ပါ။ နားကြပ်/မိုက် စစ်ပြီး ထပ်နှိပ်ပါ။";
   if (e.code === "no-speech") return "အသံ မကြားရပါ။ ဖုန်းကို နီးနီးထားပြီး ကျယ်ကျယ် ထပ်ပြောပါ။";
   if (e.code === "model-download" || e.code === "model-timeout") return "အသံစစ်ဆေးမှု ဖွင့်တာ ကြာလွန်းတယ်။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။";
-  if (e.code === "no-audio") return "မိုက်ခရိုဖုန်းက အသံ မဖမ်းမိပါ။ App setting မှာ Microphone Allow စစ်ပြီး App ပိတ်ပြန်ဖွင့်ကာ ထပ်စမ်းပါ။";
+  if (e.code === "no-audio") return "မိုက်ခရိုဖုန်းက အသံ မဖမ်းမိပါ။ App setting မှာ Microphone Allow စစ်ပြီး App ပိတ်ပြန်ဖွင့်ကာ ထပ်စမ်းပါ။" + micUpdateNote();
   if (e.code === "upload-failed" || e.code === "upload-too-big") return e.message;
   if (e.code === "stopped") return "ရပ်လိုက်ပြီ။ ထပ်စစ်ချင်ရင် ခလုတ် ထပ်နှိပ်ပါ။";
   return e.message && /[က-႟]/.test(e.message) ? e.message
@@ -24618,30 +24694,9 @@ render();
     setTimeout(() => { if (btn) btn.innerText = "Update လုပ်မယ် · Update"; }, 4000);
     location.href = "https://lernen-update.nyihtut6667.workers.dev/Deutsch.Lernen.bei.mir.v2.0.apk";
   };
-  let needsV19 = false;
-  try {
-    /* v2.0 update prompt: any installed app without native PCM mic
-       capture (v1.9 and older) — voice needs the new native bridge.
-       Website/browser and v2.0 (hasPcmCapture) never see it. */
-    needsV19 = !!window.AndroidBridge &&
-      !(window.AndroidBridge.hasPcmCapture && window.AndroidBridge.hasPcmCapture());
-  } catch (e) { needsV19 = !!window.AndroidBridge; }
-  if (needsV19) {
-    /* Force alarm (2026-12-26): old Application only. The earlier 24h
-       dismiss hid it after one tap on X, so Nyi never saw it again.
-       Show on every open and again when the app returns to front;
-       X only hides it for this view. Website/browser/v1.9 never see it. */
-    const showV19 = () => showUpdateBar(
-      "<strong>အသံ (Mic) အလုပ်ဖြစ်ဖို့ v2.0 update လုပ်ပါ။</strong>",
-      window.__v19ApkUrl ? "Install လုပ်မယ် · Install" : "Update လုပ်မယ် · Update",
-      (e) => { window.downloadV19(e.currentTarget); },
-      () => {}
-    );
-    showV19(); setInterval(showV19, 15000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(showV19, 400); });
-    window.addEventListener("pageshow", () => setTimeout(showV19, 400));
-    window.addEventListener("focus", () => setTimeout(showV19, 400));
-  }
+  /* No intrusive update card: content auto-syncs silently. The
+     optional native-mic APK (v2.0) is only mentioned as a small
+     note inside Speak when the mic actually fails (sttMessageMy). */
   let dismissed = "";
   try { dismissed = localStorage.getItem("lernen-update-dismissed") || ""; } catch (e) {}
   let lastCheck = 0;
