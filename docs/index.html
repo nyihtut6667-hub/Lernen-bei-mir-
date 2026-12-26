@@ -8227,6 +8227,27 @@ function resolveClip(key) {
     for (const a of ["der", "die", "das"]) candidates.push(a + " " + cap, a + " " + bare);
   }
   for (const c of candidates) if (AUDIO[c]) return AUDIO[c];
+  /* Alias: recordings are keyed by full form ("die Adresse, die
+     Adressen.") but buttons also ask for "die Adresse" / "Adresse".
+     Map first segment, bare noun and plural segment to that clip. */
+  if (!window.__audioAlias) {
+    window.__audioAlias = {};
+    for (const k of Object.keys(AUDIO)) {
+      const clean = k.replace(/[.!?]+$/, "");
+      const parts = clean.split(", ");
+      const forms = [parts[0], clean, clean.split(". ")[0]];
+      if (parts[1]) forms.push(parts[1]);
+      const m = parts[0].match(/^(?:der|die|das) (.+)$/);
+      if (m) forms.push(m[1]);
+      for (const f of forms) if (!(f in window.__audioAlias)) window.__audioAlias[f] = AUDIO[k];
+    }
+  }
+  for (const c of [key, bare, cap, low]) if (window.__audioAlias[c]) return window.__audioAlias[c];
+  /* Full noun/verb form missing: fall back to singular/plural/infinitive clip */
+  const seg = bare.split(", ")[0].split(". ")[0];
+  const segBare = seg.replace(/^(?:der|die|das) /, "");
+  for (const c of [seg, seg + ".", segBare, bare.split(", ")[1] || ""]) if (c && AUDIO[c]) return AUDIO[c];
+  if (window.__audioAlias[seg] || window.__audioAlias[segBare]) return window.__audioAlias[seg] || window.__audioAlias[segBare];
   return null;
 }
 function speak(text, slow, btn) {
@@ -8957,7 +8978,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice4-v19alarm5";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm5";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
