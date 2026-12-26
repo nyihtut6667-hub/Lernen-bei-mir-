@@ -1968,6 +1968,30 @@ html[data-theme="light"] .vw-mistakes li{border-top-color:#cfe0de}
 .pron-quiz-opt.sel-ok{border-color:var(--accent);background:var(--accent-soft)}
 .pron-quiz-opt.sel-no{border-color:#e5484d}
 
+
+/* Artikel Checker: one box, instant big answer */
+.artikel-card{margin:12px 0;padding:16px;border:1px solid var(--border);border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}
+.artikel-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.artikel-title{font-size:1.05rem;font-weight:900}.artikel-hint{color:var(--dim);font-size:.9rem;margin-top:2px}
+.artikel-answer{margin-top:12px;padding:18px 14px;border-radius:18px;text-align:center;border:1px solid var(--border)}
+.artikel-answer.der{background:var(--der-bg)}.artikel-answer.die{background:var(--die-bg)}.artikel-answer.das{background:var(--das-bg)}
+.artikel-big{font-size:clamp(2.2rem,11vw,3.6rem);line-height:1.05;font-weight:950;letter-spacing:-.03em;overflow-wrap:anywhere}
+.artikel-big .art-der{color:var(--der)}.artikel-big .art-die{color:var(--die)}.artikel-big .art-das{color:var(--das)}
+.artikel-plural{font-size:1.15rem;font-weight:800;margin-top:8px}.artikel-mean{font-size:1.08rem;margin-top:6px}
+.artikel-actions{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.artikel-actions .btn{min-height:46px;padding:0 18px;border-radius:999px;font-weight:850}
+.artikel-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+@media(min-width:640px){.artikel-grid{grid-template-columns:1fr 1fr}}
+.artikel-box{padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--surface2);font-size:1rem;line-height:1.45}
+.artikel-box b{display:block;margin-bottom:4px}.artikel-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.artikel-chip{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 12px;font-weight:800;cursor:pointer}
+.artikel-quiz{margin-top:12px;padding:14px;border:1px dashed var(--border);border-radius:18px;text-align:center}
+.artikel-quiz-word{font-size:1.7rem;font-weight:950;margin:6px 0 10px}
+.artikel-quiz-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.artikel-quiz-btns button{min-height:52px;border-radius:14px;border:2px solid var(--border);background:var(--surface);font-size:1.15rem;font-weight:950;cursor:pointer}
+.artikel-quiz-btns button[data-artikel-quiz="der"]{color:var(--der)}.artikel-quiz-btns button[data-artikel-quiz="die"]{color:var(--die)}.artikel-quiz-btns button[data-artikel-quiz="das"]{color:var(--das)}
+.artikel-quiz-btns button.right{background:var(--good-bg);border-color:var(--good)}.artikel-quiz-btns button.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.artikel-empty{margin-top:12px;padding:14px;border-radius:16px;background:var(--surface2);color:var(--dim);text-align:center;font-size:1rem}
 </style>
 </head>
 <body>
@@ -9672,7 +9696,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -10165,6 +10189,67 @@ function pcmToWavUrl(chunks, sampleRate) {
   }
   return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
 }
+
+function pcmToWavBlob(chunks, sampleRate) {
+  let total = 0;
+  for (const c of chunks) total += c.length;
+  const buf = new ArrayBuffer(44 + total * 2);
+  const v = new DataView(buf);
+  const wstr = (off, str) => { for (let i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i)); };
+  wstr(0, "RIFF"); v.setUint32(4, 36 + total * 2, true); wstr(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  wstr(36, "data"); v.setUint32(40, total * 2, true);
+  let off = 44;
+  for (const c of chunks) for (let i = 0; i < c.length; i++) {
+    const x = Math.max(-1, Math.min(1, c[i]));
+    v.setInt16(off, x < 0 ? x * 0x8000 : x * 0x7fff, true); off += 2;
+  }
+  return new Blob([buf], { type: "audio/wav" });
+}
+function diag(opts, step, detail) {
+  try { if (opts && opts.onDiag) opts.onDiag(step, detail || ""); } catch (e) {}
+  try {
+    window.__voiceDiag = window.__voiceDiag || {};
+    (window.__voiceDiag.steps = window.__voiceDiag.steps || [])
+      .push(step + (detail ? ": " + detail : ""));
+  } catch (e) {}
+}
+/* Last-resort transcription: the recorded WAV goes to our own Worker
+   (only when the learner left Online AI on). Never silent: every
+   failure returns a named error the UI shows in Burmese. */
+async function transcribeViaWorker(pcmChunks, sampleRate, opts) {
+  diag(opts, "worker-transcribe", "sending wav");
+  const blob = pcmToWavBlob(pcmChunks, sampleRate);
+  if (blob.size > 4 * 1024 * 1024)
+    throw sttError("upload-too-big", "အသံဖိုင် ကြီးလွန်းတယ်။ တိုတိုပြောပြီး ထပ်စမ်းပါ။");
+  const b64 = await new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).split(",")[1] || "");
+    fr.onerror = () => reject(sttError("upload-failed", "အသံဖိုင် ပြင်မရပါ။"));
+    fr.readAsDataURL(blob);
+  });
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 45000);
+  let r;
+  try {
+    r = await fetch("https://lernen-ai.nyihtut6667.workers.dev/transcribe", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ audio_b64: b64, format: "wav", lang: "de" }),
+      signal: ctl.signal });
+  } catch (e) {
+    throw sttError("upload-failed",
+      "Online အသံစစ်ဆေးမှု မရပါ။ Internet စစ်ပြီး ထပ်စမ်းပါ။");
+  } finally { clearTimeout(timer); }
+  const d = await r.json().catch(() => null);
+  diag(opts, "worker-transcribe", "http " + r.status);
+  const text = d && String(d.text || "").trim();
+  if (!r.ok || !text)
+    throw sttError("upload-failed",
+      "Online အသံစစ်ဆေးမှု မရသေးပါ (" + r.status + ")။ ထပ်စမ်းပါ သို့မဟုတ် စာရိုက်ပို့ပါ။");
+  return text;
+}
 function nativeSpeech(opts) {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -10259,15 +10344,20 @@ function webSpeech(opts) {
   });
 }
 async function voskSpeech(opts) {
-  const model = await loadVoskModel(opts.onStatus);
-  if (opts.isStopped && opts.isStopped()) throw sttError("stopped", "stopped");
+  /* aivoicefix2 (Huawei): open the microphone FIRST, inside the tap,
+     and buffer PCM while the 46 MB model loads in parallel. Before,
+     the model loaded first: on Huawei WebView that could hang for a
+     long time, the mic never opened, and speaking did nothing.
+     Every stage reports to opts.onDiag so failure is never silent. */
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
     throw sttError("unsupported", "ဒီဖုန်းမှာ မိုက်ခရိုဖုန်း မရပါ။");
+  diag(opts, "mic", "requesting");
   let stream;
   try {
     stream = await getMicStream({ audio: {
       echoCancellation: true, noiseSuppression: true } });
   } catch (e) {
+    diag(opts, "mic", "error " + ((e && e.name) || "unknown"));
     const name = e && e.name;
     if (name === "NotReadableError" || name === "AbortError")
       throw sttError("mic-busy", "မိုက်ခရိုဖုန်း အလုပ်ရှုပ်နေတယ်။ တခြား အသံသွင်း/ဖုန်းခေါ် App တွေပိတ်ပြီး ထပ်နှိပ်ပါ။");
@@ -10277,28 +10367,33 @@ async function voskSpeech(opts) {
       throw sttError("mic-denied", "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် မရပါ။ App setting မှာ Microphone ကို Allow လုပ်ထားမထား စစ်ပြီး ထပ်နှိပ်ပါ။");
     throw sttError("mic-blocked", "မိုက်ခရိုဖုန်း ဖွင့်မရသေးပါ။ ခဏစောင့်ပြီး Record ထပ်နှိပ်ပါ။ မရရင် App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။");
   }
+  const track = stream.getAudioTracks && stream.getAudioTracks()[0];
+  diag(opts, "mic", "open " + (track ? track.readyState : "?"));
   const AC = window.AudioContext || window.webkitAudioContext;
   const ctx = new AC();
   if (ctx.resume) { try { await ctx.resume(); } catch (e) {} }
-  const rec = new model.KaldiRecognizer(ctx.sampleRate);
-  const finals = []; let partial = "";
-  rec.on("result", m => {
-    const t = m && m.result && m.result.text;
-    if (t) { finals.push(t); partial = ""; }
-  });
-  rec.on("partialresult", m => {
-    partial = (m && m.result && m.result.partial) || "";
-    if (opts.onPartial) opts.onPartial((finals.join(" ") + " " + partial).trim());
-  });
+  diag(opts, "audio", ctx.state + " " + ctx.sampleRate + "Hz");
   const source = ctx.createMediaStreamSource(stream);
   const proc = ctx.createScriptProcessor(4096, 1, 1);
   const mute = ctx.createGain(); mute.gain.value = 0;
   const pcm = [];
   const started = Date.now();
   let heardVoice = false, lastVoiceAt = Date.now(), stopped = false;
+  let maxRms = 0, chunksSeen = 0;
   const maxMs = opts.maxMs || 15000;
   const silenceMs = opts.silenceMs || 1800;
   if (opts.onStatus) opts.onStatus("နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ။ (ဖုန်းထဲမှာပဲ စစ်တယ်၊ အသံ အပြင် မပို့ပါ)", "listening");
+  /* Model loads in parallel; buffered PCM is fed once it is ready. */
+  diag(opts, "model", "loading");
+  let modelError = null;
+  const modelPromise = Promise.race([
+    loadVoskModel(opts.onStatus),
+    new Promise((_, reject) => setTimeout(() =>
+      reject(sttError("model-timeout", "model timeout")), 60000)),
+  ]).then(m => { diag(opts, "model", "ready"); return m; })
+    .catch(e => { modelError = e;
+      diag(opts, "model", "error " + ((e && (e.code || e.name)) || "unknown"));
+      return null; });
   return await new Promise((resolve, reject) => {
     let timer = null;
     const finish = async () => {
@@ -10306,34 +10401,63 @@ async function voskSpeech(opts) {
       if (timer) clearInterval(timer);
       try { proc.disconnect(); source.disconnect(); } catch (e) {}
       stream.getTracks().forEach(t => t.stop()); unregisterMicStream(stream);
-      try { rec.retrieveFinalResult(); } catch (e) {}
-      await new Promise(r => setTimeout(r, 800));
-      try { rec.remove(); } catch (e) {}
-      try { await ctx.close(); } catch (e) {}
-      const text = (finals.join(" ") + " " + partial).replace(/\s+/g, " ").trim();
+      diag(opts, "record", chunksSeen + " chunks, maxLevel " +
+        maxRms.toFixed(3) + ", voice " + (heardVoice ? "yes" : "no"));
       const seconds = Math.max(1, (Date.now() - started) / 1000);
-      if (!text) {
-        reject(sttError("no-speech",
-          "အသံ မကြားရပါ။ ဖုန်းကို နီးနီးထားပြီး ကျယ်ကျယ် ထပ်ပြောပါ။"));
-        return;
+      const audioUrl = opts.keepAudio ? pcmToWavUrl(pcm, ctx.sampleRate) : null;
+      const fail = async err => {
+        try { await ctx.close(); } catch (e) {}
+        err.pcm = pcm; err.sampleRate = ctx.sampleRate;
+        err.heardVoice = heardVoice; err.audioUrl = audioUrl;
+        err.seconds = seconds;
+        reject(err);
+      };
+      if (!chunksSeen || maxRms < 0.002) {
+        diag(opts, "result", "no audio captured");
+        return fail(sttError("no-audio",
+          "မိုက်ခရိုဖုန်းက အသံ မဖမ်းမိပါ။ App setting မှာ Microphone Allow ရှိမရှိ စစ်ပြီး App ကို ပိတ်ပြန်ဖွင့်ကာ ထပ်စမ်းပါ။"));
       }
-      resolve({ text, engine: "on-device", seconds,
-        audioUrl: opts.keepAudio ? pcmToWavUrl(pcm, ctx.sampleRate) : null });
+      const model = await modelPromise;
+      if (!model) {
+        diag(opts, "result", "model unavailable");
+        return fail(modelError || sttError("model-download",
+          "အသံစစ်ဆေးမှု ဖွင့်မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။"));
+      }
+      if (opts.onStatus) opts.onStatus("အသံကို စာပြောင်းနေတယ်။ ခဏစောင့်ပါ။", "preparing");
+      let text = "";
+      try {
+        text = await transcribePcmChunks(pcm, ctx.sampleRate, null);
+      } catch (e) {
+        diag(opts, "result", "transcribe error " + ((e && e.code) || ""));
+        return fail(e);
+      }
+      try { await ctx.close(); } catch (e) {}
+      diag(opts, "result", text ? "transcript ok" : "empty transcript");
+      if (!text) {
+        const err = sttError("no-speech",
+          "အသံ မကြားရပါ။ ဖုန်းကို နီးနီးထားပြီး ကျယ်ကျယ် ထပ်ပြောပါ။");
+        err.pcm = pcm; err.sampleRate = ctx.sampleRate;
+        err.heardVoice = heardVoice; err.audioUrl = audioUrl;
+        err.seconds = seconds;
+        reject(err); return;
+      }
+      resolve({ text, engine: "on-device", seconds, audioUrl });
     };
     const cleanup = () => { finish(); };
     window.__micCleanups.add(cleanup);
-    const origFinish = finish;
     if (opts.registerStop) opts.registerStop(cleanup);
     proc.onaudioprocess = e => {
       const data = e.inputBuffer.getChannelData(0);
       const copy = new Float32Array(data);
-      if (opts.keepAudio) pcm.push(copy);
+      pcm.push(copy); chunksSeen++;
       let sum = 0;
       for (let i = 0; i < data.length; i += 4) sum += data[i] * data[i];
       const rms = Math.sqrt(sum / (data.length / 4));
+      if (rms > maxRms) maxRms = rms;
       if (rms > 0.018) { heardVoice = true; lastVoiceAt = Date.now(); }
       if (opts.onLevel) opts.onLevel(rms, (Date.now() - started) / 1000);
-      try { rec.acceptWaveformFloat(copy, ctx.sampleRate); } catch (err) {}
+      if (opts.onPartial && heardVoice && chunksSeen % 12 === 0)
+        opts.onPartial("🎙 …");
     };
     source.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
     timer = setInterval(() => {
@@ -10372,15 +10496,31 @@ async function speechToTextDe(opts) {
     try { return await voskSpeech(opts); }
     catch (e) {
       window.__voiceDiag.voskError = (e && (e.code || e.name)) || "unknown";
-      /* WebView mic can report busy while Android itself can record:
-         try the native bridge once before telling the learner the
-         microphone is busy. Never after the learner pressed Stop. */
-      if (!stopPressed && window.AndroidBridge &&
-          window.AndroidBridge.startRecognition && e &&
-          (e.code === "mic-busy" || e.code === "mic-denied")) {
+      diag(opts, "fallback", "vosk failed " + window.__voiceDiag.voskError);
+      if (stopPressed) throw e;
+      /* 1) Recorded audio exists but on-device model/transcript
+         failed: Worker transcription (Online AI on only). */
+      if (opts.allowUpload && e && e.pcm && e.pcm.length && e.heardVoice) {
+        try {
+          if (opts.onStatus) opts.onStatus(
+            "ဖုန်းထဲက စစ်တာ မရလို့ Online နဲ့ စာပြောင်းနေတယ်။ ခဏစောင့်ပါ။", "preparing");
+          const text = await transcribeViaWorker(e.pcm, e.sampleRate, opts);
+          return { text, engine: "online", seconds: e.seconds || 1,
+                   audioUrl: e.audioUrl || null };
+        } catch (e2) { diag(opts, "fallback", "worker failed " +
+          ((e2 && e2.code) || "")); }
+      }
+      /* 2) Native Android recognizer once (mic busy/denied in WebView,
+         or model failure). Never after the learner pressed Stop. */
+      if (window.AndroidBridge && window.AndroidBridge.startRecognition &&
+          e && ["mic-busy", "mic-denied", "model-download",
+                "model-timeout", "no-audio"].includes(e.code)) {
         releaseAllMic();
         await new Promise(r => setTimeout(r, 600));
         window.__voiceDiag.fallback = "native";
+        diag(opts, "fallback", "native bridge");
+        if (opts.onStatus) opts.onStatus(
+          "ဖုန်း အသံဝန်ဆောင်မှုနဲ့ ထပ်စမ်းမယ်။ ဂျာမန်လို ထပ်ပြောပါ။", "listening");
         return nativeSpeech(opts);
       }
       throw e;
@@ -10417,7 +10557,9 @@ function sttMessageMy(e) {
   if (e.code === "mic-blocked") return "မိုက်ခရိုဖုန်း ဖွင့်မရသေးပါ။ ခဏစောင့်ပြီး Record ထပ်နှိပ်ပါ။ မရရင် App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။";
   if (e.code === "mic-none") return "မိုက်ခရိုဖုန်း မတွေ့ပါ။ နားကြပ်/မိုက် စစ်ပြီး ထပ်နှိပ်ပါ။";
   if (e.code === "no-speech") return "အသံ မကြားရပါ။ ဖုန်းကို နီးနီးထားပြီး ကျယ်ကျယ် ထပ်ပြောပါ။";
-  if (e.code === "model-download") return "အသံစစ်ဆေးမှု ဒေါင်းလုဒ် မရပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။";
+  if (e.code === "model-download" || e.code === "model-timeout") return "အသံစစ်ဆေးမှု ဖွင့်တာ ကြာလွန်းတယ်။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။";
+  if (e.code === "no-audio") return "မိုက်ခရိုဖုန်းက အသံ မဖမ်းမိပါ။ App setting မှာ Microphone Allow စစ်ပြီး App ပိတ်ပြန်ဖွင့်ကာ ထပ်စမ်းပါ။";
+  if (e.code === "upload-failed" || e.code === "upload-too-big") return e.message;
   if (e.code === "stopped") return "ရပ်လိုက်ပြီ။ ထပ်စစ်ချင်ရင် ခလုတ် ထပ်နှိပ်ပါ။";
   return e.message && /[က-႟]/.test(e.message) ? e.message
     : "အသံစစ်တာ မရပါ။ ထပ်နှိပ်ပြီး ပြောပါ။";
@@ -16738,6 +16880,201 @@ async function loadOpenSentences() {
   if (dictUiRefresh) dictUiRefresh();
 }
 
+
+/* ===== Artikel Checker: type noun, instant big answer =====
+   One existing search box in Dict and Words. Offline curated/course
+   and open dictionary first. Online AI only for a missing noun, only
+   when Online AI is on, clearly labelled and never presented as a
+   dictionary fact. Own clean design, no copied site content. */
+const ARTIKEL_EXTRA=[
+ {de:"Husten",article:"der",en:"cough",my:"ချောင်းဆိုးခြင်း",plural:"die Husten (selten)",ex:"Ich habe starken Husten.",exEn:"I have a bad cough.",level:"A2"},
+ {de:"Apfel",article:"der",en:"apple",my:"ပန်းသီး",plural:"die Äpfel",ex:"Ich esse einen Apfel.",exEn:"I am eating an apple.",level:"A1"},
+ {de:"Tasche",article:"die",en:"bag",my:"အိတ်",plural:"die Taschen",ex:"Meine Tasche ist schwer.",exEn:"My bag is heavy.",level:"A1"},
+ {de:"Mädchen",article:"das",en:"girl",my:"မိန်းကလေး",plural:"die Mädchen",ex:"Das Mädchen lernt Deutsch.",exEn:"The girl is learning German.",level:"A1"},
+ {de:"Zeitung",article:"die",en:"newspaper",my:"သတင်းစာ",plural:"die Zeitungen",ex:"Ich lese die Zeitung.",exEn:"I read the newspaper.",level:"A1"},
+ {de:"Freiheit",article:"die",en:"freedom",my:"လွတ်လပ်မှု",plural:"die Freiheiten",ex:"Freiheit ist wichtig.",exEn:"Freedom is important.",level:"B1"},
+ {de:"Möglichkeit",article:"die",en:"possibility",my:"ဖြစ်နိုင်ခြေ",plural:"die Möglichkeiten",ex:"Es gibt eine Möglichkeit.",exEn:"There is a possibility.",level:"B1"},
+ {de:"Freundschaft",article:"die",en:"friendship",my:"ခင်မင်ရင်းနှီးမှု",plural:"die Freundschaften",ex:"Freundschaft braucht Zeit.",exEn:"Friendship needs time.",level:"A2"},
+ {de:"Station",article:"die",en:"station",my:"ဘူတာ / စခန်း",plural:"die Stationen",ex:"Die Station ist nah.",exEn:"The station is near.",level:"A2"},
+ {de:"Lehrerin",article:"die",en:"teacher (female)",my:"ဆရာမ",plural:"die Lehrerinnen",ex:"Die Lehrerin erklärt die Regel.",exEn:"The teacher explains the rule.",level:"A1"},
+ {de:"Termin",article:"der",en:"appointment",my:"ချိန်းဆိုချက်",plural:"die Termine",ex:"Ich habe einen Termin.",exEn:"I have an appointment.",level:"A1"},
+ {de:"Bäckerei",article:"die",en:"bakery",my:"မုန့်ဆိုင်",plural:"die Bäckereien",ex:"Die Bäckerei ist offen.",exEn:"The bakery is open.",level:"A1"},
+ {de:"Brötchen",article:"das",en:"bread roll",my:"ပေါင်မုန့်လုံး",plural:"die Brötchen",ex:"Ich kaufe ein Brötchen.",exEn:"I buy a bread roll.",level:"A1"},
+ {de:"Dokument",article:"das",en:"document",my:"စာရွက်စာတမ်း",plural:"die Dokumente",ex:"Das Dokument ist wichtig.",exEn:"The document is important.",level:"A2"},
+ {de:"Zentrum",article:"das",en:"centre",my:"ဗဟိုဌာန / အလယ်ပိုင်း",plural:"die Zentren",ex:"Das Zentrum ist nah.",exEn:"The centre is near.",level:"A2"},
+ {de:"Ergebnis",article:"das",en:"result",my:"ရလဒ်",plural:"die Ergebnisse",ex:"Das Ergebnis ist gut.",exEn:"The result is good.",level:"B1"},
+ {de:"Lehrling",article:"der",en:"apprentice",my:"အလုပ်သင်",plural:"die Lehrlinge",ex:"Der Lehrling lernt schnell.",exEn:"The apprentice learns quickly.",level:"B1"},
+ {de:"Tourismus",article:"der",en:"tourism",my:"ခရီးသွားလုပ်ငန်း",plural:"kein Plural",ex:"Tourismus ist wichtig für die Stadt.",exEn:"Tourism is important for the city.",level:"B1"},
+ {de:"Motor",article:"der",en:"engine / motor",my:"မော်တာ / အင်ဂျင်",plural:"die Motoren",ex:"Der Motor ist laut.",exEn:"The engine is loud.",level:"B1"}
+].map((e,i)=>({...e,id:"artikel-extra-"+i,kind:"noun",word:{de:e.de,article:e.article,en:e.en,my:e.my,plural:e.plural},_bare:dictNorm(e.de),_full:dictNorm(e.article+" "+e.de),rank:-10}));
+let ARTIKEL_ONLINE={key:"",state:"idle",entry:null};
+let ARTIKEL_QUIZ={i:0,score:0,total:0,answered:"",pool:null};
+function artikelCleanQuery(q){
+ return dictNorm(String(q||"").trim().replace(/^(der|die|das)\s+/i,""));
+}
+function artikelPool(){
+ const seen=new Set(),out=[];
+ for(const e of ARTIKEL_EXTRA.concat(dictEntries())){
+  if(!e.article||!["der","die","das"].includes(e.article))continue;
+  if(e.kind&&e.kind!=="noun")continue;
+  const k=e.article+"|"+dictNorm(e.de); if(seen.has(k))continue; seen.add(k); out.push(e);
+ }
+ return out;
+}
+function artikelMatches(q){
+ const n=artikelCleanQuery(q); if(!n)return[];
+ const lq=looseDe(n),pool=artikelPool();
+ let exact=pool.filter(e=>e._bare===n||looseDe(e._bare)===lq);
+ if(exact.length)return exact.slice(0,3);
+ if(n.length<3)return[];
+ return pool.filter(e=>e._bare.startsWith(n)||looseDe(e._bare).startsWith(lq))
+  .sort((a,b)=>(a.rank||0)-(b.rank||0)||a.de.length-b.de.length).slice(0,3);
+}
+function artikelRule(e){
+ const w=e.de.toLowerCase();
+ const rules=[
+  ["die",["ung","heit","keit","schaft","tion","sion","tät","ei"],"အဆုံးသတ် -ung / -heit / -keit / -schaft / -tion / -ei ဆိုရင် အများအားဖြင့် die ပါ။","Nouns ending in -ung, -heit, -keit, -schaft, -tion or -ei are usually die."],
+  ["das",["chen","lein"],"အဆုံးသတ် -chen / -lein ဆိုရင် das ပါ။ လူဖြစ်လည်း das ဖြစ်နိုင်ပါတယ် (das Mädchen)။","Nouns ending in -chen or -lein are das, even for a person (das Mädchen)."],
+  ["das",["ment","um"],"အဆုံးသတ် -ment / -um ဆိုရင် အများအားဖြင့် das ပါ။","Nouns ending in -ment or -um are usually das."],
+  ["der",["ling","ismus","or"],"အဆုံးသတ် -ling / -ismus / -or ဆိုရင် အများအားဖြင့် der ပါ။","Nouns ending in -ling, -ismus or -or are usually der."],
+  ["die",["in"],"အမျိုးသမီး လူအမည်မှာ -in ဆိုရင် die ပါ။ ဒါပေမယ့် der Termin လို ခြွင်းချက် ရှိပါတယ်။","Female person nouns ending in -in are die. Watch exceptions like der Termin."],
+  ["der",["er"],"လူ သို့မဟုတ် ကိရိယာအမည်မှာ -er ဆိုရင် der များပါတယ်။ ဒါပေမယ့် အားလုံး မဟုတ်ပါ။","Many person and tool nouns ending in -er are der, but not all."]
+ ];
+ for(const [art,ends,my,en] of rules){
+  const end=ends.find(x=>w.endsWith(x)&&w.length>x.length+1);
+  if(end)return{art,end,my,en,match:art===e.article};
+ }
+ return{art:e.article,end:"",match:true,
+  my:"ဒီစကားလုံးအတွက် အဆုံးသတ် စည်းမျဉ်း မရှင်းပါ။ article နဲ့ အတူ တွဲမှတ်ပါ ("+e.article+" "+e.de+")။",
+  en:"No clear ending rule here. Learn it together with its article ("+e.article+" "+e.de+")."};
+}
+function artikelSimilar(e){
+ const suffix=e.de.toLowerCase().slice(-4),pool=artikelPool();
+ let same=pool.filter(x=>x.de!==e.de&&x.article===e.article&&x.de.toLowerCase().endsWith(suffix));
+ if(same.length<4)same=same.concat(pool.filter(x=>x.de!==e.de&&x.article===e.article&&x.my&&!same.includes(x)));
+ return same.slice(0,6);
+}
+function artikelPlural(e){
+ return (e.word&&e.word.plural)||e.plural||"";
+}
+function artikelAnswerHtml(e,online){
+ const plural=artikelPlural(e),rule=artikelRule(e),sim=artikelSimilar(e);
+ const ex=e.ex||("Das ist "+e.article+" "+e.de+".");
+ const exEn=e.exEn||"";
+ return '<div class="artikel-answer '+e.article+'" data-artikel-answer="'+e.article+' '+esc(e.de)+'">'+
+  '<div class="artikel-big font-de"><span class="art-'+e.article+'">'+e.article+'</span> '+esc(e.de)+'</div>'+
+  '<div class="artikel-plural font-de">Plural: '+esc(plural||"မသိရသေးပါ (not shown)")+'</div>'+
+  '<div class="artikel-mean">'+(e.my?esc(e.my)+" · ":"")+esc(e.en||"")+'</div>'+
+  (online?'<div class="small muted">✦ Online AI check (အွန်လိုင်း စစ်ဆေးမှု) · စာလုံးပေါင်း ပြန်စစ်ပါ</div>':'')+
+  '<div class="artikel-actions"><button type="button" class="btn primary" data-artikel-listen="'+esc(e.article+" "+e.de)+'">▶ Listen</button>'+
+  '<button type="button" class="btn" data-artikel-slow="'+esc(e.article+" "+e.de)+'">Slow</button></div></div>'+
+  '<div class="artikel-grid"><div class="artikel-box"><b>ဥပမာ · Example</b><span class="font-de">'+esc(ex)+'</span>'+
+  (exEn?'<br><span class="muted">'+esc(exEn)+'</span>':'')+'</div>'+
+  '<div class="artikel-box"><b>ဘာကြောင့် '+e.article+' လဲ? · Why '+e.article+'?</b>'+esc(rule.my)+'<br><span class="muted">'+esc(rule.en)+'</span>'+
+  (!rule.match?'<br><b>ခြွင်းချက် · Exception:</b> ဒီစကားလုံးကို '+e.article+' '+esc(e.de)+' လို့ တွဲမှတ်ပါ။':'')+'</div></div>'+
+  (sim.length?'<div class="artikel-box" style="margin-top:10px"><b>ဆင်တူစကားလုံး · Similar words</b><div class="artikel-chips">'+
+   sim.map(x=>'<button type="button" class="artikel-chip" data-artikel-word="'+esc(x.de)+'"><span class="art-'+x.article+'">'+x.article+'</span> '+esc(x.de)+'</button>').join("")+'</div></div>':"");
+}
+function artikelQuizPool(){
+ if(!ARTIKEL_QUIZ.pool){
+  const pool=artikelPool().filter(e=>e.my&&e.en&&e.de.length>2);
+  ARTIKEL_QUIZ.pool=pool.filter((_,i)=>i%Math.max(1,Math.floor(pool.length/36))===0).slice(0,36);
+ }
+ return ARTIKEL_QUIZ.pool;
+}
+function artikelQuizHtml(){
+ const pool=artikelQuizPool(); if(!pool.length)return"";
+ const e=pool[ARTIKEL_QUIZ.i%pool.length],done=!!ARTIKEL_QUIZ.answered;
+ return '<div class="artikel-quiz" data-artikel-quiz-box><div class="small muted">Artikel Quiz · der / die / das ရွေးပါ · Score '+ARTIKEL_QUIZ.score+'/'+ARTIKEL_QUIZ.total+'</div>'+
+ '<div class="artikel-quiz-word font-de">___ '+esc(e.de)+'</div><div class="muted">'+esc(e.my)+' · '+esc(e.en)+'</div>'+
+ '<div class="artikel-quiz-btns" style="margin-top:10px">'+["der","die","das"].map(a=>{
+   const cls=done?(a===e.article?"right":(a===ARTIKEL_QUIZ.answered?"wrong":"")):"";
+   return '<button type="button" class="'+cls+'" data-artikel-quiz="'+a+'" '+(done?"disabled":"")+'>'+a+'</button>';
+ }).join("")+'</div>'+
+ (done?'<div style="margin-top:10px;font-weight:850">'+(ARTIKEL_QUIZ.answered===e.article?"မှန်ပါတယ် ✓ Correct":"မမှန်ပါ။ အဖြေမှန်: "+e.article+" "+esc(e.de))+
+ '</div><button type="button" class="btn primary" data-artikel-next style="margin-top:8px;min-height:44px;border-radius:999px">နောက်တစ်ခု · Next</button>':"")+'</div>';
+}
+function artikelCheckerHtml(query){
+ const q=String(query||"").trim(),matches=artikelMatches(q);
+ let body="";
+ if(!q){
+  body='<div class="artikel-empty">နာမ်တစ်လုံး ရိုက်ထည့်ပါ။ အဖြေ ချက်ချင်း ပြပါမယ်။<br>Type a noun. The answer appears instantly.</div>'+
+   '<div class="artikel-chips" style="justify-content:center">'+["Husten","Tasche","Apfel","Zeitung"].map(w=>'<button type="button" class="artikel-chip" data-artikel-word="'+w+'">'+w+'</button>').join("")+'</div>';
+ }else if(matches.length){
+  body=matches.map(e=>artikelAnswerHtml(e,false)).join("");
+ }else if(ARTIKEL_ONLINE.key===artikelCleanQuery(q)&&ARTIKEL_ONLINE.state==="loading"){
+  body='<div class="artikel-empty">အွန်လိုင်းမှာ စစ်နေပါတယ်… Checking online…</div>';
+ }else if(ARTIKEL_ONLINE.key===artikelCleanQuery(q)&&ARTIKEL_ONLINE.entry){
+  body=artikelAnswerHtml(ARTIKEL_ONLINE.entry,true);
+ }else{
+  const canOnline=typeof aiOnlineEnabled==="function"&&aiOnlineEnabled()&&navigator.onLine;
+  body='<div class="artikel-empty">ဒီနာမ်ကို offline စာရင်းမှာ မတွေ့ပါ။ စာလုံးပေါင်း စစ်ပါ။<br>Not found offline. Check the spelling.'+
+   (canOnline?'<br>Enter နှိပ်ရင် Online AI နဲ့ စစ်ပေးပါမယ်။ Press Enter for an Online AI check.':'<br>Online AI ပိတ်ထားလို့ အဖြေ မခန့်မှန်းပါ။ Online AI is off, so no guessed answer.')+'</div>';
+ }
+ return '<section class="artikel-card" data-artikel-checker aria-label="Artikel Checker">'+
+ '<div class="artikel-top"><div><div class="artikel-title">Artikel Checker · der / die / das</div>'+
+ '<div class="artikel-hint">အပေါ်က search box တစ်ခုတည်းမှာ နာမ် ရိုက်ပါ · Type in the search box above</div></div>'+
+ '<div aria-hidden="true" style="font-weight:950"><span class="art-der">der</span> <span class="art-die">die</span> <span class="art-das">das</span></div></div>'+
+ body+artikelQuizHtml()+'</section>';
+}
+function artikelSpeak(text,slow){
+ if(resolveClip(text)){speak(text,slow,null);return;}
+ try{
+  if(!window.speechSynthesis){toast("🔇 အသံ မရသေးပါ။ Voice not available yet.");return;}
+  speechSynthesis.cancel(); stopAudio();
+  const u=new SpeechSynthesisUtterance(text); u.lang="de-DE"; u.rate=slow?0.62:0.92;
+  const de=(speechSynthesis.getVoices()||[]).filter(v=>/^de/i.test(v.lang||""));
+  const male=de.find(v=>/male|mann|stefan|markus|yannick|conrad|klaus|hans|dieter|google deutsch/i.test(v.name)&&!/female|frau|katja|anna|petra|hedda|marlene|vicki|zira/i.test(v.name));
+  if(male){try{u.voice=male;}catch(e){}u.pitch=0.95;}
+  else if(de.length){try{u.voice=de[0];}catch(e){}u.pitch=0.72;}
+  else u.pitch=0.8;
+  speechSynthesis.speak(u);
+ }catch(e){toast("🔇 အသံ မရသေးပါ။ Voice not available yet.");}
+}
+async function artikelOnlineCheck(query,refresh){
+ const key=artikelCleanQuery(query);
+ if(!key||artikelMatches(query).length||ARTIKEL_ONLINE.key===key&&ARTIKEL_ONLINE.state==="loading")return;
+ if(typeof onlineAi!=="function"||!aiOnlineEnabled()||!navigator.onLine)return;
+ ARTIKEL_ONLINE={key,state:"loading",entry:null}; if(refresh)refresh();
+ const noun=String(query).trim().replace(/^(der|die|das)\s+/i,"");
+ const prompt='Artikel check for the German noun "'+noun+'". Reply ONLY with compact JSON in reply_de, no markdown: {"article":"der|die|das","de":"CorrectNoun","plural":"die ... or kein Plural","en":"English meaning","my":"Burmese meaning","ex":"one simple German example","exEn":"English translation"}. If it is not a real German noun, reply_de must be {"article":""}. Do not guess.';
+ const d=await onlineAi("qa",prompt,[]);
+ let entry=null;
+ try{
+  const raw=String(d&&d.reply_de||"").replace(/```json|```/g,"").trim();
+  const j=JSON.parse(raw.slice(raw.indexOf("{"),raw.lastIndexOf("}")+1));
+  if(["der","die","das"].includes(j.article)&&j.de){
+   entry={de:String(j.de),article:j.article,en:String(j.en||""),my:String(j.my||""),ex:String(j.ex||""),exEn:String(j.exEn||""),
+    kind:"noun",word:{plural:String(j.plural||"")},_bare:dictNorm(j.de),_full:dictNorm(j.article+" "+j.de),rank:999};
+  }
+ }catch(e){}
+ ARTIKEL_ONLINE={key,state:"done",entry};
+ if(refresh)refresh();
+}
+function wireArtikelChecker(root,getQuery,setQuery,refresh){
+ if(!root||root._artikelWired)return; root._artikelWired=true;
+ root.addEventListener("click",ev=>{
+  const listen=ev.target.closest("[data-artikel-listen]");
+  if(listen){artikelSpeak(listen.dataset.artikelListen,false);return;}
+  const slow=ev.target.closest("[data-artikel-slow]");
+  if(slow){artikelSpeak(slow.dataset.artikelSlow,true);return;}
+  const word=ev.target.closest("[data-artikel-word]");
+  if(word){setQuery(word.dataset.artikelWord);return;}
+  const quiz=ev.target.closest("[data-artikel-quiz]");
+  if(quiz&&!ARTIKEL_QUIZ.answered){
+   const pool=artikelQuizPool(),e=pool[ARTIKEL_QUIZ.i%pool.length];
+   ARTIKEL_QUIZ.answered=quiz.dataset.artikelQuiz; ARTIKEL_QUIZ.total++;
+   if(ARTIKEL_QUIZ.answered===e.article)ARTIKEL_QUIZ.score++;
+   refresh(); return;
+  }
+  if(ev.target.closest("[data-artikel-next]")){
+   ARTIKEL_QUIZ.i++; ARTIKEL_QUIZ.answered=""; refresh();
+  }
+ });
+}
+window.__artikelMatches=artikelMatches;
+window.__artikelOnlineCheck=artikelOnlineCheck;
+
 function viewDictionary() {
   const entries = dictEntries();
   const sentences = dictSentences();
@@ -16807,6 +17144,7 @@ function viewDictionary() {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>' : "") +
     '<button class="btn" id="dictClear" aria-label="Clear search">Clear</button></div>' +
     '<div id="dictMicMsg" aria-live="polite"></div>' +
+    '<div id="dictArtikel">' + artikelCheckerHtml(state.dictQuery) + '</div>' +
     '<div id="dictWordUi">' +
     '<div class="chips" id="dictKinds">' + kinds.map(([id, label]) =>
       '<button data-dkind="' + id + '" aria-pressed="' + (state.dictKind === id) + '">' + label + "</button>").join("") + "</div>" +
@@ -16835,6 +17173,12 @@ function viewDictionary() {
   const countEl = document.getElementById("dictCount");
   const recentEl = document.getElementById("dictRecent");
   const searchEl = document.getElementById("dictSearch");
+  const artikelEl = document.getElementById("dictArtikel");
+  const refreshArtikel = () => { if (artikelEl) artikelEl.innerHTML = artikelCheckerHtml(state.dictQuery); };
+  wireArtikelChecker(artikelEl, () => state.dictQuery, (w) => {
+    state.dictQuery = w; searchEl.value = w; draw(); refreshArtikel();
+    artikelEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, refreshArtikel);
   const wordUiEl = document.getElementById("dictWordUi");
   const sentUiEl = document.getElementById("dictSentUi");
   const sentEl = document.getElementById("dictSentences");
@@ -16998,6 +17342,7 @@ function viewDictionary() {
     loadEl.innerHTML = lh;
     loadEl.hidden = !lh;
     subEl.innerHTML = subHtml();
+    refreshArtikel();
     wordUiEl.hidden = sentMode;
     sentUiEl.hidden = !sentMode;
     document.querySelectorAll("#dictModes button").forEach(b =>
@@ -17057,7 +17402,7 @@ function viewDictionary() {
       e.preventDefault();
       state.dictQuery = searchEl.value;
       clearTimeout(dictSearchTimer);
-      draw();
+      draw(); artikelOnlineCheck(state.dictQuery, refreshArtikel);
     }
   });
   searchEl.addEventListener("input", () => {
@@ -17187,6 +17532,7 @@ function viewWords() {
     visualMemoryHtml() +
     '<h2 class="section">Alle Wörter · စကားလုံး အားလုံး (' + WORDS.length + ')</h2>' +
     '<input class="search" id="wordSearch" type="search" placeholder="ဂျာမန် / မြန်မာ ရှာပါ…" value="' + esc(state.wordQuery) + '" aria-label="Search words">' +
+    '<div id="wordArtikel">' + artikelCheckerHtml(state.wordQuery) + '</div>' +
     '<details class="vm-more"><summary>အမျိုးအစား / အဆင့် ရွေးရန်</summary>' +
     '<div class="chips" id="catChips">' + cats.map(c =>
       '<button data-cat="' + c.id + '" aria-pressed="' + (state.wordCat === c.id) + '">' + esc(c.de) + ' · ' + esc(c.my) + '</button>').join("") + '</div>' +
@@ -17196,6 +17542,12 @@ function viewWords() {
     '<div id="wordExtra"></div>';
 
   const grid = document.getElementById("wordGrid");
+  const wordArtikelEl = document.getElementById("wordArtikel");
+  const refreshWordArtikel = () => { if (wordArtikelEl) wordArtikelEl.innerHTML = artikelCheckerHtml(state.wordQuery); };
+  wireArtikelChecker(wordArtikelEl, () => state.wordQuery, (w) => {
+    state.wordQuery = w; document.getElementById("wordSearch").value = w; draw();
+    wordArtikelEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, refreshWordArtikel);
   const extra = document.getElementById("wordExtra");
   /* Search filters every section below the words too (slang, useful
      sentences, phrases by level). A section with no match is hidden,
@@ -17244,9 +17596,13 @@ function viewWords() {
     grid.innerHTML = list.length ? list.map(wordCard).join("") :
       '<p class="muted">စကားလုံး မတွေ့ပါ။ အခြား စကားလုံး ရှာကြည့်ပါ။</p>';
     extra.innerHTML = extraHtml(q);
+    refreshWordArtikel();
   }
   draw();
   document.getElementById("wordSearch").addEventListener("input", (e) => { stopAudio(); state.wordQuery = e.target.value; draw(); });
+  document.getElementById("wordSearch").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); artikelOnlineCheck(state.wordQuery, refreshWordArtikel); }
+  });
   document.getElementById("catChips").addEventListener("click", (e) => {
     const b = e.target.closest("[data-cat]"); if (!b) return;
     stopAudio();
@@ -22836,7 +23192,7 @@ function aiPartnerHtml() {
     '<div class="ai-mode" style="margin:10px 0;padding:10px 12px;border:.5px solid var(--border);border-radius:14px;background:var(--surface)">' +
     '<strong>Offline Coach (ဖုန်းထဲမှာ)</strong> · အသံနဲ့ စာကို အပြင် မပို့ပါ။<br>' +
     '<span class="small muted">Online AI (FreeModel, secure Worker): ဖွင့်ထားရင် ရေးတဲ့စာ/အသံကနေပြောင်းတဲ့စာကိုပဲ ပို့မယ်၊ အသံဖိုင် မပို့ပါ။ ' +
-    'မရရင် Offline Coach က အလိုလို အစားထိုးမယ်။ (Online AI sends only your text; voice audio never leaves the phone. Offline fallback always works.)</span><br>' +
+    'ဖုန်းထဲက အသံစစ်တာ မရရင် အသံဖိုင်ကို Online နဲ့ စာပြောင်းဖို့ ပို့နိုင်တယ်။ မရရင် Offline Coach က အလိုလို အစားထိုးမယ်။ (Online AI on: text is sent; voice audio is sent only as a fallback if on-device transcription fails. Off: nothing leaves the phone.)</span><br>' +
     '<label class="small"><input type="checkbox" id="aiOnlineOn" ' +
     (aiOnlineEnabled() ? "checked" : "") +
     '> Online AI သုံးမယ် (ပိတ်ထားရင် ဘာမှ အပြင်မပို့ပါ)</label><br>' +
@@ -22855,7 +23211,13 @@ function aiPartnerHtml() {
     '<button class="btn" type="button" id="aiMic">အသံနဲ့ ပြောမယ် (စာပြောင်းပေး)</button>' +
     '<button class="btn" type="button" id="aiRecord">အသံသွင်းမယ်</button>' +
     '<button class="btn" type="button" id="aiRestart">အစက ပြန်စမယ်</button></div>' +
-    '<div class="ai-rec" id="aiRecOut" role="status"></div></section>';
+    '<div class="ai-rec" id="aiRecOut" role="status"></div>' +
+    '<details class="small muted" id="aiDiagBox" style="margin-top:8px">' +
+    '<summary>အသံ စစ်ဆေးချက် (Voice check)</summary>' +
+    '<div id="aiDiag" style="white-space:pre-wrap;word-break:break-word;margin-top:6px">' +
+    'Mic နှိပ်ရင် အဆင့်တိုင်း ဒီမှာ ပြမယ်။</div>' +
+    '<button class="btn" type="button" id="aiDiagCopy">စစ်ဆေးချက် ကူးမယ်</button>' +
+    '</details></section>';
 }
 function aiMsgHtml(m) {
   let h = '<div class="ai-msg ' + m.who + '"><div class="font-de" lang="de">' + esc(m.de) + '</div>';
@@ -23027,7 +23389,8 @@ function aiSend(text, seconds) {
   const history = aiChat.msgs.slice(-7, -1).map(m => ({
     role: m.who === "me" ? "user" : "assistant", content: m.de }));
   onlineAi("conversation", clean, history).then(d => {
-    if (!d) return;
+    if (window.__aiDiagLog) window.__aiDiagLog("online-reply", d ? "ok" : "none (offline reply kept)");
+    if (!d) { speakAiReply(partnerMsg.de); return; }
     partnerMsg.de = d.reply_de;
     partnerMsg.my = d.reply_my || partnerMsg.my;
     partnerMsg.online = true;
@@ -23038,6 +23401,7 @@ function aiSend(text, seconds) {
       aiRecordMistakes(meMsg.fix); saveProgressSoon();
     }
     aiDraw();
+    if (window.__aiDiagLog) window.__aiDiagLog("playback", "male voice");
     speakAiReply(partnerMsg.de);
   });
 }
@@ -23121,6 +23485,24 @@ function wireAiPartner() {
     aiDraw();
   });
   const out = document.getElementById("aiRecOut");
+  const diagEl = document.getElementById("aiDiag");
+  const diagLines = [];
+  const aiDiag = (step, detail) => {
+    diagLines.push(new Date().toLocaleTimeString() + " " + step +
+      (detail ? ": " + detail : ""));
+    if (diagEl) diagEl.textContent = diagLines.slice(-14).join("\n");
+    const box = document.getElementById("aiDiagBox");
+    if (box) box.open = true;
+  };
+  window.__aiDiagLog = aiDiag;
+  const diagCopy = document.getElementById("aiDiagCopy");
+  if (diagCopy) diagCopy.addEventListener("click", () => {
+    const t = diagLines.join("\n") || "no diagnostics yet";
+    if (navigator.clipboard) navigator.clipboard.writeText(t)
+      .then(() => toast("စစ်ဆေးချက် ကူးပြီးပါပြီ"))
+      .catch(() => toast(t));
+    else toast(t);
+  });
   const micBtn = document.getElementById("aiMic");
   micBtn.addEventListener("click", () => {
     if (micBtn._aiStop) { micBtn._aiStop(); return; }
@@ -23134,8 +23516,15 @@ function wireAiPartner() {
       micBtn.classList.remove("listening");
     };
     out.innerHTML = '<p class="small muted">ပြင်ဆင်နေတယ်။ ခဏစောင့်ပါ။</p>';
+    aiDiag("tap", "secure=" + !!window.isSecureContext +
+      " bridge=" + !!window.AndroidBridge +
+      " online=" + aiOnlineEnabled());
+    if (navigator.permissions && navigator.permissions.query)
+      navigator.permissions.query({ name: "microphone" })
+        .then(st => aiDiag("permission", st.state)).catch(() => {});
     speechToTextDe({
       maxMs: 30000, silenceMs: 1800, keepAudio: true, preferOnDevice: true,
+      allowUpload: aiOnlineEnabled(), onDiag: aiDiag,
       registerStop: fn => { stopFn = fn; },
       onStatus: (t, phase) => {
         if (phase === "listening") micBtn.textContent = "ရပ်မယ် (နားထောင်နေတယ်)";
@@ -23160,9 +23549,11 @@ function wireAiPartner() {
       out.innerHTML = '<p class="small muted">ကြားရတာ: <strong class="font-de">' +
         esc(res.text) + "</strong><br>AI ကို ပို့ပြီး ပြန်ဖြေနေတယ်။</p>" +
         (res.audioUrl ? '<audio controls src="' + res.audioUrl + '"></audio>' : "");
+      aiDiag("send", res.engine + " " + res.text.slice(0, 60));
       aiSend(res.text, res.seconds); aiVoiceSeconds = 0;
     }).catch(e => {
       reset();
+      aiDiag("error", (e && (e.code || e.name)) || "unknown");
       const inp = document.getElementById("aiInput");
       const kept = inp && inp.value.trim();
       out.innerHTML = '<p class="small muted">' + esc(sttMessageMy(e)) +
