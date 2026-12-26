@@ -5508,7 +5508,7 @@ const state = {
   activity: {},       // day -> learning counts (streaks), saved on the phone
   aiStats: { turns: 0, voice: 0, corrections: 0, fluencySum: 0, fluencyCount: 0 },
   aiMemory: { mistakes: [], profile: {}, memoryOn: true },
-  aiLevel: "A1", aiTopic: "alltag", vmCat: "all", vmLevel: "all",
+  aiLevel: "A1", aiTopic: "alltag", aiOnline: true, vmCat: "all", vmLevel: "all",
 };
 
 /* ===== Phase 2: progress saved on this phone =====
@@ -5593,7 +5593,7 @@ function saveProgressToPhone() {
       activity: progressPlainObject(state.activity) ? state.activity : {},
       aiStats: progressPlainObject(state.aiStats) ? state.aiStats : {},
       aiMemory: progressPlainObject(state.aiMemory) ? state.aiMemory : {},
-      aiLevel: state.aiLevel, aiTopic: state.aiTopic,
+      aiLevel: state.aiLevel, aiTopic: state.aiTopic, aiOnline: state.aiOnline !== false,
       cards: progressSerializeCards(state.cards)
     };
     let text = JSON.stringify(data);
@@ -5702,6 +5702,7 @@ function loadProgressFromPhone() {
     }
     if (["A1", "A2", "B1", "B2"].includes(data.aiLevel)) state.aiLevel = data.aiLevel;
     if (typeof data.aiTopic === "string" && data.aiTopic) state.aiTopic = data.aiTopic;
+    if (typeof data.aiOnline === "boolean") state.aiOnline = data.aiOnline;
     state.cards = progressRestoreCards(data.cards);
   } catch (e) { /* unreadable old save: start clean, storage still works */ }
 }
@@ -9034,7 +9035,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -14291,6 +14292,17 @@ function viewSpeakWrite() {
     out.innerHTML = '<div class="feedback show ok" style="margin-top:12px"><strong>Quick self-check</strong> ' +
       '<span class="muted">(a helper, not a teacher (compare with the model answer too)</span><ul class="checklist">)' +
       lines.map(l => '<li>' + esc(l) + '</li>').join("") + '</ul></div>';
+    onlineAi("writing", text, []).then(d => {
+      if (!d) return;
+      out.innerHTML += '<div class="feedback show ok" style="margin-top:12px"><strong>✦ Online AI feedback</strong>' +
+        (d.corrected ? '<div class="font-de" style="margin-top:6px"><strong>Corrected:</strong> ' + esc(d.corrected) + '</div>' : "") +
+        (d.natural ? '<div class="font-de" style="margin-top:4px"><strong>Natural:</strong> ' + esc(d.natural) + '</div>' : "") +
+        (d.reply_my ? '<div class="muted small" style="margin-top:4px">' + esc(d.reply_my) + '</div>' : "") +
+        ((d.fixes && d.fixes.length) ? '<ul class="checklist">' + d.fixes.map(f =>
+          '<li><span class="font-de">' + esc(f.wrong) + '</span> → <strong class="font-de">' +
+          esc(f.right) + '</strong><br>' + esc(f.why_my) + '</li>').join("") + '</ul>' : "") +
+        '</div>';
+    });
   }));
   $view.querySelectorAll("[data-model-write]").forEach(btn => btn.addEventListener("click", () => {
     const p = WRITING_PROMPTS.find(x => x.id === btn.dataset.modelWrite);
@@ -20071,6 +20083,15 @@ function viewQA() {
     state.qaAnswerHtml = qaAnswerHtml(q);
     answerEl.innerHTML = state.qaAnswerHtml;
     askBtn.disabled = false;
+    onlineAi("qa", q, []).then(d => {
+      if (!d || state.qaAsk !== q) return;
+      const card = '<section class="card"><p style="margin:0"><strong>✦ Online AI · အဖြေ</strong></p>' +
+        '<div class="font-de" style="font-weight:700;margin-top:6px">' + esc(d.reply_de) + '</div>' +
+        (d.reply_my ? '<div class="muted small" style="margin-top:4px">' + esc(d.reply_my) + '</div>' : "") +
+        '</section>';
+      state.qaAnswerHtml = card + state.qaAnswerHtml;
+      answerEl.innerHTML = state.qaAnswerHtml;
+    });
     answerEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   askBtn.addEventListener("click", ask);
@@ -21685,6 +21706,32 @@ function aiOpening() {
   const t = AI_TOPIC_Q[state.aiTopic];
   return { who: "partner", de: q[0] + " " + t[0], my: q[1] + " " + t[1] };
 }
+/* Online AI via secure Cloudflare Worker proxy (FreeModel).
+   The API key lives only as a Worker secret, never in this app.
+   Only typed/transcribed text is sent, only when Online AI is on.
+   Any failure falls back to the offline coach instantly. */
+const AI_WORKER_URL = "https://lernen-ai.nyihtut6667.workers.dev/chat";
+function aiOnlineEnabled() { return state.aiOnline !== false; }
+async function onlineAi(mode, text, history) {
+  if (!aiOnlineEnabled() || !navigator.onLine) return null;
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15000);
+    const r = await fetch(AI_WORKER_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, level: state.aiLevel || "A1",
+        topic: state.aiTopic || "", text: String(text).slice(0, 1500),
+        history: history || [] }),
+      signal: ctl.signal,
+    });
+    clearTimeout(timer);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || !d.reply_de) return null;
+    return d;
+  } catch (e) { return null; }
+}
+window.__onlineAi = onlineAi;
 function aiPartnerHtml() {
   if (!aiChat) aiChat = { msgs: [aiOpening()], step: 1 };
   return '<section class="ai-card" id="aiPartner" aria-label="AI Conversation Partner">' +
@@ -21701,8 +21748,11 @@ function aiPartnerHtml() {
       esc(t[1]) + ' · ' + esc(t[2]) + '</button>').join("") + '</div>' +
     '<div class="ai-mode" style="margin:10px 0;padding:10px 12px;border:.5px solid var(--border);border-radius:14px;background:var(--surface)">' +
     '<strong>Offline Coach (ဖုန်းထဲမှာ)</strong> · အသံနဲ့ စာကို အပြင် မပို့ပါ။<br>' +
-    '<span class="small muted">Online Advanced AI: လုံခြုံတဲ့ free server မရှိသေးလို့ အခုမရသေးပါ။ ' +
-    'ရလာရင် သင်ခွင့်ပြုမှ စာပို့မယ်။ (No secure free online AI yet, nothing is sent.)</span><br>' +
+    '<span class="small muted">Online AI (FreeModel, secure Worker): ဖွင့်ထားရင် ရေးတဲ့စာ/အသံကနေပြောင်းတဲ့စာကိုပဲ ပို့မယ်၊ အသံဖိုင် မပို့ပါ။ ' +
+    'မရရင် Offline Coach က အလိုလို အစားထိုးမယ်။ (Online AI sends only your text; voice audio never leaves the phone. Offline fallback always works.)</span><br>' +
+    '<label class="small"><input type="checkbox" id="aiOnlineOn" ' +
+    (aiOnlineEnabled() ? "checked" : "") +
+    '> Online AI သုံးမယ် (ပိတ်ထားရင် ဘာမှ အပြင်မပို့ပါ)</label><br>' +
     '<label class="small"><input type="checkbox" id="aiMemoryOn" ' +
     ((state.aiMemory && state.aiMemory.memoryOn === false) ? "" : "checked") +
     '> အမှားတွေ မှတ်ထားပြီး နောက်နေ့ ပြန်လေ့ကျင့်မယ် (ဒီဖုန်းထဲမှာပဲ)</label> ' +
@@ -21723,6 +21773,7 @@ function aiPartnerHtml() {
 function aiMsgHtml(m) {
   let h = '<div class="ai-msg ' + m.who + '"><div class="font-de" lang="de">' + esc(m.de) + '</div>';
   if (m.my) h += '<div class="my">' + esc(m.my) + '</div>';
+  if (m.online) h += '<div class="small muted">✦ Online AI</div>';
   if (m.who === "partner") h += '<div style="margin-top:6px">' + listenRow(m.de) +
     ' <button type="button" class="speak" data-speak="' + esc(m.de) +
     '" aria-label="Replay" title="Replay" style="font-size:.68rem;font-weight:800;width:auto;padding:0 10px;border-radius:999px">↻ Replay</button></div>';
@@ -21878,11 +21929,29 @@ function aiSend(text, seconds) {
   aiRecordMistakes(fix);
   state.aiStats.turns = (state.aiStats.turns || 0) + 1;
   state.aiStats.corrections = (state.aiStats.corrections || 0) + fix.fixes.length;
-  aiChat.msgs.push({ who: "me", de: clean, fix });
-  aiChat.msgs.push(aiReply(clean));
+  const meMsg = { who: "me", de: clean, fix };
+  aiChat.msgs.push(meMsg);
+  const partnerMsg = aiReply(clean);
+  aiChat.msgs.push(partnerMsg);
   markActivity("ai", fix.fixes.length === 0);
   saveProgressSoon();
   aiDraw();
+  /* Online upgrade: replace offline reply/fix when Worker answers. */
+  const history = aiChat.msgs.slice(-7, -1).map(m => ({
+    role: m.who === "me" ? "user" : "assistant", content: m.de }));
+  onlineAi("conversation", clean, history).then(d => {
+    if (!d) return;
+    partnerMsg.de = d.reply_de;
+    partnerMsg.my = d.reply_my || partnerMsg.my;
+    partnerMsg.online = true;
+    if (d.corrected || (d.fixes && d.fixes.length)) {
+      meMsg.fix = { corrected: d.corrected || clean, natural: d.natural || "",
+        fixes: (d.fixes || []).map(f => ({ wrong: f.wrong, right: f.right, whyMy: f.why_my })),
+        better: [], fluency: fix.fluency, voiceText: fix.voiceText };
+      aiRecordMistakes(meMsg.fix); saveProgressSoon();
+    }
+    aiDraw();
+  });
 }
 let aiRecorder = null, aiRecChunks = [], aiRecStart = 0, aiRecStream = null;
 function wireAiPartner() {
@@ -21924,6 +21993,11 @@ function wireAiPartner() {
       : "အမှားမှတ်တမ်း မရှိသေးပါ။ စကားပြောရင် အမှားတွေကို မှတ်ပြီး နောက်နေ့ ပြန်လေ့ကျင့်ပေးမယ်။";
   };
   memInfo();
+  const onlineToggle = document.getElementById("aiOnlineOn");
+  if (onlineToggle) onlineToggle.addEventListener("change", () => {
+    state.aiOnline = onlineToggle.checked; saveProgressSoon();
+    toast(onlineToggle.checked ? "Online AI ဖွင့်ထားပြီ (စာပဲ ပို့မယ်)" : "Online AI ပိတ်ထားပြီ (ဘာမှ အပြင်မပို့ပါ)");
+  });
   const memToggle = document.getElementById("aiMemoryOn");
   if (memToggle) memToggle.addEventListener("change", () => {
     if (!state.aiMemory) state.aiMemory = { mistakes: [], profile: {}, memoryOn: true };
