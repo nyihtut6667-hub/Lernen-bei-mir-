@@ -8894,35 +8894,15 @@ function soundFailToast() {
    An AudioContext resumed during the tap stays unlocked, so clips are
    decoded and played through it instead. */
 
-/* Visible sound diagnostics (soundfix1): Huawei reported no sound on
-   many words while headless tests passed, so every stage of a tap is
-   logged on screen with a Copy button instead of failing silently. */
+/* Background-only sound diagnostics (soundbg1): keep the log in
+   memory/console for debugging, never show a box on sound tap. */
 window.__soundDiag = [];
 function soundDiag(stage, detail) {
   const line = new Date().toTimeString().slice(0,8) + " " + stage + (detail ? ": " + detail : "");
   window.__soundDiag.push(line); if (window.__soundDiag.length > 40) window.__soundDiag.shift();
-  let box = document.getElementById("soundDiagBox");
-  if (!box) {
-    box = document.createElement("div"); box.id = "soundDiagBox";
-    box.style.cssText = "position:fixed;left:10px;right:10px;bottom:86px;z-index:9999;background:rgba(2,28,27,.96);color:#ecfeff;border:1px solid #14b8a6;border-radius:14px;padding:10px 12px;font:12px/1.5 monospace;max-height:34vh;overflow:auto";
-    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;font-weight:800">'
-      + '<span>🔊 အသံ စစ်ဆေးချက် (Sound check)</span><span>'
-      + '<button type="button" id="soundDiagCopy" style="margin-right:6px">ကူးမယ် Copy</button>'
-      + '<button type="button" id="soundDiagClose">✕</button></span></div>'
-      + '<div id="soundDiagLines"></div>';
-    document.body.appendChild(box);
-    box.querySelector("#soundDiagClose").onclick = () => { box.style.display = "none"; };
-    box.querySelector("#soundDiagCopy").onclick = () => {
-      const t = window.__soundDiag.join("\n");
-      if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
-      toast("စစ်ဆေးချက် ကူးပြီးပြီ။ Sound check copied.");
-    };
-  }
-  box.style.display = "block";
-  const lines = box.querySelector("#soundDiagLines");
-  if (lines) { lines.textContent = window.__soundDiag.slice(-12).join("\n"); lines.style.whiteSpace = "pre-wrap"; }
-  clearTimeout(box._hide);
-  if (stage === "playing") box._hide = setTimeout(() => { box.style.display = "none"; }, 5000);
+  try { console.debug("[sound]", line); } catch (e) {}
+  const stale = document.getElementById("soundDiagBox");
+  if (stale) stale.remove();
 }
 function unlockAudio() {
   try {
@@ -10094,7 +10074,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
