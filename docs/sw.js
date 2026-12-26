@@ -6,7 +6,7 @@
    Other sites (YouTube, fonts...) are left alone. */
 "use strict";
 
-var CACHE_NAME = "deutsch-lernen-bei-mir-v50";
+var CACHE_NAME = "deutsch-lernen-bei-mir-v51";
 /* sound bundles: stable cache, app updates never delete it */
 var AUDIO_CACHE = "deutsch-lernen-bei-mir-audio-v1";
 var AUDIO_CACHE_MAX = 40; /* entries; about 50 MB of .b64 bundles */
