@@ -608,6 +608,7 @@ a.btn{text-decoration:none}
 .contact-btn .cb-sub{display:block;font-weight:600;font-size:.82rem;opacity:.88;line-height:1.3;overflow-wrap:anywhere}
 .contact-btn.fb{background:#1877f2}
 .contact-btn.tg{background:#229ed9}
+.contact-btn.web{background:linear-gradient(135deg,#0f766e,#0891b2)}
 .contact-btn:active{transform:scale(.98)}
 footer .foot-contact{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 /* floating course dictionary (movable glass button).
@@ -2135,7 +2136,7 @@ timers.push(setTimeout(dismiss,reduced?220:980));
 <div class="foot-creator">Deutsch Lernen bei mir · Created by <strong class="font-de">Nyi Nyi Htut</strong> · ဖန်တီးသူ <strong>Nyi Nyi Htut</strong></div>
 <div class="foot-contact"><span>Problem or question? Chat with Nyi Nyi Htut:</span>
 <a href="https://www.facebook.com/share/1N8BobeA6o/" target="_blank" rel="noopener noreferrer">Facebook</a>
-<a href="https://t.me/nyinyihtutjourney" target="_blank" rel="noopener noreferrer">Telegram · @nyinyihtutjourney</a></div></footer>
+<a href="https://t.me/nyinyihtutjourney" target="_blank" rel="noopener noreferrer">Telegram · @nyinyihtutjourney</a> <a href="https://nyinyihtut.pages.dev/" target="_blank" rel="noopener noreferrer">Website Profile</a></div></footer>
 <nav class="bottomnav" id="bottomnav" aria-label="Sections"></nav>
 <button class="tr-fab" id="trFab" aria-expanded="false" aria-controls="trPanel"
   title="Drag me anywhere · ဆွဲ၍ နေရာရွှေ့နိုင်သည်"
@@ -10103,6 +10104,9 @@ function contactHtml() {
     '<a class="btn contact-btn tg" href="https://t.me/nyinyihtutjourney" target="_blank" rel="noopener noreferrer" aria-label="Chat with Nyi on Telegram, at nyinyihtutjourney (opens in a new tab)">' +
     '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.4 19 19.1c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.5 7c.4-.3-.1-.5-.6-.2L7.6 13.3 3.1 11.9c-1-.3-1-1 .2-1.4l17.4-6.7c.8-.3 1.5.2 1.2.6z"/></svg>' +
     '<span><span class="cb-main">Telegram</span><span class="cb-sub">@nyinyihtutjourney</span></span></a>' +
+    '<a class="btn contact-btn web" href="https://nyinyihtut.pages.dev/" target="_blank" rel="noopener noreferrer" aria-label="Open Nyi Nyi Htut website profile (opens in a new tab)">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 5-3 14"/></svg>' +
+    '<span><span class="cb-main">Website Profile</span><span class="cb-sub">nyinyihtut.pages.dev</span></span></a>' +
     '</div></section>';
 }
 
@@ -10151,8 +10155,8 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-overnight500fix1-dictaiwatch1-bugcheck1206-bugcheck20261226e-webfix1-installstep2";
-const APP_BUILD_ID = 2026122607;
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-overnight500fix1-dictaiwatch1-bugcheck1206-bugcheck20261226e-webfix1-installstep2-profilebtn1";
+const APP_BUILD_ID = 2026122608;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
