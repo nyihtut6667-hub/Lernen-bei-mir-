@@ -5,9 +5,9 @@
    - Navigation (the app page) is network-first, so a new version is
      never hidden by the cache; the cached page is only the offline
      fallback.
-   - Recorded German sound bundles are network-first too, so clip
-     offsets in a new app version can never play an old bundle.
-     Already-played bundles stay cached for offline listening.
+   - Recorded German sound bundles are cache-first with a versioned
+     query (?v=), so repeat taps play instantly and offline; a new
+     bundle version uses a new query and is fetched fresh.
    - Subtitles and dictionary data are stale-while-revalidate:
      instant from cache, refreshed in the background.
    - Cross-origin requests (YouTube, fonts, translator, online voice
@@ -15,7 +15,7 @@
    - Only successful same-origin GET responses are cached. */
 "use strict";
 
-var CACHE_NAME = "deutsch-lernen-bei-mir-v34-dictai1";
+var CACHE_NAME = "deutsch-lernen-bei-mir-v37-overnight500fix1-dictaiwatch1-bugcheck1206";
 var APP_SHELL = ["./", "./index.html"];
 
 self.addEventListener("install", function (event) {
