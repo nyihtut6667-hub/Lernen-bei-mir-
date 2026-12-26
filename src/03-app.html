@@ -6683,7 +6683,39 @@ const AUDIO = {
   "der Baum": [142, 606276, 9471],
   "die Blume": [142, 615747, 9039],
   "der Garten": [142, 624786, 10335],
-  "der Berg": [142, 635121, 9327]
+  "der Berg": [142, 635121, 9327],
+  "der Wald": [143, 0, 9471],
+  "der Fluss": [143, 9471, 9327],
+  "der See": [143, 18798, 8031],
+  "das Meer": [143, 26829, 8031],
+  "die Insel": [143, 34860, 9327],
+  "der Himmel": [143, 44187, 8751],
+  "die Wolke": [143, 52938, 9327],
+  "der Stern": [143, 62265, 9039],
+  "der Mond": [143, 71304, 9039],
+  "der Wind": [143, 80343, 9039],
+  "das Eis": [143, 89382, 9039],
+  "das Feuer": [143, 98421, 8751],
+  "das Baby": [143, 107172, 9039],
+  "die Schwester": [143, 116211, 8463],
+  "der Sohn": [143, 124674, 8751],
+  "die Tochter": [143, 133425, 9327],
+  "die Oma": [143, 142752, 8751],
+  "der Opa": [143, 151503, 9327],
+  "die Krankheit": [143, 160830, 9471],
+  "die Nase": [143, 170301, 9471],
+  "der Mund": [143, 179772, 9039],
+  "der Zahn": [143, 188811, 9471],
+  "das Haar": [143, 198282, 9039],
+  "das Bein": [143, 207321, 7455],
+  "der Körper": [143, 214776, 8751],
+  "der Schrank": [143, 223527, 9039],
+  "das Dorf": [143, 232566, 9471],
+  "die Brücke": [143, 242037, 8463],
+  "der Flughafen": [143, 250500, 9327],
+  "der Urlaub": [143, 259827, 10335],
+  "das Hotel": [143, 270162, 9471],
+  "der Geburtstag": [143, 279633, 12351]
 };
 let toastTimer = null;
 function toast(msg) {
@@ -7928,8 +7960,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.17";
-const APP_BUILD_ID = 2026122617;
+const APP_BUILD = "2.0.18";
+const APP_BUILD_ID = 2026122618;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -15202,6 +15234,7 @@ async function loadOpenSentences() {
 
 /* Checker: type noun, instant big answer */
 const ARTIKEL_EXTRA=[
+ {de:"Geburtstag",article:"der",en:"birthday",my:"မွေးနေ့",plural:"die Geburtstage",ex:"Mein Geburtstag ist im Mai.",exEn:"My birthday is in May.",level:"A1"},
  {de:"Husten",article:"der",en:"cough",my:"ချောင်းဆိုးခြင်း",plural:"die Husten (selten)",ex:"Ich habe starken Husten.",exEn:"I have a bad cough.",level:"A2"},
  {de:"Apfel",article:"der",en:"apple",my:"ပန်းသီး",plural:"die Äpfel",ex:"Ich esse einen Apfel.",exEn:"I am eating an apple.",level:"A1"},
  {de:"Tasche",article:"die",en:"bag",my:"အိတ်",plural:"die Taschen",ex:"Meine Tasche ist schwer.",exEn:"My bag is heavy.",level:"A1"},
@@ -15359,6 +15392,12 @@ function artikelEdit(a,b){
 function artikelMatches(q){
  const n=artikelCleanQuery(q); if(!n||["der","die","das"].includes(n))return[];
  artikelPool(); const ix=ARTIKEL_INDEX,lq=looseDe(n);
+ /* Burmese meaning typed (မွေးနေ့) -> offline noun, no online guess */
+ const rawQ=String(q).trim();
+ if(/[\u1000-\u109F]/.test(rawQ)){
+  const byMy=ix.pool.filter(e=>e.my&&String(e.my).split("/").map(x=>x.trim()).includes(rawQ));
+  if(byMy.length)return byMy.slice(0,3);
+ }
  const hit=(list)=>list&&list.length?list.slice(0,3):null;
  let r=hit(ix.bare.get(n));
  if(r)return r.slice().sort((a,b)=>(b.de.includes("ß")?1:0)-(a.de.includes("ß")?1:0));
@@ -15393,6 +15432,11 @@ function artikelMatches(q){
   return [{de:cap,article:best.e.article,en:best.e.en,my:best.e.my||"",kind:"noun",
    ex:"Das ist "+best.e.article+" "+cap+".",exEn:"",word:{plural:"die "+cap+" (Plural prüfen)"},
    _bare:n,_full:dictNorm(best.e.article+" "+cap),rank:5,compoundHead:best.e.de}];
+ }
+ /* English meaning typed (birthday) -> offline noun */
+ if(/^[a-z][a-z ]+$/.test(n)){
+  const byEn=ix.pool.filter(e=>e.en&&String(e.en).toLowerCase().split("/").map(x=>x.trim()).includes(n));
+  if(byEn.length)return byEn.slice(0,3);
  }
  /* prefix suggestions */
  const pref=ix.pool.filter(e=>e._bare.startsWith(n)||looseDe(e._bare).startsWith(lq));
@@ -15443,6 +15487,9 @@ function artikelPlural(e){
  return (e.word&&e.word.plural)||e.plural||"";
 }
 function artikelAnswerHtml(e,online){
+ /* online/cache entries may carry the article inside de: never show "der der ..." */
+ const de=String(e.de||"").replace(/^(der|die|das)\s+/i,"");
+ e={...e,de};
  const plural=artikelPlural(e),rule=artikelRule(e),sim=artikelSimilar(e);
  const ex=e.ex||("Das ist "+e.article+" "+e.de+".");
  const exEn=e.exEn||"";
@@ -15504,7 +15551,9 @@ function artikelCheckerHtml(query){
  }else if(matches.length){
   const clean=artikelCleanQuery(q);
   const exact=matches.some(e=>dictNorm(e.de)===clean||looseDe(dictNorm(e.de))===looseDe(clean)||
-   dictNorm(String(artikelPlural(e)).replace(/^die\s+/i,""))===clean);
+   dictNorm(String(artikelPlural(e)).replace(/^die\s+/i,""))===clean||
+   String(e.my||"").split("/").map(x=>x.trim()).includes(q)||
+   String(e.en||"").toLowerCase().split("/").map(x=>x.trim()).includes(clean));
   body=(exact?"":'<div class="artikel-empty">အနီးစပ်ဆုံး အကြံပြုချက်သာ ဖြစ်ပါတယ်။ ရိုက်ထားတဲ့ စာလုံး အတိအကျ မဟုတ်ပါ။<br>Suggestion only (not the exact word you typed). Check the spelling.</div>')+
    matches.map(e=>artikelAnswerHtml(e,false)).join("");
  }else if(ARTIKEL_ONLINE.key===artikelCleanQuery(q)&&ARTIKEL_ONLINE.state==="loading"){
@@ -15548,14 +15597,15 @@ async function artikelOnlineCheck(query,refresh){
  if(ARTIKEL_ONLINE.key===key&&(ARTIKEL_ONLINE.state==="loading"||ARTIKEL_ONLINE.entry))return;
  const cached=artikelCacheGet(key);
  if(cached&&["der","die","das"].includes(cached.article)){
-  ARTIKEL_ONLINE={key,state:"done",entry:{...cached,kind:"noun",word:{plural:cached.plural||""},
-   _bare:dictNorm(cached.de),_full:dictNorm(cached.article+" "+cached.de),rank:999}};
+  const cde=String(cached.de||"").replace(/^(der|die|das)\s+/i,"");
+  ARTIKEL_ONLINE={key,state:"done",entry:{...cached,de:cde,kind:"noun",word:{plural:cached.plural||""},
+   _bare:dictNorm(cde),_full:dictNorm(cached.article+" "+cde),rank:999}};
   if(refresh)refresh(); return;
  }
  if(typeof onlineAi!=="function"||!aiOnlineEnabled()||!navigator.onLine)return;
  ARTIKEL_ONLINE={key,state:"loading",entry:null,diag:"online: checking (attempt 1/3)"}; if(refresh)refresh();
  const noun=String(query).trim().replace(/^(der|die|das)\s+/i,"");
- const prompt='Artikel check: German noun "'+noun+'". Reply ONLY compact JSON in reply_de, no markdown, no extra text: {"article":"der|die|das","de":"CorrectNoun","plural":"die ... or kein Plural","en":"English meaning","my":"Burmese meaning","ex":"one simple German example","exEn":"English translation"}. If not a real German noun: {"article":""}. Do not guess.';
+ const prompt='Artikel check: German noun "'+noun+'". Reply ONLY compact JSON in reply_de, no markdown, no extra text: {"article":"der|die|das","de":"CorrectNoun without article","plural":"die ... or kein Plural","en":"English meaning","my":"Burmese meaning","ex":"one simple German example","exEn":"English translation"}. If not a real German noun: {"article":""}. Do not guess.';
  let entry=null;
  for(let attempt=0;attempt<3&&!entry;attempt++){
   if(attempt)await new Promise(r=>setTimeout(r,1200*attempt));
@@ -15565,8 +15615,9 @@ async function artikelOnlineCheck(query,refresh){
    const raw=String(d&&d.reply_de||"").replace(/```json|```/g,"").trim();
    const j=JSON.parse(raw.slice(raw.indexOf("{"),raw.lastIndexOf("}")+1));
    if(["der","die","das"].includes(j.article)&&j.de){
-    entry={de:String(j.de),article:j.article,en:String(j.en||""),my:String(j.my||""),ex:String(j.ex||""),exEn:String(j.exEn||""),
-     kind:"noun",word:{plural:String(j.plural||"")},_bare:dictNorm(j.de),_full:dictNorm(j.article+" "+j.de),rank:999};
+    const jde=String(j.de).replace(/^(der|die|das)\s+/i,"").trim();
+    entry={de:jde.charAt(0).toUpperCase()+jde.slice(1),article:j.article,en:String(j.en||""),my:String(j.my||""),ex:String(j.ex||""),exEn:String(j.exEn||""),
+     kind:"noun",word:{plural:String(j.plural||"")},_bare:dictNorm(jde),_full:dictNorm(j.article+" "+jde),rank:999};
    }
   }catch(e){}
  }
