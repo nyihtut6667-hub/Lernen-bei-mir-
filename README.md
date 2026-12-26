@@ -81,3 +81,11 @@ Install v2.0 over the old app without uninstalling to keep progress.
 ---
 
 Built by [Nyi Nyi Htut](https://github.com/nyihtut6667-hub) for Myanmar speakers learning German. 🇲🇲🇩🇪
+
+---
+
+## © License
+
+© 2026 Nyi Nyi Htut. **All Rights Reserved.**
+
+This project is public for viewing only. No copying, redistribution, rebranding, modification, or commercial use is permitted without prior written permission. See [LICENSE](LICENSE).
