@@ -915,6 +915,28 @@ a.tr-ref:active{transform:scale(.99)}
 .dict-mic svg{width:20px;height:20px}
 .dict-mic.listening{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 
+
+/* ausbildung1: small Mein Ziel card + in-app search sheet */
+.ausb-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:12px 0;padding:14px 16px;border-radius:18px;border:1px solid rgba(45,212,191,.35);background:linear-gradient(135deg,rgba(13,84,80,.55),rgba(8,47,46,.35));color:inherit;cursor:pointer}
+.ausb-card .ausb-ico{font-size:26px;line-height:1}
+.ausb-card b{display:block;font-size:1.02rem}
+.ausb-card small{display:block;opacity:.85;margin-top:2px;font-size:.86rem}
+.ausb-card .ausb-go{margin-left:auto;font-weight:800;color:#5eead4;white-space:nowrap}
+html[data-theme="light"] .ausb-card{background:linear-gradient(135deg,#ecfdf5,#f0fdfa);border-color:#99f6e4}
+html[data-theme="light"] .ausb-card .ausb-go{color:#0f766e}
+.ausb-sheet{position:fixed;inset:0;z-index:9999;background:rgba(2,20,19,.72);display:flex;align-items:flex-end;justify-content:center}
+.ausb-panel{background:var(--card,#07302e);color:inherit;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px 26px;box-shadow:0 -12px 40px rgba(0,0,0,.4)}
+html[data-theme="light"] .ausb-panel{background:#fff}
+.ausb-panel h3{margin:0 0 4px;font-size:1.25rem}
+.ausb-panel label{display:block;font-weight:700;margin:14px 0 6px;font-size:.92rem}
+.ausb-panel input,.ausb-panel select{width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(94,234,212,.4);background:rgba(255,255,255,.06);color:inherit;font-size:1rem;box-sizing:border-box}
+html[data-theme="light"] .ausb-panel input,html[data-theme="light"] .ausb-panel select{background:#f8fafc;color:#123}
+.ausb-row{display:grid;grid-template-columns:1fr 130px;gap:10px}
+.ausb-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ausb-quick button{padding:8px 12px;border-radius:999px;border:1px solid rgba(94,234,212,.45);background:transparent;color:inherit;cursor:pointer;font-weight:600}
+.ausb-search{width:100%;margin-top:18px;padding:15px;border:0;border-radius:16px;background:#0d9488;color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer}
+.ausb-note{font-size:.86rem;opacity:.85;line-height:1.55;margin-top:12px}
+.ausb-close{float:right;border:0;background:transparent;color:inherit;font-size:22px;cursor:pointer;padding:2px 6px}
 /* dictnetz1: Netzverb-style meta line, usage, flashcard, quiz */
 .dict-meta{margin-top:8px;font-size:.95rem;font-weight:700;line-height:1.7;color:var(--dim)}
 .dict-meta .font-de{color:var(--text)}
@@ -9708,7 +9730,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -13233,6 +13255,7 @@ function labMissionHtml() {
     '<div class="chips" id="labInterestChips">' + LAB_INTERESTS.map(([id, de, my]) =>
       '<button data-lab-interest="' + id + '" aria-pressed="' + (state.labInterest === id) + '">' +
       esc(de) + ' · ' + esc(my) + '</button>').join("") + '</div>' +
+    '<button type="button" class="ausb-card" id="ausbOpen"><span class="ausb-ico">🎓</span><span><b>Ausbildung Search · အလုပ်သင်ရှာရန်</b><small>အလုပ်အမျိုးအစား + မြို့/PLZ ရိုက်ပြီး ရှာပါ (job + city/postcode)</small></span><span class="ausb-go">ရှာမယ် ›</span></button>' +
     '<p class="sub">ရည်မှန်းချက်တစ်ခုရှိတယ်၊ အလယ်မှာ <strong>အခက်အခဲ</strong> ပေါ်လာမည်။ ' +
     '(One real task, one complication. Choose the best reply, then say it aloud.)</p>' +
     '<div class="chips" id="labMissionChips">' + missions.map(x =>
@@ -24037,6 +24060,56 @@ if (initialPlace && initialPlace.tab === "speak" &&
    the app works exactly as before online. */
 (function () {
   try {
+    
+/* ausbildung1: in-app Ausbildung search (official BA Jobsuche links only) */
+function ausbUrl(job, place, radius){
+  var q = new URLSearchParams({angebotsart:"4"});
+  if(job) q.set("was", job);
+  if(place){ q.set("wo", place); q.set("umkreis", String(radius||25)); }
+  return "https://www.arbeitsagentur.de/jobsuche/suche?" + q.toString();
+}
+function openAusbildungSearch(){
+  var old=document.getElementById("ausbSheet"); if(old) old.remove();
+  var saved={}; try{ saved=JSON.parse(localStorage.getItem("ausb-search")||"{}"); }catch(e){}
+  var goalJob=""; try{ var _m={kita:"Erzieher",pflege:"Pflegefachkraft",buero:"Kaufmann Büromanagement",verkauf:"Verkäufer",lager:"Fachkraft Lagerlogistik",gastro:"Koch",handwerk:"Anlagenmechaniker",amt:"Verwaltungsfachangestellter",gesundheit:"Medizinische Fachangestellte",studium:"Duales Studium"}; goalJob=_m[state.labInterest]||""; }catch(e){}
+  var wrap=document.createElement("div"); wrap.className="ausb-sheet"; wrap.id="ausbSheet";
+  wrap.innerHTML='<div class="ausb-panel" role="dialog" aria-label="Ausbildung Search">'
+    +'<button class="ausb-close" id="ausbClose" aria-label="Close">✕</button>'
+    +'<h3>🎓 Ausbildung Search</h3><p class="sub" style="margin:0">အလုပ်သင်နေရာ ရှာရန် · Find an apprenticeship place</p>'
+    +'<label>Beruf / Job · အလုပ်အမျိုးအစား</label>'
+    +'<input id="ausbJob" placeholder="z.B. Erzieher, Pflege, Verkäufer" autocomplete="off">'
+    +'<div class="ausb-quick" id="ausbQuick"></div>'
+    +'<div class="ausb-row"><div><label>Ort / PLZ · မြို့ သို့မဟုတ် စာတိုက်ကုဒ်</label>'
+    +'<input id="ausbPlace" placeholder="z.B. Olpe oder 57462" autocomplete="off"></div>'
+    +'<div><label>Umkreis · အကွာအဝေး</label><select id="ausbRadius">'
+    +'<option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option></select></div></div>'
+    +'<button class="ausb-search" id="ausbGo">🔍 Suchen · ရှာမယ်</button>'
+    +'<p class="ausb-note">ရလဒ်တွေက <b>Bundesagentur für Arbeit</b> (ဂျာမန်အစိုးရ အလုပ်အကိုင်ဌာန) ရဲ့ တရားဝင် Jobsuche မှာ ပွင့်မယ်။ '
+    +'ကြိုက်တဲ့နေရာတွေ့ရင် အဲဒီမှာပဲ အသေးစိတ်ဖတ်ပြီး <b>Apply / Bewerben</b> ကို တရားဝင်လင့်ကနေ လျှောက်ပါ။ '
+    +'ဒီ app က လျှောက်လွှာ မပို့ပေးဘူး။ (Results open on the official BA Jobsuche. Apply only through the official listing/employer.)</p>'
+    +'<p class="ausb-note">💡 အကြံပြုချက်: မြို့နဲ့ 25–50 km ထားရှာရင် နေရာပိုတွေ့တယ်။ အလုပ်နာမည်ကို ဂျာမန်လို ရိုက်ပါ။</p></div>';
+  document.body.appendChild(wrap);
+  var job=wrap.querySelector("#ausbJob"), place=wrap.querySelector("#ausbPlace"), radius=wrap.querySelector("#ausbRadius");
+  job.value=saved.job||goalJob||""; place.value=saved.place||""; if(saved.radius) radius.value=String(saved.radius);
+  var quick=["Erzieher","Kinderpfleger","Pflegefachkraft","Verkäufer","Fachinformatiker","Koch","Friseur","Lagerlogistik"];
+  wrap.querySelector("#ausbQuick").innerHTML=quick.map(function(x){return '<button type="button" data-ausb-quick="'+x+'">'+x+'</button>';}).join("");
+  wrap.addEventListener("click",function(e){
+    if(e.target===wrap || e.target.id==="ausbClose"){ wrap.remove(); return; }
+    var q=e.target.closest("[data-ausb-quick]"); if(q){ job.value=q.dataset.ausbQuick; job.focus(); }
+  });
+  function goSearch(){
+    var j=job.value.trim(), pl=place.value.trim(), r=radius.value;
+    try{ localStorage.setItem("ausb-search", JSON.stringify({job:j,place:pl,radius:r})); }catch(e){}
+    window.open(ausbUrl(j,pl,r),"_blank","noopener");
+  }
+  wrap.querySelector("#ausbGo").addEventListener("click",goSearch);
+  [job,place].forEach(function(el){ el.addEventListener("keydown",function(e){ if(e.key==="Enter") goSearch(); }); });
+  setTimeout(function(){ (place.value?job:place).focus(); },60);
+}
+document.addEventListener("click",function(e){
+  if(e.target.closest && e.target.closest("#ausbOpen")) openAusbildungSearch();
+});
+
     if ("serviceWorker" in navigator &&
         (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", function () {
