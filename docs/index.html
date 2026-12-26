@@ -2076,6 +2076,28 @@ html[data-theme="light"] .vw-search-note button{background:#ffffff;color:#0c2b2c
 .artikel-quiz-btns button[data-artikel-quiz="der"]{color:var(--der)}.artikel-quiz-btns button[data-artikel-quiz="die"]{color:var(--die)}.artikel-quiz-btns button[data-artikel-quiz="das"]{color:var(--das)}
 .artikel-quiz-btns button.right{background:var(--good-bg);border-color:var(--good)}.artikel-quiz-btns button.wrong{background:var(--bad-bg);border-color:var(--bad)}
 .artikel-empty{margin-top:12px;padding:14px;border-radius:16px;background:var(--surface2);color:var(--dim);text-align:center;font-size:1rem}
+/* bugcheck20261226g (F): dictionary dialog clipping/overlap, no redesign.
+   Burmese stacked glyphs need taller line-height than 1.35/1.0, long
+   button lines must wrap inside the button instead of clipping at the
+   edge, and on phones the Theme button stays on the brand row instead
+   of wrapping to a second sticky row that sits over the Back button. */
+.tr-panel{overflow-x:clip}
+.tr-open-dict{box-sizing:border-box;max-width:100%;padding:14px 18px;line-height:1.7}
+.tr-open-dict span,.tr-open-dict small{display:block;width:100%;max-width:100%;min-width:0;
+  overflow-wrap:anywhere;line-height:1.7}
+.tr-head h2{line-height:1.5;overflow-wrap:anywhere}
+.tr-head h2 small{line-height:1.7;margin-top:2px;overflow-wrap:anywhere}
+.tr-x{line-height:1.6;padding-top:6px;padding-bottom:6px}
+.tr-foot,.tr-ref .tr-ref-desc{line-height:1.75;overflow-wrap:anywhere}
+.backlink.dict-exit{max-width:100%;margin-top:14px;line-height:1.6;text-align:left;
+  overflow-wrap:anywhere;scroll-margin-top:110px}
+@media(max-width:560px){
+  .topbar-in{flex-wrap:nowrap}
+  .brand{flex:1 1 0;min-width:0}
+  .brand>span{min-width:0;overflow:hidden}
+  .brand-name{white-space:nowrap}
+  .theme-toggle{flex:none}
+}
 </style>
 </head>
 <body>
@@ -9858,6 +9880,18 @@ function restoreFormDrafts() {
     if (el && "value" in el && el.value !== state.formDrafts[id])
       el.value = state.formDrafts[id];
   });
+  /* bugcheck20261226g (C): a restored search box must re-run its
+     checker/filter. After a reload or discarded-tab return the box
+     showed e.g. "Hund" (from formDrafts) while state.wordQuery was
+     still "", so the Artikel Checker answer was gone and Alle
+     Wörter looked unfiltered until retyping. The visible box is
+     authoritative: if it differs from state, dispatch input so the
+     existing handler syncs state and redraws checker + list. */
+  [["wordSearch", "wordQuery"], ["dictSearch", "dictQuery"]].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (el && el.value !== state[key])
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
 }
 function render() {
   clearToast();
@@ -10181,7 +10215,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-overnight500fix1-dictaiwatch1-bugcheck1206-bugcheck20261226e-webfix1-installstep2-profilebtn1-introduce1-themebg1-bugcheck20261226f-loopfix1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-overnight500fix1-dictaiwatch1-bugcheck1206-bugcheck20261226e-webfix1-installstep2-profilebtn1-introduce1-themebg1-bugcheck20261226f-bugcheck20261226g";
 const APP_BUILD_ID = 2026122612;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
@@ -18494,8 +18528,19 @@ function viewDictionary() {
       : '<section class="card"><h3 style="margin-top:0">Not in our dictionary yet · အဘိဓာန်ထဲမှာ မရှိသေးပါ</h3>' +
         '<p class="small muted">Try the German word without article, or check the spelling (umlauts are optional).<br>' +
         'article မပါဘဲ ရှာကြည့်ပါ၊ စာလုံးပေါင်း စစ်ကြည့်ပါ။</p></section>';
-    const current = entries.find(e => e.id === state.dictId);
-    detailEl.innerHTML = detailHtml(current);
+    /* bugcheck20261226g (D): on a miss (0 entries) never keep showing
+       the previous/word-of-the-day entry (e.g. "das Bad" under a
+       "zxqwblorp" search) or the example-sentences spinner. The big
+       dictionary loading spinner stays only while words may still
+       arrive and turn the miss into a hit. */
+    if (!list.length && state.dictQuery.trim()) {
+      detailEl.innerHTML = '<p class="muted" style="margin:0">No entry for \u201c' +
+        esc(state.dictQuery.trim()) + '\u201d yet. · ဒီစကားလုံး အဘိဓာန်ထဲမှာ မရှိသေးပါ။</p>';
+      if (OPEN_WORD_STATE !== "loading") { loadEl.innerHTML = ""; loadEl.hidden = true; }
+    } else {
+      const current = entries.find(e => e.id === state.dictId);
+      detailEl.innerHTML = detailHtml(current);
+    }
     const recent = state.dictRecent.map(id => entries.find(e => e.id === id)).filter(Boolean);
     recentEl.innerHTML = recent.length
       ? '<div class="dict-recent"><span class="lbl">Recent · မကြာသေးမီက</span>' +
@@ -25305,35 +25350,21 @@ render();
          the phone stayed on the old build). Raw GitHub avoids Pages
          CDN lag. IMPORTANT for future builds: update docs/version.json
          build together with APP_BUILD, or auto-sync will not see it. */
-      /* loopfix1 (2026-12-26): raw GitHub sees a new build minutes
-         before the Pages CDN serves it. Reloading on raw alone
-         fetched the stale Pages page again and again, so the app
-         kept returning to the loading splash. Fetch BOTH: only
-         reload once Pages itself reports the new build, i.e. the
-         reload will really land on the new page. Until then defer
-         silently to the next open/resume check. */
-      let remoteBuild = "", remoteBuildId = 0, pagesBuildId = 0;
+      let remoteBuild = "", remoteBuildId = 0;
       const versionUrls = [
         "https://raw.githubusercontent.com/nyihtut6667-hub/Lernen-bei-mir-/main/docs/version.json?t=" + Date.now(),
         "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/version.json?t=" + Date.now()
       ];
-      for (let i = 0; i < versionUrls.length; i++) {
+      for (const url of versionUrls) {
         try {
-          const vr = await fetch(versionUrls[i], { cache: "no-store" });
+          const vr = await fetch(url, { cache: "no-store" });
           if (!vr.ok) continue;
           const vj = await vr.json();
-          const bid = Number(vj.buildId) || 0;
-          if (i === 1) pagesBuildId = bid;
-          if (bid > remoteBuildId || !remoteBuild) {
-            remoteBuild = vj.build || remoteBuild;
-            remoteBuildId = Math.max(remoteBuildId, bid);
-          }
+          remoteBuild = vj.build || "";
+          remoteBuildId = Number(vj.buildId) || 0;
+          if (remoteBuild) break;
         } catch (e) {}
       }
-      const onPages = /\.github\.io$/.test(location.hostname) ||
-        !!window.AndroidBridge;
-      if (onPages && remoteBuildId > APP_BUILD_ID &&
-          pagesBuildId < remoteBuildId) return; /* Pages lag: no reload */
       /* Numeric build id decides. Never download the whole page just
          to check for an update; if version.json cannot be read, defer
          to the next open/resume check. */
@@ -25347,30 +25378,15 @@ render();
            one-shot session guard; if that reload fetched stale, it
            never retried). Progress/study place are saved on device. */
         try {
-          /* loopfix1: at most 2 sync reloads per build, at least
-             5 minutes apart, so a stale edge can never bounce the
-             app back to the loading splash repeatedly. */
-          const k = "lernen-sync3-" + (remoteBuildId || remoteBuild);
-          const prev = JSON.parse(localStorage.getItem(k) || "{}");
-          const n = Number(prev.n) || 0;
-          if (n >= 2) return;
-          if (prev.t && Date.now() - Number(prev.t) < 300000) return;
-          localStorage.setItem(k, JSON.stringify({ n: n + 1, t: Date.now() }));
+          const k = "lernen-sync2-" + remoteBuild;
+          const n = parseInt(localStorage.getItem(k) || "0", 10) || 0;
+          if (n >= 3) return;
+          localStorage.setItem(k, String(n + 1));
         } catch (e) {}
         try {
           if (window.caches) {
-            /* Drop only the cached app page, keep sound bundles:
-               clearing every cache made each reload slow. */
             const names = await caches.keys();
-            await Promise.all(names.map(async (x) => {
-              const c = await caches.open(x);
-              const reqs = await c.keys();
-              await Promise.all(reqs.map((r) => {
-                const p = new URL(r.url).pathname;
-                return (p.endsWith("/") || p.endsWith("/index.html"))
-                  ? c.delete(r) : null;
-              }));
-            }));
+            await Promise.all(names.map((x) => caches.delete(x)));
           }
           if (navigator.serviceWorker) {
             const reg = await navigator.serviceWorker.getRegistration();
