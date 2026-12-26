@@ -1,21 +1,11 @@
-/* Deutsch Lernen bei mir offline cache (Phase 2).
-   Created by Nyi Nyi Htut.
-
-   Rules that keep the app correct:
-   - Navigation (the app page) is network-first, so a new version is
-     never hidden by the cache; the cached page is only the offline
-     fallback.
-   - Recorded German sound bundles are cache-first with a versioned
-     query (?v=), so repeat taps play instantly and offline; a new
-     bundle version uses a new query and is fetched fresh.
-   - Subtitles and dictionary data are stale-while-revalidate:
-     instant from cache, refreshed in the background.
-   - Cross-origin requests (YouTube, fonts, translator, online voice
-     fallback) are never touched.
-   - Only successful same-origin GET responses are cached. */
+/* Offline cache for Deutsch Lernen bei mir.
+   Page: network first, cache only as offline fallback.
+   Sound bundles: cache first (the ?v= query versions them).
+   Subtitles/dictionary: cache first, refresh in background.
+   Other sites (YouTube, fonts...) are left alone. */
 "use strict";
 
-var CACHE_NAME = "deutsch-lernen-bei-mir-v45-bugcheck20261226g";
+var CACHE_NAME = "deutsch-lernen-bei-mir-v46";
 var APP_SHELL = ["./", "./index.html"];
 
 self.addEventListener("install", function (event) {
@@ -50,8 +40,7 @@ function cachePut(request, response) {
 }
 
 function networkFirst(event) {
-  /* no-store: GitHub Pages sends max-age=600, which hid new builds
-     for up to 10 minutes. The app page must always be fresh. */
+  /* no-store, otherwise Pages can serve a 10 minute old page */
   return fetch(event.request, { cache: "no-store" }).then(function (response) {
     event.waitUntil(cachePut(event.request, response));
     return response;
@@ -85,14 +74,12 @@ self.addEventListener("fetch", function (event) {
   try { url = new URL(request.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
   var path = url.pathname;
-  /* Voice package chunks are stored once in IndexedDB by the page.
-     Never duplicate them into Cache Storage: the duplicate copies
-     caused quota eviction and repeated 46 MB downloads. */
+  /* voice model lives in IndexedDB, do not copy it here too
+     (that filled the quota and caused repeat downloads) */
   if (/\/assets\/vosk\//.test(path)) return;
   if (/\/assets\/audio-bundles\//.test(path)) {
-    /* soundfix1: bundles are cache-first (query bust ?v= versions them).
-       Network-first re-downloaded ~1MB on every first tap and timed
-       out on slow connections, so words stayed silent. */
+    /* cache first: re-downloading a bundle on first tap was
+       too slow on mobile data and words stayed silent */
     event.respondWith(caches.match(event.request).then(function (hit) {
       if (hit) return hit;
       return fetch(event.request).then(function (response) {
@@ -111,6 +98,6 @@ self.addEventListener("fetch", function (event) {
     event.respondWith(staleWhileRevalidate(event));
     return;
   }
-  /* Everything else same-origin: network, cache as offline fallback. */
+  /* everything else: network, cache as fallback */
   event.respondWith(networkFirst(event));
 });
