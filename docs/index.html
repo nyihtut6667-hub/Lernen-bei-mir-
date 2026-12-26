@@ -8120,58 +8120,83 @@ function ensurePlayer() {
   }
   return audioPlayer;
 }
-/* Pitch-preserved slow playback (WSOLA time-stretch).
-   WebAudio playbackRate alone lowers pitch (deep/distorted slow
-   voice), so Slow stretches the decoded buffer in time while
-   keeping the original male pitch natural and clear. */
+/* Smooth slow playback (slowfix2): NO WSOLA (it trembled on Huawei).
+   Primary path is the phone/browser native media engine with
+   preservesPitch (same smooth family as the approved ffmpeg atempo
+   sample). This phase-vocoder is only the fallback if the element
+   stalls: STFT magnitude interpolation + phase propagation, which
+   stretches time without trembling and without lowering pitch. */
+function fft(re, im, invert) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (invert ? 2 : -2) * Math.PI / len;
+    const wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cwr = 1, cwi = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const ur = re[i + k], ui = im[i + k];
+        const vr = re[i + k + len / 2] * cwr - im[i + k + len / 2] * cwi;
+        const vi = re[i + k + len / 2] * cwi + im[i + k + len / 2] * cwr;
+        re[i + k] = ur + vr; im[i + k] = ui + vi;
+        re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi;
+        const nwr = cwr * wr - cwi * wi; cwi = cwr * wi + cwi * wr; cwr = nwr;
+      }
+    }
+  }
+  if (invert) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
 function timeStretchBuffer(buffer, rate) {
   try {
     if (!audioCtx || !buffer || rate >= 0.99) return buffer;
-    /* Smooth WSOLA v2 (slowfix1): the old fixed 2048-sample window
-       was 46-128ms long depending on sample rate and its broken
-       normalisation made Slow tremble/vibrate. Now the window is
-       scaled to ~32ms at any sample rate, sqrt-Hann overlap-add
-       with exact normalisation keeps loudness flat (no trembling),
-       and a fine normalised-correlation search keeps grains
-       phase-continuous (no buzzing, pitch unchanged). */
-    const sr = buffer.sampleRate;
-    let win = Math.round(sr * 0.032);
-    win = Math.max(256, Math.min(2048, win));
-    const synHop = Math.max(64, Math.round(win / 4));
-    const anaHop = synHop * rate;
-    const inLen = buffer.length, outLen = Math.ceil(inLen / rate) + win;
-    const out = audioCtx.createBuffer(buffer.numberOfChannels, outLen, sr);
-    const hann = new Float32Array(win);
-    for (let i = 0; i < win; i++) hann[i] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / (win - 1)));
+    const N = 2048, H = 512, bins = N / 2 + 1;
+    const win = new Float32Array(N);
+    for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+    const outLen = Math.ceil(buffer.length / rate) + N;
+    const out = audioCtx.createBuffer(buffer.numberOfChannels, outLen, buffer.sampleRate);
     for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
       const inp = buffer.getChannelData(ch), outp = out.getChannelData(ch);
       const norm = new Float32Array(outLen);
-      let anaPos = 0;
-      for (let synPos = 0; synPos + win < outLen; synPos += synHop) {
-        let best = Math.round(anaPos);
-        if (synPos > 0 && best > 0) {
-          const overlap = win - synHop, tol = Math.round(win / 2);
-          let bestScore = -Infinity;
-          const lo = Math.max(0, best - tol), hi = Math.min(inLen - overlap, best + tol);
-          for (let cand = lo; cand <= hi; cand += 2) {
-            let dot = 0, energy = 0;
-            for (let i = 0; i < overlap; i += 4) {
-              const b = inp[cand + i];
-              dot += outp[synPos + i] * b; energy += b * b;
-            }
-            const score = dot / (Math.sqrt(energy) + 1e-9);
-            if (score > bestScore) { bestScore = score; best = cand; }
-          }
-        }
-        for (let i = 0; i < win; i++) {
-          const v = best + i < inLen ? inp[best + i] : 0;
-          outp[synPos + i] += v * hann[i];
-          norm[synPos + i] += hann[i];
-        }
-        anaPos += anaHop;
-        if (anaPos >= inLen) break;
+      const frames = Math.max(1, Math.floor((buffer.length - N) / H) + 1);
+      const mags = [], phases = [];
+      for (let f = 0; f < frames; f++) {
+        const re = new Float64Array(N), im = new Float64Array(N);
+        for (let i = 0; i < N; i++) re[i] = (inp[f * H + i] || 0) * win[i];
+        fft(re, im, false);
+        const mag = new Float64Array(bins), ph = new Float64Array(bins);
+        for (let b = 0; b < bins; b++) { mag[b] = Math.hypot(re[b], im[b]); ph[b] = Math.atan2(im[b], re[b]); }
+        mags.push(mag); phases.push(ph);
       }
-      for (let i = 0; i < outLen; i++) if (norm[i] > 0.001) outp[i] /= norm[i];
+      const outFrames = Math.ceil(frames / rate);
+      const yPhase = phases[0].slice();
+      for (let f = 0; f < outFrames; f++) {
+        const pos = f * rate, i0 = Math.min(frames - 1, Math.floor(pos)), frac = pos - i0;
+        const i1 = Math.min(frames - 1, i0 + 1);
+        const re = new Float64Array(N), im = new Float64Array(N);
+        for (let b = 0; b < bins; b++) {
+          const mag = mags[i0][b] * (1 - frac) + mags[i1][b] * frac;
+          if (f > 0 && i0 > 0) {
+            const expected = 2 * Math.PI * H * b / N;
+            let delta = phases[i0][b] - phases[i0 - 1][b] - expected;
+            delta -= 2 * Math.PI * Math.round(delta / (2 * Math.PI));
+            yPhase[b] += expected + delta;
+          }
+          re[b] = mag * Math.cos(yPhase[b]); im[b] = mag * Math.sin(yPhase[b]);
+          if (b > 0 && b < N / 2) { re[N - b] = re[b]; im[N - b] = -im[b]; }
+        }
+        fft(re, im, true);
+        const start = f * H;
+        for (let i = 0; i < N && start + i < outLen; i++) {
+          outp[start + i] += re[i] * win[i];
+          norm[start + i] += win[i] * win[i];
+        }
+      }
+      for (let i = 0; i < outLen; i++) if (norm[i] > 1e-6) outp[i] /= norm[i];
     }
     return out;
   } catch (e) { return buffer; }
@@ -8184,7 +8209,7 @@ function playRecorded(key, slow, clip) {
      Huawei phone/website. The blob audio-element-first change in
      origvoice2 left playback silent there, so the element is only a
      fallback when decode fails or the context never starts. */
-  if (!audioCtx) { playClipElement(key, slow, clip, token); return; }
+  if (slow || !audioCtx) { playClipElement(key, slow, clip, token); return; } /* slowfix2: native preservesPitch first, smooth like atempo */
   decodeClip(clip).then((buffer) => {
     if (token !== playToken) return; // stopped or superseded while loading
     const src = audioCtx.createBufferSource();
@@ -9044,7 +9069,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
