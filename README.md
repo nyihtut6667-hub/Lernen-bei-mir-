@@ -1,3 +1,16 @@
+# Deutsch Lernen bei mir
+
+German A1-B2 for Myanmar speakers (Burmese + English), free.
+
+## Download
+
+- Android v2.0: https://lernen-update.nyihtut6667.workers.dev/Deutsch.Lernen.bei.mir.v2.0.apk
+- Website / iPhone: https://nyihtut6667-hub.github.io/Lernen-bei-mir-/
+
+Install v2.0 over the old app without uninstalling to keep progress.
+
+---
+
 ## 📱 Screenshots / Features preview
 
 
