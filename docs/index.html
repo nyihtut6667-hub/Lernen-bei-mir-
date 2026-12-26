@@ -7943,7 +7943,7 @@ function unlockAudio() {
     }
   } catch (e) { /* fall through to the audio element path */ }
   ensurePlayer(); // create the fallback element inside the tap too
-  primePlayer();
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent || "")) primePlayer();
 }
 /* iOS only lets an audio element play later (after a download) if that
    same element already played inside a tap. Play a silent instant once,
@@ -7995,7 +7995,7 @@ function loadBundle(clip) {
      GitHub Pages, so never waste a 404 round-trip on them: go straight
      to the recorded bundle, cache-busted so no stale service-worker or
      HTTP copy can serve a wrong/old bundle. */
-  const bust = "?v=origvoice3";
+  const bust = "?v=origvoice4";
   const bases = [{ url: "assets/audio-bundles/" + file + ".b64" + bust, b64: true }];
   if (location.hostname !== "nyihtut6667-hub.github.io")
     bases.push({ url: stable + file + ".b64" + bust, b64: true });
@@ -8115,11 +8115,10 @@ function ensurePlayer() {
 /* Recorded clip through WebAudio (unlocked by the tap, see unlockAudio). */
 function playRecorded(key, slow, clip) {
   const token = playToken;
-  /* Audio element first: on Huawei WebView, WebAudio decodeAudioData
-     can succeed yet stay silent/interrupted, which pushed playback
-     into the changed-voice fallback. The blob element plays the exact
-     same recorded clip reliably after the tap unlock. */
-  playClipElement(key, slow, clip, token); return;
+  /* WebAudio first: this is the path that actually sounded on the
+     Huawei phone/website. The blob audio-element-first change in
+     origvoice2 left playback silent there, so the element is only a
+     fallback when decode fails or the context never starts. */
   if (!audioCtx) { playClipElement(key, slow, clip, token); return; }
   decodeClip(clip).then((buffer) => {
     if (token !== playToken) return; // stopped or superseded while loading
@@ -8180,6 +8179,11 @@ function playClipElement(key, slow, clip, token) {
       if (token !== playToken || player.ended) { clearInterval(stallTimer); return; }
       const t = player.currentTime || 0;
       if (t !== lastT) { lastT = t; lastAdvance = Date.now(); return; }
+      if (Date.now() - lastAdvance > 1500 && t === 0 && audioCtx && player._waToken !== token) {
+        clearInterval(stallTimer); stallTimer = null; player._waToken = token;
+        try { player.pause(); } catch (e) {}
+        playRecorded(key, slow, clip); return;
+      }
       if (Date.now() - lastAdvance > 6000) {
         clearInterval(stallTimer); stallTimer = null;
         recordedVoiceFail(key);
@@ -8953,7 +8957,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice3-v19alarm2";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice4-v19alarm3";
 window.__APP_BUILD = APP_BUILD;
 
 /* Global microphone lifecycle: one owner at a time. Every stream and
@@ -22042,7 +22046,7 @@ render();
       (e) => { window.downloadV19(e.currentTarget); },
       () => {}
     );
-    setTimeout(showV19, 700);
+    showV19(); setInterval(showV19, 15000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(showV19, 400); });
     window.addEventListener("pageshow", () => setTimeout(showV19, 400));
     window.addEventListener("focus", () => setTimeout(showV19, 400));
