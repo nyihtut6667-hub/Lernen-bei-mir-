@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="my"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deutsch Lernen bei mir v1.9 Update</title>
+<style>body{font-family:sans-serif;background:#06231f;color:#fff;margin:0;padding:24px;text-align:center}
+h1{font-size:22px}p{color:#bfe3da;line-height:1.6}
+button{background:#7fd8c3;color:#04231d;border:0;border-radius:16px;padding:18px 28px;font-size:19px;font-weight:700;width:100%;max-width:420px}
+#bar{height:10px;background:#123c35;border-radius:6px;margin:20px auto;max-width:420px;overflow:hidden}
+#fill{height:100%;width:0;background:#7fd8c3;transition:width .3s}</style></head>
+<body>
+<h1>Deutsch Lernen bei mir v1.9</h1>
+<p>ပိုကောင်းတဲ့ Features များအတွက် update လုပ်ပါ။<br>Download ပြီးရင် ဖုန်း Downloads ထဲက <b>Deutsch.Lernen.bei.mir.v1.9.apk</b> ကို နှိပ်ပြီး Install လုပ်ပါ။ App အဟောင်းကို မဖျက်ပါနဲ့။</p>
+<div id="bar"><div id="fill"></div></div>
+<p id="status">Download စတင်နေတယ်…</p>
+<button id="btn" onclick="start()">Download လုပ်မယ် · Download v1.9</button>
+<script>
+var busy=false;
+async function start(){
+  if(busy)return; busy=true;
+  var btn=document.getElementById('btn'),st=document.getElementById('status'),fill=document.getElementById('fill');
+  btn.disabled=true;
+  try{
+    var parts=[];
+    for(var i=0;i<42;i++){
+      st.textContent='Download ဆွဲနေတယ်… '+Math.round(i/42*100)+'%';
+      fill.style.width=Math.round(i/42*100)+'%';
+      var r=await fetch('https://raw.githubusercontent.com/nyihtut6667-hub/Lernen-bei-mir-/main/release-v19/part-'+String(i).padStart(2,'0')+'.b64',{cache:'no-store'});
+      if(!r.ok)throw new Error('part '+i);
+      parts.push(await r.text());
+    }
+    var bin=atob(parts.join(''));
+    var bytes=new Uint8Array(bin.length);
+    for(var j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);
+    var url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.android.package-archive'}));
+    var a=document.createElement('a');a.href=url;a.download='Deutsch.Lernen.bei.mir.v1.9.apk';
+    document.body.appendChild(a);a.click();a.remove();
+    fill.style.width='100%';
+    st.textContent='✓ Download ပြီးပြီ။ အပေါ်က notification သို့မဟုတ် Downloads ထဲက APK ကို နှိပ်ပြီး Install လုပ်ပါ။';
+    btn.textContent='ထပ် Download လုပ်မယ် · Download again';
+  }catch(e){
+    st.textContent='Download မရသေးပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။';
+    btn.textContent='ထပ်ကြိုးစားမယ် · Try again';
+  }
+  btn.disabled=false;busy=false;
+}
+start();
+</script></body></html>
