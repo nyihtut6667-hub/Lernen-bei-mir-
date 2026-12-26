@@ -1821,6 +1821,47 @@ button,a,summary{scroll-margin-bottom:178px}
 .app-version.old{background:linear-gradient(135deg,#fde68a,#fbbf24 55%,#f59e0b);color:#2a1800;border-color:rgba(254,243,199,.9);box-shadow:0 4px 14px rgba(251,191,36,.45),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(42,24,0,.15)}
 html[data-theme="light"] .app-version{background:linear-gradient(135deg,#67e8f9 0%,#22d3ee 45%,#0891b2 100%);color:#032a36;box-shadow:0 4px 12px rgba(8,145,178,.4),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(3,42,54,.18)}
 html[data-theme="light"] .app-version.old{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#2a1800}
+
+/* Verb Concept Wheel (verbwheel1): original design, clean, both themes */
+.vw-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px;margin:12px 0}
+.vw-title{font-size:1.15rem;font-weight:800;margin:0}
+.vw-sub{color:var(--dim);font-size:.85rem;margin:4px 0 12px}
+.vw-verbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.vw-verbs::-webkit-scrollbar{display:none}
+.vw-verb{flex:0 0 auto;border:1px solid var(--border);background:var(--surface2);color:var(--text);
+  border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer}
+.vw-verb[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.vw-tense{display:flex;gap:8px;margin:8px 0 4px}
+.vw-tense button{flex:1;border:1px solid var(--border);background:var(--surface2);color:var(--text);
+  border-radius:14px;padding:10px 4px;font-weight:800;cursor:pointer;font-size:.85rem}
+.vw-tense button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.vw-stage{position:relative;width:min(300px,86vw);aspect-ratio:1;margin:14px auto 6px}
+.vw-wheel{position:absolute;inset:0;border-radius:50%;border:2px solid var(--border);
+  background:conic-gradient(from -30deg,var(--accent-soft) 0 60deg,var(--surface2) 60deg 120deg,
+  var(--accent-soft) 120deg 180deg,var(--surface2) 180deg 240deg,var(--accent-soft) 240deg 300deg,
+  var(--surface2) 300deg 360deg);
+  transition:transform .65s cubic-bezier(.22,1,.36,1)}
+.vw-seg{position:absolute;left:50%;top:50%;width:74px;height:44px;margin:-22px 0 0 -37px;border:0;
+  background:transparent;color:var(--text);font-weight:800;font-size:.95rem;cursor:pointer;border-radius:999px}
+.vw-seg span{display:inline-block;transition:transform .65s cubic-bezier(.22,1,.36,1);padding:5px 10px;border-radius:999px;background:var(--surface);
+  border:1px solid var(--border)}
+.vw-seg[aria-pressed="true"] span{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.vw-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44%;aspect-ratio:1;
+  border-radius:50%;background:var(--surface);border:2px solid var(--accent);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;box-sizing:border-box}
+.vw-center b{font-size:1.25rem;line-height:1.15}
+.vw-center small{color:var(--dim);font-weight:700}
+.vw-pointer{position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;
+  border-left:10px solid transparent;border-right:10px solid transparent;border-top:14px solid var(--accent);z-index:2}
+.vw-result{text-align:center;font-size:1.05rem;font-weight:800;margin:8px 0 2px}
+.vw-meaning{text-align:center;color:var(--dim);font-size:.88rem;margin:0 0 10px}
+.vw-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.vw-table th,.vw-table td{padding:8px 6px;border-top:1px solid var(--border);text-align:left}
+.vw-table th{color:var(--dim);font-size:.78rem}
+.vw-table tr.sel td{background:var(--accent-soft);font-weight:800}
+.vw-listen{display:flex;justify-content:center;margin:6px 0 2px}
+@media (prefers-reduced-motion:reduce){.vw-wheel{transition:none}}
+
 </style>
 </head>
 <body>
@@ -9069,7 +9110,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -18716,6 +18757,107 @@ function wireCefr() {
 }
 
 /* ===== GRAMMAR: chapter list ===== */
+
+/* ===== Verb Concept Wheel (verbwheel1) =====
+   Original interactive concept card: tap a pronoun on the wheel,
+   the wheel rotates it to the top and shows the correct verb form.
+   Data checked by hand: Präsens / Präteritum / Perfekt (hat/ist). */
+const VW_PRONOUNS = ["ich", "du", "er/sie/es", "wir", "ihr", "Sie"];
+const VW_VERBS = [
+ { v:"sein", en:"to be", my:"ဖြစ်တယ် / ရှိတယ်", aux:"ist", part:"gewesen",
+   praes:["bin","bist","ist","sind","seid","sind"], praet:["war","warst","war","waren","wart","waren"] },
+ { v:"haben", en:"to have", my:"ရှိတယ် (ပိုင်ဆိုင်တယ်)", aux:"hat", part:"gehabt",
+   praes:["habe","hast","hat","haben","habt","haben"], praet:["hatte","hattest","hatte","hatten","hattet","hatten"] },
+ { v:"werden", en:"to become / will", my:"ဖြစ်လာတယ်", aux:"ist", part:"geworden",
+   praes:["werde","wirst","wird","werden","werdet","werden"], praet:["wurde","wurdest","wurde","wurden","wurdet","wurden"] },
+ { v:"gehen", en:"to go", my:"သွားတယ်", aux:"ist", part:"gegangen",
+   praes:["gehe","gehst","geht","gehen","geht","gehen"], praet:["ging","gingst","ging","gingen","gingt","gingen"] },
+ { v:"kommen", en:"to come", my:"လာတယ်", aux:"ist", part:"gekommen",
+   praes:["komme","kommst","kommt","kommen","kommt","kommen"], praet:["kam","kamst","kam","kamen","kamt","kamen"] },
+ { v:"machen", en:"to do / make", my:"လုပ်တယ်", aux:"hat", part:"gemacht",
+   praes:["mache","machst","macht","machen","macht","machen"], praet:["machte","machtest","machte","machten","machtet","machten"] },
+ { v:"lernen", en:"to learn", my:"လေ့လာတယ်", aux:"hat", part:"gelernt",
+   praes:["lerne","lernst","lernt","lernen","lernt","lernen"], praet:["lernte","lerntest","lernte","lernten","lerntet","lernten"] },
+ { v:"sprechen", en:"to speak", my:"ပြောတယ်", aux:"hat", part:"gesprochen",
+   praes:["spreche","sprichst","spricht","sprechen","sprecht","sprechen"], praet:["sprach","sprachst","sprach","sprachen","spracht","sprachen"] },
+ { v:"essen", en:"to eat", my:"စားတယ်", aux:"hat", part:"gegessen",
+   praes:["esse","isst","isst","essen","esst","essen"], praet:["aß","aßt","aß","aßen","aßt","aßen"] },
+ { v:"trinken", en:"to drink", my:"သောက်တယ်", aux:"hat", part:"getrunken",
+   praes:["trinke","trinkst","trinkt","trinken","trinkt","trinken"], praet:["trank","trankst","trank","tranken","trankt","tranken"] },
+ { v:"wohnen", en:"to live (in a place)", my:"နေထိုင်တယ်", aux:"hat", part:"gewohnt",
+   praes:["wohne","wohnst","wohnt","wohnen","wohnt","wohnen"], praet:["wohnte","wohntest","wohnte","wohnten","wohntet","wohnten"] },
+ { v:"arbeiten", en:"to work", my:"အလုပ်လုပ်တယ်", aux:"hat", part:"gearbeitet",
+   praes:["arbeite","arbeitest","arbeitet","arbeiten","arbeitet","arbeiten"], praet:["arbeitete","arbeitetest","arbeitete","arbeiteten","arbeitetet","arbeiteten"] }
+];
+const VW_TENSES = [
+ { id:"praes", de:"Präsens", my:"လက်ရှိ", en:"present" },
+ { id:"praet", de:"Präteritum", my:"အတိတ် (စာရေး)", en:"past (written)" },
+ { id:"perf", de:"Perfekt", my:"အတိတ် (စကားပြော)", en:"past (spoken)" }
+];
+let vwState = { verb: 0, pronoun: 0, tense: "praes", rot: 0 };
+function vwForm(verb, tense, pi) {
+  if (tense === "perf") {
+    const auxVerb = VW_VERBS.find(x => x.v === (verb.aux === "ist" ? "sein" : "haben"));
+    return auxVerb.praes[pi] + " " + verb.part;
+  }
+  return verb[tense][pi];
+}
+function verbWheelHtml() {
+  const verb = VW_VERBS[vwState.verb];
+  const tense = VW_TENSES.find(t => t.id === vwState.tense);
+  const form = vwForm(verb, vwState.tense, vwState.pronoun);
+  const segs = VW_PRONOUNS.map((pr, i) => {
+    const ang = i * 60;
+    return '<button type="button" class="vw-seg" data-vw-pronoun="' + i + '" aria-pressed="' +
+      (i === vwState.pronoun) + '" aria-label="' + esc(pr) + '" style="transform:rotate(' + ang +
+      'deg) translateY(calc(min(300px,86vw) * -0.37)) rotate(' + (-ang) + 'deg)"><span style="transform:rotate(' + (-vwState.rot) + 'deg)">' + esc(pr) + '</span></button>';
+  }).join("");
+  const rows = VW_PRONOUNS.map((pr, i) =>
+    '<tr' + (i === vwState.pronoun ? ' class="sel"' : '') + '><td>' + esc(pr) + '</td><td>' +
+    esc(vwForm(verb, "praes", i)) + '</td><td>' + esc(vwForm(verb, "praet", i)) + '</td><td>' +
+    esc(vwForm(verb, "perf", i)) + '</td></tr>').join("");
+  return '<section class="vw-card" aria-label="Verb Concept Wheel">' +
+    '<h3 class="vw-title">Verb Wheel · ကြိယာဘီး</h3>' +
+    '<p class="vw-sub">Verb ရွေးပါ၊ pronoun ကို နှိပ်ပါ။ ဘီးလည်ပြီး အဖြေမှန် ပြမယ်။ (Tap a pronoun, the wheel turns.)</p>' +
+    '<div class="vw-verbs" role="group" aria-label="Verb">' +
+    VW_VERBS.map((x, i) => '<button type="button" class="vw-verb" data-vw-verb="' + i +
+      '" aria-pressed="' + (i === vwState.verb) + '">' + esc(x.v) + '</button>').join("") + '</div>' +
+    '<div class="vw-tense" role="group" aria-label="Tense">' +
+    VW_TENSES.map(t => '<button type="button" data-vw-tense="' + t.id + '" aria-pressed="' +
+      (t.id === vwState.tense) + '">' + t.de + '<br><small>' + t.my + '</small></button>').join("") + '</div>' +
+    '<div class="vw-stage"><div class="vw-pointer" aria-hidden="true"></div>' +
+    '<div class="vw-wheel" id="vwWheel" style="transform:rotate(' + vwState.rot + 'deg)">' + segs + '</div>' +
+    '<div class="vw-center"><small>' + esc(verb.v) + ' · ' + tense.de + '</small><b>' +
+    esc(VW_PRONOUNS[vwState.pronoun]) + ' ' + esc(form) + '</b></div></div>' +
+    '<p class="vw-result">' + esc(VW_PRONOUNS[vwState.pronoun]) + ' ' + esc(form) + '</p>' +
+    '<p class="vw-meaning">' + esc(verb.my) + ' · ' + esc(verb.en) + ' · Perfekt: ' + verb.aux + ' ' + esc(verb.part) + '</p>' +
+    '<div class="vw-listen">' + listenRow(VW_PRONOUNS[vwState.pronoun].split("/")[0] + " " + form) + '</div>' +
+    '<table class="vw-table"><thead><tr><th></th><th>Präsens</th><th>Präteritum</th><th>Perfekt</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></section>';
+}
+function wireVerbWheel() {
+  const card = $view.querySelector(".vw-card");
+  if (!card) return;
+  const rerender = () => { viewGrammar(); };
+  card.querySelectorAll("[data-vw-verb]").forEach(b => b.addEventListener("click", () => {
+    vwState.verb = Number(b.dataset.vwVerb); rerender();
+  }));
+  card.querySelectorAll("[data-vw-tense]").forEach(b => b.addEventListener("click", () => {
+    vwState.tense = b.dataset.vwTense; rerender();
+  }));
+  card.querySelectorAll("[data-vw-pronoun]").forEach(b => b.addEventListener("click", () => {
+    const i = Number(b.dataset.vwPronoun);
+    /* shortest rotation bringing this pronoun to the top pointer */
+    const target = -i * 60;
+    let delta = ((target - vwState.rot) % 360 + 540) % 360 - 180;
+    vwState.rot += delta;
+    vwState.pronoun = i;
+    const wheel = card.querySelector("#vwWheel");
+    if (wheel) wheel.style.transform = "rotate(" + vwState.rot + "deg)";
+    setTimeout(rerender, 680);
+  }));
+}
+
 function viewGrammar() {
   if (state.chapterId) return viewChapter(state.chapterId);
   const group = (level) => LESSONS.map((l, i) => ({ l, i })).filter(x => x.l.level === level);
@@ -18743,11 +18885,13 @@ function viewGrammar() {
   };
   $view.innerHTML =
     '<h2 class="section">Grammar · သဒ္ဒါ</h2>' +
+    verbWheelHtml() +
     grammatikNotesSectionHtml() +
     grammatikAktivSectionHtml() +
     levelBlock("A1", "Level A1") + levelBlock("A2", "Level A2") +
     levelBlock("B1", "Level B1 · open early") + levelBlock("B2", "Level B2 · open early") +
     levelNotesHtml(true);
+  wireVerbWheel();
   wireGrammatikNotes();
   wireBookList("grammatik", GRAMMATIK_BOOK);
 }
