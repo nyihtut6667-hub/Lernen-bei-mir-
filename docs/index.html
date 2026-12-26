@@ -9046,7 +9046,16 @@ function loadBundle(clip) {
      to the recorded bundle, cache-busted so no stale service-worker or
      HTTP copy can serve a wrong/old bundle. */
   const bust = "?v=" + (window.__APP_BUILD_ID || "soundfix1");
-  const bases = [{ url: "assets/audio-bundles/" + file + ".b64" + bust, b64: true }];
+  /* Hosts that ship the plain .mp3 bundles beside the page (the Muse
+     artifact and offline copies) play the original recorded voice
+     locally and instantly; GitHub Pages only has the .b64 bundles, so
+     there we go straight to those and never waste a 404 round-trip.
+     A host with neither falls through to the stable .b64 copy, and
+     mp3BundlesMissing stops repeat 404s on later clips. */
+  const bases = [];
+  if (location.hostname !== "nyihtut6667-hub.github.io" && !mp3BundlesMissing)
+    bases.push({ url: "assets/audio-bundles/" + file + bust, b64: false });
+  bases.push({ url: "assets/audio-bundles/" + file + ".b64" + bust, b64: true });
   if (location.hostname !== "nyihtut6667-hub.github.io")
     bases.push({ url: stable + file + ".b64" + bust, b64: true });
   const attempt = (base) => { const t0 = Date.now(); soundDiag("bundle", file + " loading"); return withTimeout(fetchWithTimeout(base.url, {}, 30000)
@@ -10172,8 +10181,8 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-overnight500fix1-dictaiwatch1-bugcheck1206-bugcheck20261226e-webfix1-installstep2-profilebtn1-introduce1-themebg1";
-const APP_BUILD_ID = 2026122610;
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2-ausbildung1-voiceall1-voiceall2-syncfix2-artikel3-noupdatecard1-soundfix1-autosyncall1-verbsearch1-aifallback1-soundbg1-qaonline1-dictfade1-dictai1-overnight500fix1-dictaiwatch1-bugcheck1206-bugcheck20261226e-webfix1-installstep2-profilebtn1-introduce1-themebg1-bugcheck20261226f";
+const APP_BUILD_ID = 2026122611;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
