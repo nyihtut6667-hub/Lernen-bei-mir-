@@ -1840,10 +1840,10 @@ html[data-theme="light"] .app-version.old{background:linear-gradient(135deg,#fde
   background:conic-gradient(from -30deg,var(--accent-soft) 0 60deg,var(--surface2) 60deg 120deg,
   var(--accent-soft) 120deg 180deg,var(--surface2) 180deg 240deg,var(--accent-soft) 240deg 300deg,
   var(--surface2) 300deg 360deg);
-  transition:transform .65s cubic-bezier(.22,1,.36,1)}
+  transition:transform 1.15s cubic-bezier(.22,1,.36,1)}
 .vw-seg{position:absolute;left:50%;top:50%;width:74px;height:44px;margin:-22px 0 0 -37px;border:0;
   background:transparent;color:var(--text);font-weight:800;font-size:.95rem;cursor:pointer;border-radius:999px}
-.vw-seg span{display:inline-block;transition:transform .65s cubic-bezier(.22,1,.36,1);padding:5px 10px;border-radius:999px;background:var(--surface);
+.vw-seg span{display:inline-block;transition:transform 1.15s cubic-bezier(.22,1,.36,1);padding:5px 10px;border-radius:999px;background:var(--surface);
   border:1px solid var(--border)}
 .vw-seg[aria-pressed="true"] span{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .vw-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44%;aspect-ratio:1;
@@ -1860,7 +1860,113 @@ html[data-theme="light"] .app-version.old{background:linear-gradient(135deg,#fde
 .vw-table th{color:var(--dim);font-size:.78rem}
 .vw-table tr.sel td{background:var(--accent-soft);font-weight:800}
 .vw-listen{display:flex;justify-content:center;margin:6px 0 2px}
+.vw-tools{display:flex;gap:8px;margin:10px 0 8px}
+.vw-tools input{flex:1;min-width:0;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;padding:10px 14px;font-size:.95rem}
+.vw-tools button{flex:0 0 auto;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;padding:10px 14px;font-weight:800}
+.vw-tools button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.vw-example{text-align:center;margin:8px 0 2px}.vw-example b{display:block;font-size:1.02rem}.vw-example span{color:var(--dim);font-size:.88rem}
+.vw-actions{display:flex;gap:8px;justify-content:center;margin:12px 0 4px;flex-wrap:wrap}
+.vw-actions button{border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;padding:10px 16px;font-weight:800}
+.vw-actions button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.vw-quiz{border:1px solid var(--border);border-radius:16px;padding:14px;margin:12px 0 4px;text-align:center}
+.vw-quiz .q{font-size:1.1rem;font-weight:800;margin:0 0 10px}
+.vw-quiz .opts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.vw-quiz .opts button{border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;padding:10px 16px;font-weight:800}
+.vw-quiz .opts button.good{background:#1d9e75;color:#fff;border-color:#1d9e75}
+.vw-quiz .opts button.bad{background:#d64545;color:#fff;border-color:#d64545}
+.vw-mistakes{margin:10px 0 0;padding:0;list-style:none;text-align:left}
+.vw-mistakes li{border-top:1px solid var(--border);padding:8px 2px;font-size:.92rem}
+/* Verb Wheel design 1: App Dark Teal, readable text (verbwheel2) */
+.vw-card{background:linear-gradient(160deg,#0e2f30,#07181a);border:1px solid #1f4a4a;border-radius:24px;padding:18px 16px;color:#f4f7f7;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.vw-title{font-size:1.4rem;font-weight:900;color:#ffffff;letter-spacing:.2px}
+.vw-sub{color:#c7d8d8;font-size:.98rem;font-weight:600;line-height:1.5}
+.vw-verb{font-size:1.02rem;font-weight:800;padding:10px 16px;background:#143638;color:#eaf4f4;border-color:#265454}
+.vw-verb[aria-pressed="true"]{background:#14b8a6;color:#04211d;border-color:#14b8a6}
+.vw-tense button{font-size:1rem;font-weight:800;padding:11px 6px;background:#143638;color:#eaf4f4;border-color:#265454;line-height:1.35}
+.vw-tense button small{font-size:.85rem;font-weight:700}
+.vw-tense button[aria-pressed="true"]{background:#14b8a6;color:#04211d;border-color:#14b8a6}
+.vw-tools input{font-size:1rem;font-weight:700;background:#0b2426;color:#ffffff;border-color:#265454;padding:12px 16px}
+.vw-tools input::placeholder{color:#9fc0c0}
+.vw-tools button{font-size:1.05rem;background:#143638;color:#eaf4f4;border-color:#265454;padding:12px 16px}
+.vw-tools button[aria-pressed="true"]{background:#14b8a6;color:#04211d;border-color:#14b8a6}
+.vw-wheel{border:3px solid #1f4a4a;background:conic-gradient(from -30deg,#134040 0 60deg,#0b2426 60deg 120deg,#134040 120deg 180deg,#0b2426 180deg 240deg,#134040 240deg 300deg,#0b2426 300deg 360deg)}
+.vw-seg{width:88px;height:48px;margin:-24px 0 0 -44px;font-size:1.05rem}
+.vw-seg span{padding:7px 13px;background:#eaf4f4;color:#0b2b2c;border:2px solid #14b8a6;font-weight:900;white-space:nowrap}
+.vw-seg[aria-pressed="true"] span{background:#14b8a6;color:#04211d;border-color:#5eead4}
+.vw-center{width:49%;background:#0e2f30;border:3px solid #14b8a6;color:#ffffff;padding:10px}
+.vw-center b{font-size:1.5rem;font-weight:900;line-height:1.2;overflow-wrap:break-word}
+.vw-center small{color:#8fe3d2;font-size:.95rem;font-weight:800}
+.vw-pointer{border-top-color:#14b8a6}
+.vw-result{font-size:1.25rem;font-weight:900;color:#ffffff}
+.vw-meaning{color:#d7e6e6;font-size:1rem;font-weight:700;line-height:1.5}
+.vw-example b{font-size:1.12rem;color:#ffffff}
+.vw-example span{color:#c7d8d8;font-size:.98rem;font-weight:600}
+.vw-actions button{font-size:1rem;background:#143638;color:#eaf4f4;border-color:#265454;padding:12px 18px}
+.vw-actions button.primary{background:#14b8a6;color:#04211d;border-color:#14b8a6}
+.vw-quiz{border-color:#265454;background:rgba(11,36,38,.65)}
+.vw-quiz .q{font-size:1.2rem;color:#ffffff}
+.vw-quiz p{font-size:1rem;font-weight:700;color:#eaf4f4}
+.vw-quiz .opts button{font-size:1.05rem;background:#143638;color:#ffffff;border-color:#265454;padding:12px 18px}
+.vw-mistakes li{font-size:1rem;color:#eaf4f4;border-top-color:#265454}
+.vw-table{font-size:1rem;color:#eaf4f4}
+.vw-table th{color:#8fe3d2;font-size:.88rem}
+.vw-table th,.vw-table td{padding:10px 6px;border-top-color:#265454;font-weight:700}
+.vw-table tr.sel td{background:#134040;color:#ffffff}
+html[data-theme="light"] .vw-card{background:linear-gradient(160deg,#e2f0ee,#ffffff);border-color:#b9d8d3;color:#0c2b2c;box-shadow:0 8px 24px rgba(12,59,60,.12)}
+html[data-theme="light"] .vw-title,html[data-theme="light"] .vw-result,html[data-theme="light"] .vw-example b,html[data-theme="light"] .vw-quiz .q{color:#0c2b2c}
+html[data-theme="light"] .vw-sub,html[data-theme="light"] .vw-example span{color:#33565a}
+html[data-theme="light"] .vw-meaning{color:#1d4448}
+html[data-theme="light"] .vw-verb,html[data-theme="light"] .vw-tense button,html[data-theme="light"] .vw-tools button,html[data-theme="light"] .vw-actions button,html[data-theme="light"] .vw-quiz .opts button{background:#ffffff;color:#0c2b2c;border-color:#b9d8d3}
+html[data-theme="light"] .vw-verb[aria-pressed="true"],html[data-theme="light"] .vw-tense button[aria-pressed="true"],html[data-theme="light"] .vw-tools button[aria-pressed="true"],html[data-theme="light"] .vw-actions button.primary{background:#0c3b3c;color:#ffffff;border-color:#0c3b3c}
+html[data-theme="light"] .vw-tools input{background:#ffffff;color:#0c2b2c;border-color:#b9d8d3}
+html[data-theme="light"] .vw-tools input::placeholder{color:#5b7a7e}
+html[data-theme="light"] .vw-wheel{border-color:#9fc6c0;background:conic-gradient(from -30deg,#cfe7e3 0 60deg,#ffffff 60deg 120deg,#cfe7e3 120deg 180deg,#ffffff 180deg 240deg,#cfe7e3 240deg 300deg,#ffffff 300deg 360deg)}
+html[data-theme="light"] .vw-seg span{background:#0c3b3c;color:#ffffff;border-color:#0c3b3c}
+html[data-theme="light"] .vw-seg[aria-pressed="true"] span{background:#14b8a6;color:#04211d;border-color:#0f766e}
+html[data-theme="light"] .vw-center{background:#ffffff;border-color:#0f766e;color:#0c2b2c}
+html[data-theme="light"] .vw-center small{color:#0f766e}
+html[data-theme="light"] .vw-quiz{background:rgba(255,255,255,.7);border-color:#b9d8d3}
+html[data-theme="light"] .vw-quiz p,html[data-theme="light"] .vw-mistakes li,html[data-theme="light"] .vw-table{color:#123a3c}
+html[data-theme="light"] .vw-table th{color:#0f766e}
+html[data-theme="light"] .vw-table th,html[data-theme="light"] .vw-table td{border-top-color:#cfe0de}
+html[data-theme="light"] .vw-table tr.sel td{background:#dcebe8;color:#0c2b2c}
+html[data-theme="light"] .vw-mistakes li{border-top-color:#cfe0de}
 @media (prefers-reduced-motion:reduce){.vw-wheel{transition:none}}
+
+
+/* Pronunciation sound cards (pron1): original clean design, both themes */
+.pron-entry{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);
+  border:1px solid var(--border);border-radius:20px;padding:16px;margin:12px 0;color:var(--text);cursor:pointer}
+.pron-entry .pron-entry-ic{flex:0 0 auto;width:52px;height:52px;border-radius:16px;background:var(--accent);
+  color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900}
+.pron-entry b{font-size:1.08rem}.pron-entry small{display:block;color:var(--dim);margin-top:2px}
+.pron-entry .pron-entry-go{margin-left:auto;font-size:1.4rem;color:var(--dim)}
+.pron-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.pron-chips::-webkit-scrollbar{display:none}
+.pron-chips button{flex:0 0 auto;border:1px solid var(--border);background:var(--surface2);color:var(--text);
+  border-radius:999px;padding:9px 15px;font-weight:800;cursor:pointer}
+.pron-chips button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.pron-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px;margin:10px 0}
+.pron-head{display:flex;gap:14px;align-items:center}
+.pron-letter{flex:0 0 auto;min-width:64px;height:64px;padding:0 10px;border-radius:18px;background:var(--accent-soft);
+  border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;
+  font-size:1.7rem;font-weight:900}
+.pron-rule{font-weight:800;font-size:1.02rem;margin:0}
+.pron-mouth{color:var(--dim);font-size:.88rem;margin:4px 0 0}
+.pron-words{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px}
+@media(min-width:640px){.pron-words{grid-template-columns:1fr 1fr}}
+.pron-word{display:flex;gap:8px;align-items:center;background:var(--surface2);border:1px solid var(--border);
+  border-radius:14px;padding:10px 12px}
+.pron-word .pw-de{font-size:1.18rem;font-weight:800}
+.pron-word .pw-my{color:var(--dim);font-size:.82rem}
+.pron-mic{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:999px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:.8rem}
+.pron-mic.listening{background:var(--accent);color:var(--on-accent)}
+.pron-out{margin-top:10px;font-size:.92rem}
+.pron-quiz-opt{display:block;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface2);
+  color:var(--text);border-radius:14px;padding:13px 15px;margin:8px 0;font-weight:700;cursor:pointer;font-size:1rem}
+.pron-quiz-opt.sel-ok{border-color:var(--accent);background:var(--accent-soft)}
+.pron-quiz-opt.sel-no{border-color:#e5484d}
 
 </style>
 </head>
@@ -5771,6 +5877,20 @@ const shuffle = (a) => { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=M
    entry is [bundle index, byte offset, byte length] and the clip is
    sliced out of its bundle and played as a Blob. */
 const AUDIO = {
+  "der Knoblauch": [126, 0, 42980],
+  "das Knie": [126, 42980, 41060],
+  "die Psychologie": [126, 84040, 46436],
+  "der Pfeffer": [126, 130476, 41060],
+  "die Lampe": [126, 171536, 40292],
+  "was": [126, 211828, 46436],
+  "wann": [126, 258264, 33380],
+  "wo": [126, 291644, 32228],
+  "der Vater": [126, 323872, 39524],
+  "vier": [126, 363396, 31460],
+  "weiß": [126, 394856, 34916],
+  "heiß": [126, 429772, 34916],
+  "die Übung": [126, 464688, 38756],
+  "der Löffel": [126, 503444, 39524],
   "Guten Morgen": [37, 0, 36068],
   "Guten Morgen, wie geht es dir?": [4, 0, 57572],
   "Guten Tag": [24, 0, 37988],
@@ -8703,6 +8823,7 @@ document.addEventListener("click", (e) => {
     if (t) { e.preventDefault();
       if (t.dataset.tab === "speak" && state.tab === "speak" &&
           state.labMode === "shadow" && state.shdLesson) { setLabMode("shadow"); return; }
+      if (t.dataset.tab === "grammar") { go("grammar", null, null, { chapterSpecified: true }); window.scrollTo(0, 0); return; }
       go(t.dataset.tab, null, null, { keepIfSame: true }); return; }
     const labOpen = e.target.closest("[data-lab-open]");
     if (labOpen) { e.preventDefault();
@@ -9110,7 +9231,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -11447,64 +11568,212 @@ function labRoleHtml() {
       : "");
 }
 
-/* ----- Pronunciation ----- */
-const LAB_PRON = [
-  { id: "ae", title: "ä", my: "ä အသံ (e နှင့် a ကြား)", tipMy: "ပါးစပ်ကို e ကဲ့သို့ ဖွင့်ပြီး a အသံနှင့် နီးစပ်စွာ ပြောပါ။ Käse တွင် ä ရှည်သည်။",
-    tipEn: "Mouth like e, sound near a. Long in Käse.",
-    words: [["Käse", "ဒိန်ခဲ"], ["Mädchen", "မိန်းကလေး"], ["Bäckerei", "ပေါင်မုန့်ဆိုင်"]],
-    sentence: "Das Mädchen isst Käse." },
-  { id: "oe", title: "ö", my: "ö အသံ (နှုတ်ခမ်းဝိုင်း e)", tipMy: "e ပြောသလို လျှာထားပြီး နှုတ်ခမ်းကို o ကဲ့သို့ ဝိုင်းပါ။ schön တွင် ö ရှည်သည်။",
-    tipEn: "Tongue for e, lips round like o. Long in schön.",
-    words: [["schön", "လှပသည်"], ["hören", "ကြားသည် / နားထောင်သည်"], ["Köln", "Köln မြို့"]],
-    sentence: "Köln ist schön." },
-  { id: "ue", title: "ü", my: "ü အသံ (နှုတ်ခမ်းဝိုင်း i)", tipMy: "i ပြောသလို လျှာထားပြီး နှုတ်ခမ်းကို u ကဲ့သို့ ဝိုင်းပါ။ Tür, fünf, grün တွင် လေ့ကျင့်ပါ။",
-    tipEn: "Tongue for i, lips round like u.",
-    words: [["Tür", "တံခါး"], ["fünf", "ငါး"], ["grün", "အစိမ်း"], ["Küche", "မီးဖိုချောင်"]],
-    sentence: "Die Tür ist grün." },
-  { id: "ch", title: "ch (ich / ach)", my: "ch အသံ နှစ်မျိုး", tipMy: "e, i, ä, ö, ü နောက်တွင် ich အသံ ပျော့သည် (ich, Milch, Küche)။ a, o, u နောက်တွင် ach အသံ လည်ချောင်းမှ ထွက်သည် (Buch, Nacht, hoch)။",
-    tipEn: "Soft after e/i/umlauts (ich), throaty after a/o/u (Buch).",
-    words: [["ich", "ကျွန်တော်"], ["Milch", "နို့"], ["Küche", "မီးဖိုချောင်"], ["Buch", "စာအုပ်"], ["Nacht", "ည"], ["hoch", "မြင့်သည်"]],
-    sentence: "Ich trinke Milch in der Küche." },
-  { id: "sch", title: "sch", my: "sch အသံ (sh)", tipMy: "sch သည် အင်္ဂလိပ် sh ကဲ့သို့ ဖြစ်သည်။ နှုတ်ခမ်းကို ရှေ့သို့ ထုတ်ပါ။",
-    tipEn: "sch sounds like English sh, lips forward.",
-    words: [["Schule", "ကျောင်း"], ["sprechen", "စကားပြောသည်"], ["Straße", "လမ်း"], ["Entschuldigung", "ခွင့်လွှတ်ပါ"]],
-    sentence: "Entschuldigung, ich spreche Deutsch." },
-  { id: "r", title: "r", my: "r အသံ (လည်ချောင်း)", tipMy: "ဂျာမန် r သည် လည်ချောင်းနောက်မှ ပျော့ပျော့ ထွက်သည်။ စကားလုံးအဆုံးတွင် a နှင့် နီးစပ်သည် (Mutter, Vater)။",
-    tipEn: "German r is soft in the throat; at word end it sounds near a.",
-    words: [["rot", "အနီ"], ["Bruder", "ညီ / အစ်ကို"], ["Mutter", "အမေ"], ["Wasser", "ရေ"], ["Reise", "ခရီး"]],
-    sentence: "Mein Bruder trinkt Wasser." },
-  { id: "eiie", title: "ei / ie", my: "ei နှင့် ie ကွာခြားမှု", tipMy: "ei သည် ai အသံဖြစ်သည် (Zeit, mein, Wein)။ ie သည် ရှည်သော i အသံဖြစ်သည် (Liebe, viel, Spiel)။",
-    tipEn: "ei sounds like ai; ie is a long i.",
-    words: [["Zeit", "အချိန်"], ["mein", "ကျွန်တော့်၏"], ["Liebe", "အချစ်"], ["viel", "များစွာ"], ["Spiel", "ကစားပွဲ"]],
-    sentence: "Ich habe viel Zeit." },
-  { id: "spst", title: "sp / st", my: "sp / st အစ (shp / sht)", tipMy: "စကားလုံးအစတွင် sp သည် shp၊ st သည် sht ဟု ထွက်သည်။",
-    tipEn: "At the start, sp is shp and st is sht.",
-    words: [["sprechen", "စကားပြောသည်"], ["Spiel", "ကစားပွဲ"], ["Stadt", "မြို့"], ["stehen", "ရပ်သည်"], ["Stunde", "နာရီ"]],
-    sentence: "Ich spreche in der Stadt Deutsch." },
-  { id: "endings", title: "-e / -er", my: "အဆုံး -e နှင့် -er", tipMy: "အဆုံး -e သည် ပျော့သော e ဖြစ်သည် (Liebe, Straße)။ အဆုံး -er သည် a နှင့် နီးစပ်သည် (Mutter, Lehrer, Wasser)။",
-    tipEn: "Final -e is a soft e; final -er sounds near a.",
-    words: [["Liebe", "အချစ်"], ["Straße", "လမ်း"], ["Mutter", "အမေ"], ["Lehrer", "ဆရာ"], ["Wasser", "ရေ"]],
-    sentence: "Der Lehrer trinkt Wasser." },
+/* ----- Pronunciation sound cards (pron1) -----
+   Lesson structure inspired by a public German pronunciation lesson
+   (sound groups, mouth guide, recap quiz). All wording, examples and
+   design are our own; audio is the app male voice only. */
+const PRON_SECTIONS = [
+ { id:"r", chip:"R", title:"R · အစနှင့် အဆုံး", cards:[
+   { letter:"R-", ruleMy:"စကားလုံးအစ R က လည်ချောင်းနောက်က ပျော့ပျော့ တုန်သံ ထွက်တယ်။",
+     ruleEn:"R at the start: soft throat sound, not English r.",
+     mouthMy:"ပါးစပ်: လည်ချောင်းနောက်မှာ လေကို ပျော့ပျော့ တုန်အောင် လုပ်ပါ။ အားမစိုက်ပါနဲ့။",
+     mouthEn:"Mouth: gentle vibration at the back of the throat.",
+     words:[["rot","","အနီ","red"],["die Reise","die","ခရီး","trip"],["der Bruder","der","ညီ / အစ်ကို","brother"]] },
+   { letter:"-er", ruleMy:"စကားလုံးအဆုံး -er က a အသံနဲ့ နီးတယ်။ R ကို မထင်ရှားဘူး။",
+     ruleEn:"Final -er sounds near a. The r almost disappears.",
+     mouthMy:"ပါးစပ်: a လို့ ပျော့ပျော့ ပိတ်ပါ။ Mutter = မု-တာ လိုမျိုး။",
+     mouthEn:"Mouth: finish with a soft a sound.",
+     words:[["die Mutter","die","အမေ","mother"],["das Wasser","das","ရေ","water"],["der Lehrer","der","ဆရာ","teacher"]] } ] },
+ { id:"same", chip:"B + same", title:"B နှင့် အင်္ဂလိပ်လို တူသော အက္ခရာများ", cards:[
+   { letter:"B", ruleMy:"B က အင်္ဂလိပ် B အတိုင်းပဲ။ ကြောက်စရာ မလိုဘူး။",
+     ruleEn:"B sounds like English b. Easy win.",
+     mouthMy:"ပါးစပ်: နှုတ်ခမ်းနှစ်ခု ထိပြီး ဖွင့်ပါ။",
+     mouthEn:"Mouth: lips together, then open.",
+     words:[["das Buch","das","စာအုပ်","book"],["die Banane","die","ငှက်ပျောသီး","banana"],["der Bruder","der","ညီ / အစ်ကို","brother"]] },
+   { letter:"f h k l m n p t", ruleMy:"ဒီအက္ခရာတွေလည်း အင်္ဂလိပ်လိုနဲ့ အများအားဖြင့် တူတယ်။",
+     ruleEn:"These letters mostly sound like English too.",
+     mouthMy:"ပါးစပ်: အင်္ဂလိပ်လို ပြောသလို ပြောပြီး စာလုံးတိုင်း အသံထွက်ပါ။",
+     mouthEn:"Mouth: say every letter clearly.",
+     words:[["der Fisch","der","ငါး","fish"],["das Haus","das","အိမ်","house"],["der Kaffee","der","ကော်ဖီ","coffee"],
+            ["die Liebe","die","အချစ်","love"],["die Sonne","die","နေ","sun"],["der Apfel","der","ပန်းသီး","apple"],
+            ["der Tag","der","နေ့","day"]] } ] },
+ { id:"ch", chip:"Ch", title:"Ch · ich နှင့် ach နှစ်မျိုး", cards:[
+   { letter:"ich", ruleMy:"e, i, ä, ö, ü နောက်မှာ Ch က ပျော့တဲ့ လေမှုတ်သံ ဖြစ်တယ်။",
+     ruleEn:"After e, i and umlauts, ch is a soft breathy sound.",
+     mouthMy:"ပါးစပ်: လျှာကို ရှေ့မှာထားပြီး လေကို ပျော့ပျော့ မှုတ်ပါ။",
+     mouthEn:"Mouth: tongue forward, soft air.",
+     words:[["ich","","ကျွန်တော်","I"],["die Milch","die","နို့","milk"],["die Küche","die","မီးဖိုချောင်","kitchen"]] },
+   { letter:"ach", ruleMy:"a, o, u နောက်မှာ Ch က လည်ချောင်းက ထွက်တဲ့ သံ ဖြစ်တယ်။",
+     ruleEn:"After a, o, u, ch comes from the throat.",
+     mouthMy:"ပါးစပ်: လည်ချောင်းနောက်က လေကို ပွတ်ပြီး မှုတ်ပါ။",
+     mouthEn:"Mouth: air rubs at the back of the throat.",
+     words:[["das Buch","das","စာအုပ်","book"],["die Nacht","die","ည","night"],["hoch","","မြင့်သည်","high"]] } ] },
+ { id:"sz", chip:"ß", title:"ß · ss အသံပဲ", cards:[
+   { letter:"ß", ruleMy:"ß ကို Eszett လို့ ခေါ်တယ်။ အသံက ss လိုပဲ ရှည်ရှည် s သံ။",
+     ruleEn:"ß is called Eszett. It sounds like ss, a long s.",
+     mouthMy:"ပါးစပ်: သွားကြားက လေကို ရှည်ရှည် မှုတ်ပါ။ sss…",
+     mouthEn:"Mouth: long sss through the teeth.",
+     words:[["die Straße","die","လမ်း","street"],["groß","","ကြီးသည်","big"],["weiß","","အဖြူ","white"],
+            ["heiß","","ပူသည်","hot"],["der Fuß","der","ခြေထောက်","foot"]] } ] },
+ { id:"wvj", chip:"W · V · J", title:"W = V, V = F, J = Y", cards:[
+   { letter:"W", ruleMy:"ဂျာမန် W က အင်္ဂလိပ် V အသံ ထွက်တယ်။ မေးခွန်းစကားလုံးတွေ W နဲ့ စတာ များတယ်။",
+     ruleEn:"German W sounds like English v. Many question words start with W.",
+     mouthMy:"ပါးစပ်: အပေါ်သွားနဲ့ အောက်နှုတ်ခမ်း ထိပြီး တုန်ပါ။",
+     mouthEn:"Mouth: top teeth on lower lip, buzz.",
+     words:[["was","","ဘာလဲ","what"],["wann","","ဘယ်တော့လဲ","when"],["wo","","ဘယ်မှာလဲ","where"],
+            ["der Winter","der","ဆောင်းရာသီ","winter"],["die Woche","die","တစ်ပတ်","week"]] },
+   { letter:"V", ruleMy:"ဂျာမန် V က အများအားဖြင့် အင်္ဂလိပ် F အသံ ထွက်တယ်။",
+     ruleEn:"German V usually sounds like English f.",
+     mouthMy:"ပါးစပ်: W လိုပဲ သွား-နှုတ်ခမ်း ထိပေမယ့် လေပဲ မှုတ်ပါ၊ မတုန်ပါနဲ့။",
+     mouthEn:"Mouth: teeth on lip, air only, no buzz.",
+     words:[["der Vater","der","အဖေ","father"],["von","","မှ / ၏","from / of"],["viel","","များစွာ","much"],
+            ["vier","","လေး","four"],["der Vogel","der","ငှက်","bird"]] },
+   { letter:"J", ruleMy:"ဂျာမန် J က အင်္ဂလိပ် Y အသံ ထွက်တယ်။",
+     ruleEn:"German J sounds like English y.",
+     mouthMy:"ပါးစပ်: y လို့ စပြီး နောက်သရကို ဆက်ပါ။ ja = ယာ။",
+     mouthEn:"Mouth: start with y, slide into the vowel.",
+     words:[["ja","","ဟုတ်ကဲ့","yes"],["die Jacke","die","အပေါ်အင်္ကျီ","jacket"],
+            ["das Jahr","das","နှစ်","year"],["jetzt","","အခု","now"]] } ] },
+ { id:"umlaut", chip:"ä ö ü", title:"ä ö ü · ပါးစပ်လမ်းညွှန်", cards:[
+   { letter:"ä", ruleMy:"ä က e နဲ့ a ကြား အသံ။ ရှည်ရှည် ပြောရတာ များတယ်။",
+     ruleEn:"ä sits between e and a, often long.",
+     mouthMy:"ပါးစပ်: e လို ဖွင့်ပြီး a ဘက်ကို နည်းနည်း ချပါ။",
+     mouthEn:"Mouth: open like e, drop a little toward a.",
+     words:[["der Käse","der","ဒိန်ခဲ","cheese"],["das Mädchen","das","မိန်းကလေး","girl"],
+            ["die Bäckerei","die","ပေါင်မုန့်ဆိုင်","bakery"]] },
+   { letter:"ö", ruleMy:"ö က e အသံကို နှုတ်ခမ်းဝိုင်းပြီး ပြောတဲ့ အသံ။",
+     ruleEn:"ö is an e sound with round lips.",
+     mouthMy:"ပါးစပ်: e ပြောမယ့် လျှာအနေအထားနဲ့ နှုတ်ခမ်းကို o လို ဝိုင်းပါ။",
+     mouthEn:"Mouth: tongue for e, lips round like o.",
+     words:[["schön","","လှပသည်","beautiful"],["hören","","ကြားသည်","to hear"],
+            ["der Löffel","der","ဇွန်း","spoon"],["das Öl","das","ဆီ","oil"]] },
+   { letter:"ü", ruleMy:"ü က i အသံကို နှုတ်ခမ်းဝိုင်းပြီး ပြောတဲ့ အသံ။",
+     ruleEn:"ü is an i sound with round lips.",
+     mouthMy:"ပါးစပ်: i ပြောမယ့် လျှာအနေအထားနဲ့ နှုတ်ခမ်းကို u လို ဝိုင်းပါ။ လျှာ မရွှေ့ပါနဲ့။",
+     mouthEn:"Mouth: tongue for i, lips round like u. Do not move the tongue.",
+     words:[["die Tür","die","တံခါး","door"],["fünf","","ငါး (၅)","five"],["grün","","အစိမ်း","green"],
+            ["die Übung","die","လေ့ကျင့်ခန်း","exercise"]] } ] },
+ { id:"silent", chip:"kn · e · ps · pf", title:"အသံမတိတ်သော အက္ခရာများ", cards:[
+   { letter:"kn", ruleMy:"kn မှာ k ကို မတိတ်ပါနဲ့။ k ရော n ရော နှစ်ခုလုံး ပြောပါ။",
+     ruleEn:"In kn, say both k and n. The k is not silent.",
+     mouthMy:"ပါးစပ်: k ကို တိုတို ပြောပြီး n ကို ချက်ချင်း ဆက်ပါ။",
+     mouthEn:"Mouth: short k, straight into n.",
+     words:[["der Knoblauch","der","ကြက်သွန်ဖြူ","garlic"],["das Knie","das","ဒူး","knee"]] },
+   { letter:"-e", ruleMy:"စကားလုံးအဆုံး e က အမြဲ ပျော့တဲ့ e အသံ ထွက်တယ်။ မတိတ်ဘူး။",
+     ruleEn:"Final e is never silent. It makes a soft e sound.",
+     mouthMy:"ပါးစပ်: အဆုံးမှာ e ကို ပျော့ပျော့ ထည့်ပြောပါ။ Lam-pe, Kat-ze။",
+     mouthEn:"Mouth: add a soft e at the end.",
+     words:[["die Lampe","die","မီးအိမ်","lamp"],["die Katze","die","ကြောင်","cat"],
+            ["die Liebe","die","အချစ်","love"],["die Straße","die","လမ်း","street"]] },
+   { letter:"ps", ruleMy:"ps မှာ p ရော s ရော နှစ်ခုလုံး ပြောပါ။",
+     ruleEn:"In ps, pronounce both p and s.",
+     mouthMy:"ပါးစပ်: p တိုတို၊ ပြီးရင် s ရှည်ရှည်။",
+     mouthEn:"Mouth: short p, then long s.",
+     words:[["die Psychologie","die","စိတ်ပညာ","psychology"]] },
+   { letter:"pf", ruleMy:"pf မှာ p ရော f ရော နှစ်ခုလုံး ပြောပါ။ နည်းနည်း ခက်ပေမယ့် လေ့ကျင့်ရင် ရတယ်။",
+     ruleEn:"In pf, pronounce both p and f.",
+     mouthMy:"ပါးစပ်: p ပြောပြီး နှုတ်ခမ်းကို သွားဆီ ချက်ချင်း ရွှေ့ပြီး f မှုတ်ပါ။",
+     mouthEn:"Mouth: p, then quickly teeth-to-lip f.",
+     words:[["der Pfeffer","der","ငရုတ်ကောင်း","pepper"],["der Apfel","der","ပန်းသီး","apple"],
+            ["das Pferd","das","မြင်း","horse"]] } ] },
+ { id:"quiz", chip:"Quiz · Game", title:"Recap Quiz · ပြန်စစ်ဂိမ်း", cards:[] }
 ];
+const PRON_QUIZ = [
+ { qMy:"Wasser မှာ W က ဘယ်အသံ ထွက်လဲ။", qEn:"In Wasser, W sounds like…",
+   options:["English w","English v","English f"], answer:1,
+   whyMy:"ဂျာမန် W = အင်္ဂလိပ် V အသံ။", whyEn:"German W = English v.", listen:"das Wasser" },
+ { qMy:"Vater မှာ V က ဘယ်အသံ ထွက်လဲ။", qEn:"In Vater, V sounds like…",
+   options:["English v","English w","English f"], answer:2,
+   whyMy:"ဂျာမန် V = အများအားဖြင့် F အသံ။", whyEn:"German V usually = f.", listen:"der Vater" },
+ { qMy:"ja မှာ J က ဘယ်အသံ ထွက်လဲ။", qEn:"In ja, J sounds like…",
+   options:["English j","English y","English h"], answer:1,
+   whyMy:"ဂျာမန် J = အင်္ဂလိပ် Y အသံ။", whyEn:"German J = English y.", listen:"ja" },
+ { qMy:"Straße မှာ ß က ဘယ်အသံ ထွက်လဲ။", qEn:"In Straße, ß sounds like…",
+   options:["b","ss","z"], answer:1,
+   whyMy:"ß = ss အသံပဲ။", whyEn:"ß = ss.", listen:"die Straße" },
+ { qMy:"Mutter အဆုံး -er က ဘယ်လိုထွက်လဲ။", qEn:"Final -er in Mutter sounds near…",
+   options:["a","English r","e"], answer:0,
+   whyMy:"အဆုံး -er က a နဲ့ နီးတယ်။", whyEn:"Final -er is near a.", listen:"die Mutter" },
+ { qMy:"ich နဲ့ Buch မှာ Ch အသံ တူလား။", qEn:"Is ch the same in ich and Buch?",
+   options:["တူတယ် · Same","မတူဘူး · Different"], answer:1,
+   whyMy:"ich က ပျော့တယ်၊ Buch က လည်ချောင်းသံ။", whyEn:"ich is soft, Buch is throaty.", listen:"ich" },
+ { qMy:"Knoblauch မှာ k က တိတ်လား။", qEn:"In Knoblauch, is the k silent?",
+   options:["တိတ်တယ် · Silent","မတိတ်ဘူး · Say the k"], answer:1,
+   whyMy:"kn နှစ်ခုလုံး ပြောရတယ်။", whyEn:"Say both k and n.", listen:"der Knoblauch" },
+ { qMy:"Katze အဆုံး e က တိတ်လား။", qEn:"In Katze, is final e silent?",
+   options:["တိတ်တယ် · Silent","ပျော့တဲ့ e ထွက်တယ် · Soft e"], answer:1,
+   whyMy:"အဆုံး e အမြဲ ပျော့ပျော့ ထွက်တယ်။", whyEn:"Final e always sounds soft.", listen:"die Katze" },
+ { qMy:"schön မှာ ö ပြောဖို့ နှုတ်ခမ်း ဘယ်လိုထားရမလဲ။", qEn:"For ö in schön, your lips are…",
+   options:["ပြန့်ပြန့် · Spread","ဝိုင်းဝိုင်း · Round"], answer:1,
+   whyMy:"ö = e လျှာ + o နှုတ်ခမ်းဝိုင်း။", whyEn:"ö = e tongue + round lips.", listen:"schön" },
+ { qMy:"Pfeffer မှာ pf ဘယ်လိုပြောရမလဲ။", qEn:"In Pfeffer, pf is…",
+   options:["f ပဲ · Only f","p + f နှစ်ခုလုံး · Both p and f"], answer:1,
+   whyMy:"pf နှစ်ခုလုံး ပြောရတယ်။", whyEn:"Pronounce both p and f.", listen:"der Pfeffer" }
+];
+function pronWordRow(w) {
+  const full = w[0], art = w[1];
+  const bare = art ? full.slice(art.length + 1) : full;
+  return '<div class="pron-word"><div style="flex:1;min-width:0">' +
+    '<div class="pw-de font-de">' + esc(full) + '</div>' +
+    '<div class="pw-my">' + esc(w[2]) + ' · ' + esc(w[3]) + '</div></div>' +
+    listenRow(full) +
+    '<button type="button" class="pron-mic" data-pron-rec="' + esc(bare) +
+    '" data-pron-art="' + esc(art) + '" aria-label="Record check: ' + esc(full) +
+    '">🎙 Record</button></div>' +
+    '<div class="pron-out" data-pron-out="' + esc(full) + '" aria-live="polite"></div>';
+}
 function labPronHtml() {
-  const drill = LAB_PRON.find(d => d.id === state.labPronId) || LAB_PRON[0];
-  return '<p class="sub" style="margin-top:0">ခက်သော အသံများကို တစ်မျိုးချင်း လေ့ကျင့်ပါ။ နားထောင်ပါ၊ လိုက်ပြောပါ၊ ကိုယ့်အသံ သွင်းပြီး နှိုင်းယှဉ်ပါ။ ' +
-    'One hard sound at a time: listen, repeat, record, compare.</p>' +
-    '<div class="chips" id="labPronChips">' + LAB_PRON.map(d =>
-      '<button data-lab-pron="' + d.id + '" aria-pressed="' + (drill.id === d.id) + '">' + esc(d.title) + '</button>').join("") + '</div>' +
-    '<div class="lab-stage"><p class="lab-big font-de">' + esc(drill.title) + '</p>' +
-    '<p style="margin:4px 0 0;font-weight:700">' + esc(drill.my) + '</p>' +
-    '<p class="muted" style="margin:4px 0 0">' + esc(drill.tipMy) + '<br>' + esc(drill.tipEn) + '</p></div>' +
-    '<div class="grid cols2" style="margin-top:14px">' + drill.words.map(([w, my]) =>
-      '<div class="lab-word"><div style="flex:1;min-width:0"><div class="font-de" style="font-size:1.35rem;font-weight:800">' + esc(w) + '</div>' +
-      '<div class="muted small">' + esc(my) + '</div></div>' + listenRow(w) + '</div>').join("") + '</div>' +
-    '<div class="modelbox"><strong>Practice sentence · လေ့ကျင့်ဝါကျ</strong>' +
-    '<div style="display:flex;gap:12px;align-items:flex-start;margin-top:6px"><div class="font-de" style="flex:1;font-weight:700;font-size:1.1rem">' +
-    esc(drill.sentence) + '</div>' + listenRow(drill.sentence) + '</div></div>' +
-    '<div class="btnrow"><button class="btn" data-rec="labpron">Record myself</button>' +
-    '<button class="btn" id="labPronWell">I said it well · ကောင်းကောင်း ပြောနိုင်ပြီ</button>' +
-    '<button class="btn" id="labPronHard">Still hard · ခက်သေးသည်</button></div>' +
-    '<div id="recout-labpron"></div><div id="labPronOut" aria-live="polite">' + (state.labPronResult || "") + '</div>';
+  const sec = PRON_SECTIONS.find(x => x.id === state.labPronId) || PRON_SECTIONS[0];
+  let body = "";
+  if (sec.id === "quiz") {
+    if (!state.pronQuiz) state.pronQuiz = { idx:0, score:0, answered:false, choice:-1, done:false };
+    const q = state.pronQuiz;
+    if (q.done) {
+      body = '<div class="pron-card"><p class="pron-rule" style="font-size:1.4rem">' +
+        q.score + ' / ' + PRON_QUIZ.length + '</p>' +
+        '<p class="pron-mouth">' + (q.score >= 8 ? "Stark! အသံတွေ ကောင်းကောင်း မှတ်မိနေပြီ။" :
+          "ကောင်းတယ်။ Sound card တွေ ပြန်ကြည့်ပြီး ထပ်ကစားပါ။") + '</p>' +
+        '<div class="btnrow"><button class="btn primary" id="pronQuizAgain">Play again · ထပ်ကစားမယ်</button></div></div>';
+    } else {
+      const item = PRON_QUIZ[q.idx];
+      body = '<div class="pron-card"><p class="pron-mouth" style="margin:0">Question ' +
+        (q.idx + 1) + ' / ' + PRON_QUIZ.length + ' · Score ' + q.score + '</p>' +
+        '<p class="pron-rule" style="margin-top:8px">' + esc(item.qMy) + '</p>' +
+        '<p class="pron-mouth">' + esc(item.qEn) + '</p>' +
+        '<div style="margin:10px 0">' + listenRow(item.listen) +
+        ' <span class="font-de" style="font-weight:800">' + esc(item.listen) + '</span></div>' +
+        item.options.map((o, i) => {
+          let cls = "pron-quiz-opt";
+          if (q.answered && i === item.answer) cls += " sel-ok";
+          else if (q.answered && i === q.choice) cls += " sel-no";
+          return '<button type="button" class="' + cls + '" data-pron-quiz="' + i + '"' +
+            (q.answered ? " disabled" : "") + '>' + esc(o) + '</button>';
+        }).join("") +
+        (q.answered
+          ? '<div class="feedback show ' + (q.choice === item.answer ? "ok" : "no") +
+            '" style="margin-top:12px"><strong>' +
+            (q.choice === item.answer ? "Richtig! မှန်တယ်။" : "Nicht ganz. အဖြေမှန် ကြည့်ပါ။") +
+            '</strong><br>' + esc(item.whyMy) + '<br><span class="muted">' + esc(item.whyEn) +
+            '</span><div class="btnrow"><button class="btn primary" id="pronQuizNext">' +
+            (q.idx >= PRON_QUIZ.length - 1 ? "Finish · ပြီးပြီ" : "Next →") + '</button></div></div>'
+          : "") + '</div>';
+    }
+  } else {
+    body = sec.cards.map(card =>
+      '<div class="pron-card"><div class="pron-head">' +
+      '<div class="pron-letter font-de" aria-hidden="true">' + esc(card.letter) + '</div>' +
+      '<div style="flex:1;min-width:0"><p class="pron-rule">' + esc(card.ruleMy) + '</p>' +
+      '<p class="pron-mouth">' + esc(card.ruleEn) + '</p>' +
+      '<p class="pron-mouth">' + esc(card.mouthMy) + '<br>' + esc(card.mouthEn) + '</p></div></div>' +
+      '<div class="pron-words">' + card.words.map(pronWordRow).join("") + '</div></div>'
+    ).join("");
+  }
+  return '<p class="sub" style="margin-top:0">အသံတစ်မျိုးချင်း နားထောင်ပါ၊ လိုက်ပြောပါ၊ Record နဲ့ စစ်ပါ။ ' +
+    'One sound at a time: listen, repeat, record check.</p>' +
+    '<div class="pron-chips" id="labPronChips" role="group" aria-label="Pronunciation sounds">' +
+    PRON_SECTIONS.map(x => '<button type="button" data-lab-pron="' + x.id +
+      '" aria-pressed="' + (sec.id === x.id) + '">' + esc(x.chip) + '</button>').join("") + '</div>' +
+    '<h3 style="margin:6px 0 2px">' + esc(sec.title) + '</h3>' + body;
 }
 
 /* ----- du vs Sie ----- */
@@ -13993,23 +14262,43 @@ function wireLabPanel(panel) {
       drawLabPanel("#labPanel");
     });
   }
-  /* Pronunciation */
+  /* Pronunciation sound cards + recap quiz (pron1) */
   const pronChips = panel.querySelector("#labPronChips");
   if (pronChips) {
     pronChips.addEventListener("click", (e) => {
       const b = e.target.closest("[data-lab-pron]"); if (!b) return;
-      state.labPronId = b.dataset.labPron; state.labPronResult = ""; drawLabPanel();
+      state.labPronId = b.dataset.labPron; drawLabPanel();
     });
-    panel.querySelector("#labPronHard").addEventListener("click", () => {
-      const drill = LAB_PRON.find(d => d.id === state.labPronId) || LAB_PRON[0];
-      labAddMistake("Pronunciation · " + drill.title, drill.words.map(w => w[0]).join(", "), drill.sentence,
-        drill.tipMy, drill.tipEn);
-      toast("Added to Review · Review တွင် ထည့်ပြီးပါပြီ");
-      drawLabPanel();
+    panel.querySelectorAll("[data-pron-rec]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const art = btn.dataset.pronArt || "";
+        const full = (art ? art + " " : "") + btn.dataset.pronRec;
+        const out = panel.querySelector('[data-pron-out="' + full + '"]');
+        pronCheck({ de: btn.dataset.pronRec, article: art }, btn, out);
+      });
     });
-    panel.querySelector("#labPronWell").addEventListener("click", () => {
-      state.labPronResult = '<div class="feedback show ok" style="margin-top:12px"><strong>Stark!</strong> အသံထွက် ကောင်းလာပါပြီ။ နောက်အသံတစ်မျိုး စမ်းကြည့်ပါ။</div>';
-      drawLabPanel();
+    panel.querySelectorAll("[data-pron-quiz]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const q = state.pronQuiz; if (!q || q.answered) return;
+        const item = PRON_QUIZ[q.idx];
+        q.choice = Number(btn.dataset.pronQuiz); q.answered = true;
+        if (q.choice === item.answer) q.score++;
+        else labAddMistake("Pronunciation Quiz", item.options[q.choice],
+          item.options[item.answer], item.whyMy, item.whyEn);
+        drawLabPanel();
+      });
+    });
+    const qNext = panel.querySelector("#pronQuizNext");
+    if (qNext) qNext.addEventListener("click", () => {
+      const q = state.pronQuiz;
+      if (q.idx >= PRON_QUIZ.length - 1) q.done = true;
+      else { q.idx++; q.answered = false; q.choice = -1; }
+      drawLabPanel("#labPanel");
+    });
+    const qAgain = panel.querySelector("#pronQuizAgain");
+    if (qAgain) qAgain.addEventListener("click", () => {
+      state.pronQuiz = { idx:0, score:0, answered:false, choice:-1, done:false };
+      drawLabPanel("#labPanel");
     });
   }
   /* du vs Sie */
@@ -18787,14 +19076,52 @@ const VW_VERBS = [
  { v:"wohnen", en:"to live (in a place)", my:"နေထိုင်တယ်", aux:"hat", part:"gewohnt",
    praes:["wohne","wohnst","wohnt","wohnen","wohnt","wohnen"], praet:["wohnte","wohntest","wohnte","wohnten","wohntet","wohnten"] },
  { v:"arbeiten", en:"to work", my:"အလုပ်လုပ်တယ်", aux:"hat", part:"gearbeitet",
-   praes:["arbeite","arbeitest","arbeitet","arbeiten","arbeitet","arbeiten"], praet:["arbeitete","arbeitetest","arbeitete","arbeiteten","arbeitetet","arbeiteten"] }
+   praes:["arbeite","arbeitest","arbeitet","arbeiten","arbeitet","arbeiten"], praet:["arbeitete","arbeitetest","arbeitete","arbeiteten","arbeitetet","arbeiteten"] },
+ { v:"müssen", en:"must / have to", my:"လုပ်ရမယ်", aux:"hat", part:"gemusst",
+   praes:["muss","musst","muss","müssen","müsst","müssen"], praet:["musste","musstest","musste","mussten","musstet","mussten"] },
+ { v:"können", en:"can / be able to", my:"လုပ်နိုင်တယ်", aux:"hat", part:"gekonnt",
+   praes:["kann","kannst","kann","können","könnt","können"], praet:["konnte","konntest","konnte","konnten","konntet","konnten"] },
+ { v:"wollen", en:"to want", my:"လိုချင်တယ်", aux:"hat", part:"gewollt",
+   praes:["will","willst","will","wollen","wollt","wollen"], praet:["wollte","wolltest","wollte","wollten","wolltet","wollten"] },
+ { v:"dürfen", en:"may / be allowed", my:"ခွင့်ပြုတယ်", aux:"hat", part:"gedurft",
+   praes:["darf","darfst","darf","dürfen","dürft","dürfen"], praet:["durfte","durftest","durfte","durften","durftet","durften"] },
+ { v:"sollen", en:"should / ought to", my:"လုပ်သင့်တယ်", aux:"hat", part:"gesollt",
+   praes:["soll","sollst","soll","sollen","sollt","sollen"], praet:["sollte","solltest","sollte","sollten","solltet","sollten"] },
+ { v:"wissen", en:"to know (fact)", my:"သိတယ်", aux:"hat", part:"gewusst",
+   praes:["weiß","weißt","weiß","wissen","wisst","wissen"], praet:["wusste","wusstest","wusste","wussten","wusstet","wussten"] },
+ { v:"geben", en:"to give", my:"ပေးတယ်", aux:"hat", part:"gegeben",
+   praes:["gebe","gibst","gibt","geben","gebt","geben"], praet:["gab","gabst","gab","gaben","gabt","gaben"] },
+ { v:"sehen", en:"to see", my:"မြင်တယ် / ကြည့်တယ်", aux:"hat", part:"gesehen",
+   praes:["sehe","siehst","sieht","sehen","seht","sehen"], praet:["sah","sahst","sah","sahen","saht","sahen"] },
+ { v:"fahren", en:"to drive / go (vehicle)", my:"မောင်းတယ် / စီးသွားတယ်", aux:"ist", part:"gefahren",
+   praes:["fahre","fährst","fährt","fahren","fahrt","fahren"], praet:["fuhr","fuhrst","fuhr","fuhren","fuhrt","fuhren"] },
+ { v:"lesen", en:"to read", my:"ဖတ်တယ်", aux:"hat", part:"gelesen",
+   praes:["lese","liest","liest","lesen","lest","lesen"], praet:["las","lasest","las","lasen","last","lasen"] },
+ { v:"schreiben", en:"to write", my:"ရေးတယ်", aux:"hat", part:"geschrieben",
+   praes:["schreibe","schreibst","schreibt","schreiben","schreibt","schreiben"], praet:["schrieb","schriebst","schrieb","schrieben","schriebt","schrieben"] },
+ { v:"helfen", en:"to help", my:"ကူညီတယ်", aux:"hat", part:"geholfen",
+   praes:["helfe","hilfst","hilft","helfen","helft","helfen"], praet:["half","halfst","half","halfen","halft","halfen"] }
 ];
+const VW_EXAMPLES = {
+ sein:["Ich bin müde.","ကျွန်တော် ပင်ပန်းနေတယ်။"], haben:["Ich habe Zeit.","ကျွန်တော့်မှာ အချိန်ရှိတယ်။"],
+ werden:["Ich werde Lehrer.","ကျွန်တော် ဆရာ ဖြစ်လာမယ်။"], gehen:["Ich gehe nach Hause.","ကျွန်တော် အိမ်ပြန်တယ်။"],
+ kommen:["Ich komme aus Myanmar.","ကျွန်တော် မြန်မာနိုင်ငံကပါ။"], machen:["Ich mache Hausaufgaben.","ကျွန်တော် အိမ်စာလုပ်တယ်။"],
+ lernen:["Ich lerne Deutsch.","ကျွန်တော် ဂျာမန်စာ လေ့လာတယ်။"], sprechen:["Ich spreche ein bisschen Deutsch.","ကျွန်တော် ဂျာမန်စာ နည်းနည်းပြောနိုင်တယ်။"],
+ essen:["Ich esse Reis.","ကျွန်တော် ထမင်းစားတယ်။"], trinken:["Ich trinke Wasser.","ကျွန်တော် ရေသောက်တယ်။"],
+ wohnen:["Ich wohne in Deutschland.","ကျွန်တော် ဂျာမနီမှာ နေတယ်။"], arbeiten:["Ich arbeite im Kindergarten.","ကျွန်တော် မူကြိုမှာ အလုပ်လုပ်တယ်။"],
+ "müssen":["Ich muss heute arbeiten.","ကျွန်တော် ဒီနေ့ အလုပ်လုပ်ရမယ်။"], "können":["Ich kann schwimmen.","ကျွန်တော် ရေကူးနိုင်တယ်။"],
+ wollen:["Ich will Deutsch lernen.","ကျွန်တော် ဂျာမန်စာ လေ့လာချင်တယ်။"], "dürfen":["Darf ich hier sitzen?","ဒီမှာ ထိုင်လို့ရလား။"],
+ sollen:["Du sollst mehr schlafen.","မင်း ပိုအိပ်သင့်တယ်။"], wissen:["Ich weiß es nicht.","ကျွန်တော် မသိဘူး။"],
+ geben:["Ich gebe dir das Buch.","ကျွန်တော် မင်းကို စာအုပ်ပေးတယ်။"], sehen:["Ich sehe den Bus.","ကျွန်တော် ဘတ်စ်ကားကို မြင်တယ်။"],
+ fahren:["Ich fahre mit dem Zug.","ကျွန်တော် ရထားစီးသွားတယ်။"], lesen:["Ich lese ein Buch.","ကျွန်တော် စာအုပ်ဖတ်တယ်။"],
+ schreiben:["Ich schreibe eine E-Mail.","ကျွန်တော် အီးမေးလ်ရေးတယ်။"], helfen:["Ich helfe dir gern.","ကျွန်တော် မင်းကို ကူညီရတာ ဝမ်းသာတယ်။"]
+};
 const VW_TENSES = [
  { id:"praes", de:"Präsens", my:"လက်ရှိ", en:"present" },
  { id:"praet", de:"Präteritum", my:"အတိတ် (စာရေး)", en:"past (written)" },
  { id:"perf", de:"Perfekt", my:"အတိတ် (စကားပြော)", en:"past (spoken)" }
 ];
-let vwState = { verb: 0, pronoun: 0, tense: "praes", rot: 0 };
+let vwState = { verb: 0, pronoun: 0, tense: "praes", rot: 0, favOnly: false, quiz: null, score: 0, total: 0 };
 function vwForm(verb, tense, pi) {
   if (tense === "perf") {
     const auxVerb = VW_VERBS.find(x => x.v === (verb.aux === "ist" ? "sein" : "haben"));
@@ -18802,10 +19129,31 @@ function vwForm(verb, tense, pi) {
   }
   return verb[tense][pi];
 }
+
+function vwFavs() { try { return JSON.parse(localStorage.getItem("vw-favs") || "[]"); } catch (e) { return []; } }
+function vwMistakes() { try { return JSON.parse(localStorage.getItem("vw-mistakes") || "[]"); } catch (e) { return []; } }
+function vwQuizNew() {
+  const vi = Math.floor(Math.random() * VW_VERBS.length);
+  const pi = Math.floor(Math.random() * 6);
+  const tense = VW_TENSES[Math.floor(Math.random() * 3)].id;
+  const verb = VW_VERBS[vi];
+  const correct = vwForm(verb, tense, pi);
+  const pool = new Set([correct]);
+  while (pool.size < 3) {
+    const pj = Math.floor(Math.random() * 6);
+    const tj = VW_TENSES[Math.floor(Math.random() * 3)].id;
+    pool.add(vwForm(verb, tj, pj));
+  }
+  const opts = [...pool].sort(() => Math.random() - 0.5);
+  vwState.quiz = { vi, pi, tense, correct, opts, picked: null };
+}
 function verbWheelHtml() {
   const verb = VW_VERBS[vwState.verb];
   const tense = VW_TENSES.find(t => t.id === vwState.tense);
   const form = vwForm(verb, vwState.tense, vwState.pronoun);
+  const favs = vwFavs();
+  const isFav = favs.includes(verb.v);
+  const ex = VW_EXAMPLES[verb.v] || ["", ""];
   const segs = VW_PRONOUNS.map((pr, i) => {
     const ang = i * 60;
     return '<button type="button" class="vw-seg" data-vw-pronoun="' + i + '" aria-pressed="' +
@@ -18816,12 +19164,43 @@ function verbWheelHtml() {
     '<tr' + (i === vwState.pronoun ? ' class="sel"' : '') + '><td>' + esc(pr) + '</td><td>' +
     esc(vwForm(verb, "praes", i)) + '</td><td>' + esc(vwForm(verb, "praet", i)) + '</td><td>' +
     esc(vwForm(verb, "perf", i)) + '</td></tr>').join("");
+  const chips = VW_VERBS.map((x, i) => {
+    const hide = vwState.favOnly && !favs.includes(x.v);
+    return '<button type="button" class="vw-verb" data-vw-verb="' + i + '" data-vw-name="' + esc(x.v) +
+      '" aria-pressed="' + (i === vwState.verb) + '"' + (hide ? ' style="display:none"' : '') + '>' +
+      (favs.includes(x.v) ? "★ " : "") + esc(x.v) + '</button>';
+  }).join("");
+  let quizHtml = "";
+  if (vwState.quiz) {
+    const q = vwState.quiz, qv = VW_VERBS[q.vi];
+    const qt = VW_TENSES.find(t => t.id === q.tense);
+    quizHtml = '<div class="vw-quiz"><p class="q">' + esc(VW_PRONOUNS[q.pi]) + ' + ' + esc(qv.v) +
+      ' · ' + qt.de + ' = ?</p><div class="opts">' +
+      q.opts.map(o => {
+        let cls = "";
+        if (q.picked !== null) cls = o === q.correct ? "good" : (o === q.picked ? "bad" : "");
+        return '<button type="button" class="' + cls + '" data-vw-quiz-opt="' + esc(o) + '">' + esc(o) + '</button>';
+      }).join("") + '</div>' +
+      (q.picked !== null
+        ? '<p>' + (q.picked === q.correct ? "✓ မှန်တယ်။" : "✗ အမှန်က: " + esc(VW_PRONOUNS[q.pi]) + " " + esc(q.correct)) +
+          ' · Score ' + vwState.score + '/' + vwState.total + '</p>' +
+          '<div class="vw-actions"><button type="button" class="primary" data-vw-quiz-next>နောက်တစ်ခု · Next</button></div>'
+        : '<p>Score ' + vwState.score + '/' + vwState.total + '</p>') +
+      '</div>';
+  }
+  const mistakes = vwMistakes();
+  const mistakeHtml = mistakes.length
+    ? '<div class="vw-quiz"><p class="q">ပြန်ကြည့်ရန် · Mistake review (' + mistakes.length + ')</p><ul class="vw-mistakes">' +
+      mistakes.slice(0, 8).map(m => '<li><b>' + esc(m.pronoun) + ' ' + esc(m.correct) + '</b> · ' +
+        esc(m.verb) + ' ' + esc(m.tense) + (m.count > 1 ? ' ×' + m.count : '') + '</li>').join("") +
+      '</ul><div class="vw-actions"><button type="button" data-vw-clear-mistakes>ရှင်းမယ် · Clear</button></div></div>'
+    : "";
   return '<section class="vw-card" aria-label="Verb Concept Wheel">' +
     '<h3 class="vw-title">Verb Wheel · ကြိယာဘီး</h3>' +
     '<p class="vw-sub">Verb ရွေးပါ၊ pronoun ကို နှိပ်ပါ။ ဘီးလည်ပြီး အဖြေမှန် ပြမယ်။ (Tap a pronoun, the wheel turns.)</p>' +
-    '<div class="vw-verbs" role="group" aria-label="Verb">' +
-    VW_VERBS.map((x, i) => '<button type="button" class="vw-verb" data-vw-verb="' + i +
-      '" aria-pressed="' + (i === vwState.verb) + '">' + esc(x.v) + '</button>').join("") + '</div>' +
+    '<div class="vw-tools"><input type="search" id="vwSearch" placeholder="Verb ရှာပါ · Search verb" aria-label="Search verb">' +
+    '<button type="button" data-vw-favfilter aria-pressed="' + vwState.favOnly + '">★</button></div>' +
+    '<div class="vw-verbs" role="group" aria-label="Verb">' + chips + '</div>' +
     '<div class="vw-tense" role="group" aria-label="Tense">' +
     VW_TENSES.map(t => '<button type="button" data-vw-tense="' + t.id + '" aria-pressed="' +
       (t.id === vwState.tense) + '">' + t.de + '<br><small>' + t.my + '</small></button>').join("") + '</div>' +
@@ -18832,6 +19211,13 @@ function verbWheelHtml() {
     '<p class="vw-result">' + esc(VW_PRONOUNS[vwState.pronoun]) + ' ' + esc(form) + '</p>' +
     '<p class="vw-meaning">' + esc(verb.my) + ' · ' + esc(verb.en) + ' · Perfekt: ' + verb.aux + ' ' + esc(verb.part) + '</p>' +
     '<div class="vw-listen">' + listenRow(VW_PRONOUNS[vwState.pronoun].split("/")[0] + " " + form) + '</div>' +
+    (ex[0] ? '<div class="vw-example"><b>' + esc(ex[0]) + '</b><span>' + esc(ex[1]) + '</span>' +
+      '<div class="vw-listen">' + listenRow(ex[0]) + '</div></div>' : "") +
+    '<div class="vw-actions">' +
+    '<button type="button" data-vw-spin>⟳ လှည့်မယ် · Spin</button>' +
+    '<button type="button" data-vw-fav aria-pressed="' + isFav + '">' + (isFav ? "★ Favourite" : "☆ Favourite") + '</button>' +
+    '<button type="button" class="primary" data-vw-quiz>' + (vwState.quiz ? "Quiz ပိတ်မယ်" : "Quiz ကစားမယ်") + '</button></div>' +
+    quizHtml + mistakeHtml +
     '<table class="vw-table"><thead><tr><th></th><th>Präsens</th><th>Präteritum</th><th>Perfekt</th></tr></thead>' +
     '<tbody>' + rows + '</tbody></table></section>';
 }
@@ -18839,6 +19225,18 @@ function wireVerbWheel() {
   const card = $view.querySelector(".vw-card");
   if (!card) return;
   const rerender = () => { viewGrammar(); };
+  const spinTo = (i, extraTurns) => {
+    const target = -i * 60;
+    let delta = ((target - vwState.rot) % 360 + 540) % 360 - 180;
+    vwState.rot += delta + (extraTurns || 0) * 360;
+    vwState.pronoun = i;
+    const wheel = card.querySelector("#vwWheel");
+    if (wheel) wheel.style.transform = "rotate(" + vwState.rot + "deg)";
+    card.querySelectorAll(".vw-seg span").forEach(sp => {
+      sp.style.transform = "rotate(" + (-vwState.rot) + "deg)";
+    });
+    setTimeout(rerender, extraTurns ? 1250 : 700);
+  };
   card.querySelectorAll("[data-vw-verb]").forEach(b => b.addEventListener("click", () => {
     vwState.verb = Number(b.dataset.vwVerb); rerender();
   }));
@@ -18846,17 +19244,65 @@ function wireVerbWheel() {
     vwState.tense = b.dataset.vwTense; rerender();
   }));
   card.querySelectorAll("[data-vw-pronoun]").forEach(b => b.addEventListener("click", () => {
-    const i = Number(b.dataset.vwPronoun);
-    /* shortest rotation bringing this pronoun to the top pointer */
-    const target = -i * 60;
-    let delta = ((target - vwState.rot) % 360 + 540) % 360 - 180;
-    vwState.rot += delta;
-    vwState.pronoun = i;
-    const wheel = card.querySelector("#vwWheel");
-    if (wheel) wheel.style.transform = "rotate(" + vwState.rot + "deg)";
-    setTimeout(rerender, 680);
+    spinTo(Number(b.dataset.vwPronoun), 0);
   }));
+  const search = card.querySelector("#vwSearch");
+  if (search) search.addEventListener("input", () => {
+    const q = search.value.trim().toLowerCase();
+    card.querySelectorAll("[data-vw-verb]").forEach(chip => {
+      const name = (chip.dataset.vwName || "").toLowerCase();
+      const favs = vwFavs();
+      const favHide = vwState.favOnly && !favs.includes(chip.dataset.vwName);
+      chip.style.display = (!q || name.includes(q)) && !favHide ? "" : "none";
+    });
+  });
+  const favFilter = card.querySelector("[data-vw-favfilter]");
+  if (favFilter) favFilter.addEventListener("click", () => {
+    vwState.favOnly = !vwState.favOnly; rerender();
+  });
+  const favBtn = card.querySelector("[data-vw-fav]");
+  if (favBtn) favBtn.addEventListener("click", () => {
+    const name = VW_VERBS[vwState.verb].v;
+    let favs = vwFavs();
+    favs = favs.includes(name) ? favs.filter(x => x !== name) : [...favs, name];
+    try { localStorage.setItem("vw-favs", JSON.stringify(favs)); } catch (e) {}
+    rerender();
+  });
+  const spinBtn = card.querySelector("[data-vw-spin]");
+  if (spinBtn) spinBtn.addEventListener("click", () => {
+    spinTo(Math.floor(Math.random() * 6), 2);
+  });
+  const quizBtn = card.querySelector("[data-vw-quiz]");
+  if (quizBtn) quizBtn.addEventListener("click", () => {
+    if (vwState.quiz) vwState.quiz = null; else vwQuizNew();
+    rerender();
+  });
+  card.querySelectorAll("[data-vw-quiz-opt]").forEach(b => b.addEventListener("click", () => {
+    const q = vwState.quiz;
+    if (!q || q.picked !== null) return;
+    q.picked = b.dataset.vwQuizOpt;
+    vwState.total++;
+    if (q.picked === q.correct) vwState.score++;
+    else {
+      const list = vwMistakes();
+      const key = VW_VERBS[q.vi].v + "|" + VW_PRONOUNS[q.pi] + "|" + q.tense;
+      const found = list.find(m => m.key === key);
+      if (found) found.count++;
+      else list.unshift({ key, verb: VW_VERBS[q.vi].v, pronoun: VW_PRONOUNS[q.pi],
+        tense: VW_TENSES.find(t => t.id === q.tense).de, correct: q.correct, count: 1 });
+      try { localStorage.setItem("vw-mistakes", JSON.stringify(list.slice(0, 30))); } catch (e) {}
+    }
+    rerender();
+  }));
+  const nextBtn = card.querySelector("[data-vw-quiz-next]");
+  if (nextBtn) nextBtn.addEventListener("click", () => { vwQuizNew(); rerender(); });
+  const clearBtn = card.querySelector("[data-vw-clear-mistakes]");
+  if (clearBtn) clearBtn.addEventListener("click", () => {
+    try { localStorage.removeItem("vw-mistakes"); } catch (e) {}
+    rerender();
+  });
 }
+
 
 function viewGrammar() {
   if (state.chapterId) return viewChapter(state.chapterId);
@@ -18886,6 +19332,11 @@ function viewGrammar() {
   $view.innerHTML =
     '<h2 class="section">Grammar · သဒ္ဒါ</h2>' +
     verbWheelHtml() +
+    '<button type="button" class="pron-entry" data-lab-open="pron">' +
+    '<span class="pron-entry-ic" aria-hidden="true">ä</span>' +
+    '<span><b>Pronunciation · အသံထွက်</b>' +
+    '<small>R · Ch · ß · W/V/J · ä ö ü · kn/e/ps/pf — နားထောင်၊ လိုက်ပြော၊ Record စစ်၊ Quiz ကစား</small></span>' +
+    '<span class="pron-entry-go" aria-hidden="true">›</span></button>' +
     grammatikNotesSectionHtml() +
     grammatikAktivSectionHtml() +
     levelBlock("A1", "Level A1") + levelBlock("A2", "Level A2") +
@@ -22465,8 +22916,17 @@ render();
       const m = text.match(/APP_BUILD = "([^"]+)"/);
       if (m && m[1] !== APP_BUILD && dismissed !== m[1]) {
         if (window.AndroidBridge) {
-          /* Installed app: never reload while studying (that showed the
-             loading page mid-use). The fresh build loads on next reopen. */
+          /* Installed app (syncfix1): a resumed/cached page can be an old
+             build (Verb Wheel missing on Huawei). Reload ONCE per new
+             build with a cache-buster so reopening always shows the
+             latest. Guard prevents any reload loop; studying state and
+             progress are saved on device and restored after reload. */
+          try {
+            const k = "lernen-autoupdated-" + m[1];
+            if (sessionStorage.getItem(k)) return;
+            sessionStorage.setItem(k, "1");
+          } catch (e) {}
+          location.replace(location.pathname + "?app=sync&t=" + Date.now());
           return;
         }
         showUpdateBar(
@@ -22477,9 +22937,14 @@ render();
       }
     } catch (e) {}
   }
-  /* Check once shortly after load only. No focus/pageshow/visibility
-     checks: returning to the app must never interrupt studying. */
+  /* Check shortly after load, and again when the app returns to the
+     foreground (reopen from recents = resume, no fresh load). The
+     15s throttle + once-per-build guard keep studying uninterrupted
+     when no new build exists. */
   setTimeout(checkNewBuild, 1200);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) setTimeout(checkNewBuild, 600);
+  });
 })();
 
 if (initialPlace && initialPlace.scrollY) scrollToPlace(initialPlace.scrollY);
