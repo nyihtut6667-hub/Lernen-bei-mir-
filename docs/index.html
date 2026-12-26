@@ -9708,7 +9708,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b-artikel2";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -17137,8 +17137,10 @@ function artikelCheckerHtml(query){
   body=artikelAnswerHtml(ARTIKEL_ONLINE.entry,true);
  }else{
   const canOnline=typeof aiOnlineEnabled==="function"&&aiOnlineEnabled()&&navigator.onLine;
+  const tried=ARTIKEL_ONLINE.key===artikelCleanQuery(q)&&ARTIKEL_ONLINE.state==="done";
   body='<div class="artikel-empty">ဒီနာမ်ကို offline စာရင်းမှာ မတွေ့ပါ။ စာလုံးပေါင်း စစ်ပါ။<br>Not found offline. Check the spelling.'+
-   (canOnline?'<br>Enter နှိပ်ရင် Online AI နဲ့ စစ်ပေးပါမယ်။ Press Enter for an Online AI check.':'<br>Online AI ပိတ်ထားလို့ အဖြေ မခန့်မှန်းပါ။ Online AI is off, so no guessed answer.')+'</div>';
+   (tried?'<br>Online AI က အဖြေ မပေးနိုင်သေးပါ။ နောက်မှ Enter ထပ်နှိပ် စမ်းပါ။ Online check gave no answer yet. Press Enter to try again later.':
+   canOnline?'<br>Enter နှိပ်ရင် Online AI နဲ့ စစ်ပေးပါမယ်။ Press Enter for an Online AI check.':'<br>Online AI ပိတ်ထားလို့ အဖြေ မခန့်မှန်းပါ။ Online AI is off, so no guessed answer.')+'</div>';
  }
  return '<section class="artikel-card" data-artikel-checker aria-label="Artikel Checker">'+
  '<div class="artikel-top"><div><div class="artikel-title">Artikel Checker · der / die / das</div>'+
