@@ -2,23 +2,38 @@
 <html lang="my"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deutsch Lernen bei mir v1.9 Update</title>
-<style>body{font-family:sans-serif;background:#06231f;color:#fff;margin:0;padding:24px;text-align:center}
-h1{font-size:22px}p{color:#bfe3da;line-height:1.6}
-button{background:#7fd8c3;color:#04231d;border:0;border-radius:16px;padding:18px 28px;font-size:19px;font-weight:700;width:100%;max-width:420px}
-#bar{height:10px;background:#123c35;border-radius:6px;margin:20px auto;max-width:420px;overflow:hidden}
-#fill{height:100%;width:0;background:#7fd8c3;transition:width .3s}</style></head>
+<style>
+body{font-family:sans-serif;background:#06231f;color:#fff;margin:0;padding:28px 22px;text-align:center}
+h1{font-size:24px;margin:10px 0}
+p{color:#bfe3da;line-height:1.7;font-size:17px}
+button{background:#7fd8c3;color:#04231d;border:0;border-radius:16px;padding:20px 28px;font-size:20px;font-weight:700;width:100%;max-width:440px;margin-top:14px}
+button:disabled{opacity:.55}
+#bar{height:12px;background:#123c35;border-radius:6px;margin:22px auto 6px;max-width:440px;overflow:hidden}
+#fill{height:100%;width:0;background:#7fd8c3;transition:width .3s}
+#status{font-size:18px;color:#fff;font-weight:600}
+.step{max-width:440px;margin:18px auto 0;text-align:left;background:#0a332c;border-radius:16px;padding:16px 18px;color:#dff5ee;line-height:1.8;font-size:16px}
+</style></head>
 <body>
 <h1>Deutsch Lernen bei mir v1.9</h1>
-<p>ပိုကောင်းတဲ့ Features များအတွက် update လုပ်ပါ။<br>Download ပြီးရင် ဖုန်း Downloads ထဲက <b>Deutsch.Lernen.bei.mir.v1.9.apk</b> ကို နှိပ်ပြီး Install လုပ်ပါ။ App အဟောင်းကို မဖျက်ပါနဲ့။</p>
+<p>ပိုကောင်းတဲ့ Features များအတွက် update လုပ်ပါ။</p>
 <div id="bar"><div id="fill"></div></div>
 <p id="status">Download စတင်နေတယ်…</p>
-<button id="btn" onclick="start()">Download လုပ်မယ် · Download v1.9</button>
+<button id="btn">Download လုပ်မယ် · Download v1.9</button>
+<div class="step">
+၁။ Download ပြီးအောင် စောင့်ပါ။<br>
+၂။ <b>Install လုပ်မယ်</b> ကို နှိပ်ပါ။<br>
+၃။ <b>Install / Update</b> ကို နှိပ်ပါ။ App အဟောင်း အလိုလို v1.9 ဖြစ်သွားမယ်။ မဖျက်ပါနဲ့။
+</div>
 <script>
-var busy=false;
+var busy=false, apkUrl=null;
+var btn=document.getElementById('btn'),st=document.getElementById('status'),fill=document.getElementById('fill');
+function saveApk(){
+  var a=document.createElement('a');a.href=apkUrl;a.download='Deutsch.Lernen.bei.mir.v1.9.apk';
+  document.body.appendChild(a);a.click();a.remove();
+}
 async function start(){
-  if(busy)return; busy=true;
-  var btn=document.getElementById('btn'),st=document.getElementById('status'),fill=document.getElementById('fill');
-  btn.disabled=true;
+  if(apkUrl){ saveApk(); st.textContent='Install ဖွင့်နေတယ်… Downloads ထဲက APK ကို နှိပ်ပြီး Install လုပ်ပါ။'; return; }
+  if(busy)return; busy=true; btn.disabled=true;
   try{
     var parts=[];
     for(var i=0;i<42;i++){
@@ -31,17 +46,17 @@ async function start(){
     var bin=atob(parts.join(''));
     var bytes=new Uint8Array(bin.length);
     for(var j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);
-    var url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.android.package-archive'}));
-    var a=document.createElement('a');a.href=url;a.download='Deutsch.Lernen.bei.mir.v1.9.apk';
-    document.body.appendChild(a);a.click();a.remove();
+    apkUrl=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.android.package-archive'}));
     fill.style.width='100%';
-    st.textContent='✓ Download ပြီးပြီ။ အပေါ်က notification သို့မဟုတ် Downloads ထဲက APK ကို နှိပ်ပြီး Install လုပ်ပါ။';
-    btn.textContent='ထပ် Download လုပ်မယ် · Download again';
+    saveApk();
+    st.textContent='✓ Download ပြီးပြီ။ Install လုပ်မယ် ကို နှိပ်ပါ။';
+    btn.textContent='Install လုပ်မယ် · Install v1.9';
   }catch(e){
     st.textContent='Download မရသေးပါ။ Internet စစ်ပြီး ထပ်နှိပ်ပါ။';
     btn.textContent='ထပ်ကြိုးစားမယ် · Try again';
   }
   btn.disabled=false;busy=false;
 }
+btn.addEventListener('click',start);
 start();
 </script></body></html>
