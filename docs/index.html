@@ -914,6 +914,18 @@ a.tr-ref:active{transform:scale(.99)}
 .dict-mic{flex:none;width:52px;display:inline-flex;align-items:center;justify-content:center}
 .dict-mic svg{width:20px;height:20px}
 .dict-mic.listening{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+/* dictnetz1: Netzverb-style meta line, usage, flashcard, quiz */
+.dict-meta{margin-top:8px;font-size:.95rem;font-weight:700;line-height:1.7;color:var(--dim)}
+.dict-meta .font-de{color:var(--text)}
+.dict-usage{margin:0;padding-left:18px;line-height:1.8;font-size:1rem}
+.dict-flash{margin-top:12px;border:2px dashed var(--border);border-radius:16px;padding:18px;text-align:center;cursor:pointer}
+.dict-flash .front{font-size:1.6rem;font-weight:800}
+.dict-flash .back{margin-top:8px;font-size:1.05rem;font-weight:700;line-height:1.7}
+.dict-quiz-opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dict-quiz-opts button{flex:1;min-width:90px;padding:12px;border-radius:14px;font-weight:800;font-size:1rem}
+.dict-quiz-opts button.right{outline:3px solid #22c55e}
+.dict-quiz-opts button.wrong{outline:3px solid #ef4444}
 .dict-sec{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
 .dict-sec>summary{cursor:pointer;font-weight:800;font-size:.98rem;list-style:none;line-height:1.6;
   display:block;position:relative;padding-right:26px;padding-bottom:4px;min-height:36px;overflow-wrap:anywhere}
@@ -9696,7 +9708,7 @@ function levelNotesHtml(withHeading) {
    Flashcards, Speaking Lab, AI partner, Dict and CEFR behave the
    same. No fake transcript: failures throw with a .code the caller
    turns into a short Burmese message. */
-const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2";
+const APP_BUILD = "2026-12-25-darkui-theme2-aivoice2-mic1-dictz1-laborder1-voicestore1-dictfull1-shdclean1-shdrecord1-busuu1-toastfix1-dictvoice1-shdlibrary1-shdpaste1-shdmanual1-shdtelegram1-shdcleanbtn1-shdretest1-tgdirect1-voicefix3-shdsubs76-1-cefrqa1-dwdash1-goethe1-noreload1-filepick1-vmpic1-qaask1-v19alarm1-certclean1-v19link1-origvoice1-noprogress1-origvoice5-v19alarm6-versionbadge1-badge37-malevoice1-onlineai1-slowfix2-aivoicefix1-verbwheel1-syncfix1-pron1-verbwheel2-vwaudio1-artikel1-aivoicefix2-dictnetz1-aivoicefix2b";
 window.__APP_BUILD = APP_BUILD;
 /* Current version badge beside the Deutsch lernen header: installed
    app version from the Android bridge when present (v1.9 bridge
@@ -10139,18 +10151,30 @@ async function transcribePcmChunks(chunks, sampleRate, onStatus) {
   const model = await loadVoskModel(onStatus);
   const rec = new model.KaldiRecognizer(sampleRate);
   const finals = [];
+  let partial = "";
   rec.on("result", m => {
     const t = m && m.result && m.result.text;
-    if (t) finals.push(t);
+    if (t) { finals.push(t); partial = ""; }
+  });
+  rec.on("partialresult", m => {
+    partial = (m && m.result && m.result.partial) || partial;
   });
   try {
-    for (const c of chunks) rec.acceptWaveformFloat(c, sampleRate);
+    let n = 0;
+    for (const c of chunks) {
+      rec.acceptWaveformFloat(c, sampleRate);
+      if (++n % 40 === 0) await new Promise(r => setTimeout(r, 0));
+    }
     rec.retrieveFinalResult();
-    await new Promise(r => setTimeout(r, 700));
+    /* Huawei WebView WASM can be slow to emit the final result:
+       wait until text arrives or 4s pass, never drop the partial. */
+    for (let i = 0; i < 16 && !finals.length && !partial; i++)
+      await new Promise(r => setTimeout(r, 250));
+    await new Promise(r => setTimeout(r, 400));
   } finally {
     try { rec.remove(); } catch (e) {}
   }
-  return finals.join(" ").replace(/\s+/g, " ").trim();
+  return (finals.join(" ") + " " + partial).replace(/\s+/g, " ").trim();
 }
 async function transcribeAudioBlob(blob, onStatus) {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -16396,6 +16420,30 @@ const DICT_GOV = {
   "denken": "denken <strong>an + Akkusativ</strong>: Ich denke an <em>dich</em>.",
   "sich freuen": "sich freuen <strong>auf + Akkusativ</strong> (future) · <strong>über + Akkusativ</strong> (already happened).",
   "sich interessieren": "sich interessieren <strong>für + Akkusativ</strong>.",
+  "sich erinnern": "sich erinnern <strong>an + Akkusativ</strong>: Ich erinnere mich an <em>dich</em>.",
+  "träumen": "träumen <strong>von + Dativ</strong>: Ich träume von <em>einer Reise</em>.",
+  "Angst haben": "Angst haben <strong>vor + Dativ</strong>: Ich habe Angst vor <em>dem Hund</em>.",
+  "stolz sein": "stolz sein <strong>auf + Akkusativ</strong>: Ich bin stolz auf <em>dich</em>.",
+  "zufrieden sein": "zufrieden sein <strong>mit + Dativ</strong>: Ich bin zufrieden mit <em>der Arbeit</em>.",
+  "sich kümmern": "sich kümmern <strong>um + Akkusativ</strong>: Sie kümmert sich um <em>das Kind</em>.",
+  "sich beschweren": "sich beschweren <strong>über + Akkusativ</strong> · <strong>bei + Dativ</strong> (person).",
+  "bitten": "bitten <strong>um + Akkusativ</strong>: Ich bitte um <em>Hilfe</em>.",
+  "sich bedanken": "sich bedanken <strong>für + Akkusativ</strong> · <strong>bei + Dativ</strong> (person).",
+  "gratulieren": "gratulieren + <strong>Dativ</strong> person · <strong>zu + Dativ</strong> (zum Geburtstag).",
+  "gehören": "gehören + <strong>Dativ</strong>: Das Buch gehört <em>mir</em>.",
+  "fehlen": "fehlen + <strong>Dativ</strong>: Du fehlst <em>mir</em>.",
+  "gefallen": "gefallen + <strong>Dativ</strong>: Das gefällt <em>mir</em>.",
+  "schmecken": "schmecken + <strong>Dativ</strong>: Die Suppe schmeckt <em>mir</em>.",
+  "glauben": "glauben + <strong>Dativ</strong> person · <strong>an + Akkusativ</strong> (an Gott / an dich).",
+  "sich vorbereiten": "sich vorbereiten <strong>auf + Akkusativ</strong>: Ich bereite mich auf <em>die Prüfung</em> vor.",
+  "teilnehmen": "teilnehmen <strong>an + Dativ</strong>: Ich nehme an <em>dem Kurs</em> teil.",
+  "sich verlieben": "sich verlieben <strong>in + Akkusativ</strong>.",
+  "abhängen": "abhängen <strong>von + Dativ</strong>: Das hängt vom Wetter ab.",
+  "sich gewöhnen": "sich gewöhnen <strong>an + Akkusativ</strong>.",
+  "warnen": "warnen <strong>vor + Dativ</strong>.",
+  "sich ärgern": "sich ärgern <strong>über + Akkusativ</strong>.",
+  "lachen": "lachen <strong>über + Akkusativ</strong>.",
+  "sich wundern": "sich wundern <strong>über + Akkusativ</strong>.",
 };
 const DICT_PREP = {
   "mit": ["Dativ", "mit dem Bus · mit der Karte"], "von": ["Dativ", "von meiner Freundin"],
@@ -16596,6 +16644,87 @@ function dictAdjForms(de) {
     : /er$/.test(de) && de !== "sauber" && de !== "lecker" ? de.slice(0, -2) + "r" : stem;
   return { comp, sup, examples: ["ein " + endStem + "er Tag", "eine " + endStem + "e Nacht",
                                   "ein " + endStem + "es Buch"] };
+}
+
+/* dictnetz1: Netzverb-style entry header + usage + learn tools (own content) */
+function dictMetaLine(e) {
+  const bits = [];
+  if (e.level) bits.push((e.levelApprox ? "≈" : "") + e.level);
+  bits.push(dictKindLabel(e).split(" · ")[0]);
+  if (e.article) {
+    bits.push({ der: "maskulin", die: "feminin", das: "neutral" }[e.article]);
+    const d = dictDeclension(e);
+    if (d) bits.push('<span class="font-de">' + esc(d.sg[3]) + " · " +
+      (d.pl ? esc(d.pl[0]) : "kein Plural") + "</span>");
+  }
+  if (e.word && e.word.verb) {
+    const p = dictVerbParts(e), v = e.word.verb;
+    const irregular = !/te$/.test(v.praet.replace(/^ich /, "")) ||
+      (p.erStem !== p.stem && !p.modal);
+    bits.push(irregular ? "unregelmäßig · မမှန်ပုံစံ" : "regelmäßig · မှန်ပုံစံ");
+    if (p.particle) bits.push("trennbar · ခွဲရသော (" + p.particle + "-)");
+    if (p.reflexive) bits.push("reflexiv · sich");
+    if (p.modal) bits.push("Modalverb");
+    bits.push('<span class="font-de">' + esc(v.er) + " · " + esc(v.praet) +
+      " · " + esc(v.perf) + "</span>");
+  }
+  if (e.kind === "adj" || DICT_ADJ.has(e.de.toLowerCase())) {
+    const a = dictAdjForms(e.de.toLowerCase());
+    bits.push('<span class="font-de">' + esc(e.comp || a.comp) + " · " +
+      esc(e.sup || a.sup) + "</span>");
+  }
+  return '<div class="dict-meta">' + bits.join(" · ") + "</div>";
+}
+function dictUsageHtml(e) {
+  const key = e.de.toLowerCase();
+  const items = [];
+  if (DICT_GOV[key]) items.push(DICT_GOV[key]);
+  if (DICT_PREP[key]) items.push("<strong>" + esc(e.de) + " + " + DICT_PREP[key][0] +
+    "</strong>: <span class=\"font-de\">" + esc(DICT_PREP[key][1]) + "</span>");
+  if (e.word && e.word.verb && !DICT_GOV[key]) {
+    const p = dictVerbParts(e);
+    if (p.particle) items.push("Separable: <span class=\"font-de\">" + esc(e.word.verb.ich) +
+      "</span> (the part <strong>" + esc(p.particle) + "</strong> goes to the end).");
+    if (p.reflexive) items.push("Reflexive pronoun: mich · dich · sich · uns · euch · sich.");
+  }
+  if (!items.length) return "";
+  return '<ul class="dict-usage">' + items.map(x => "<li>" + x + "</li>").join("") + "</ul>";
+}
+function dictLearnHtml(e, entries) {
+  const back = (e.my ? esc(e.my) + "<br>" : "") + esc(e.en) +
+    (e.article ? '<br><span class="font-de">' + e.article + " " + esc(e.de) + "</span>" : "");
+  let quiz = "";
+  if (e.article) {
+    quiz = '<div class="small muted" style="margin-top:14px">Quiz · Artikel ရွေးပါ: <strong class="font-de">' +
+      esc(e.de) + '</strong></div><div class="dict-quiz-opts" data-dict-quiz="' + e.article + '">' +
+      ["der", "die", "das"].map(a => '<button type="button" class="btn" data-dquiz="' + a + '">' + a + "</button>").join("") + "</div>";
+  } else if (e.word && e.word.verb) {
+    const ans = e.word.verb.aux;
+    quiz = '<div class="small muted" style="margin-top:14px">Quiz · Perfekt: <strong>hat</strong> or <strong>ist</strong>? <span class="font-de">' +
+      esc(e.de) + '</span></div><div class="dict-quiz-opts" data-dict-quiz="' + ans + '">' +
+      ["haben", "sein"].map(a => '<button type="button" class="btn" data-dquiz="' + a + '">' +
+        (a === "haben" ? "hat" : "ist") + "</button>").join("") + "</div>";
+  } else {
+    const others = entries.filter(x => x.id !== e.id && x.en && x.en !== e.en &&
+      x.kind === e.kind).slice(0, 40);
+    if (others.length >= 2) {
+      const picks = [others[e.de.length % others.length],
+                     others[(e.de.length * 7 + 3) % others.length]];
+      const opts = [e.en.split(" · ")[0], picks[0].en.split(" · ")[0], picks[1].en.split(" · ")[0]]
+        .filter((v, i, a) => a.indexOf(v) === i);
+      if (opts.length === 3) {
+        const order = opts.slice().sort((a, b) => (a.length % 3) - (b.length % 3));
+        quiz = '<div class="small muted" style="margin-top:14px">Quiz · အဓိပ္ပာယ် ရွေးပါ: <strong class="font-de">' +
+          esc(e.de) + '</strong></div><div class="dict-quiz-opts" data-dict-quiz="' + esc(opts[0]) + '">' +
+          order.map(o => '<button type="button" class="btn" data-dquiz="' + esc(o) + '">' + esc(o) + "</button>").join("") + "</div>";
+      }
+    }
+  }
+  return '<div class="dict-flash" data-dict-flash role="button" tabindex="0" aria-label="Flashcard, tap to reveal">' +
+    '<div class="front font-de">' + (e.article ? '<span class="art-' + e.article + '">' + e.article + "</span> " : "") +
+    esc(e.de) + '</div><div class="small muted">Flashcard · နှိပ်ပြီး အဖြေကြည့်ပါ</div>' +
+    '<div class="back" hidden>' + back + "</div></div>" + quiz +
+    '<div class="small" data-dict-quiz-msg style="margin-top:8px;font-weight:800"></div>';
 }
 function dictFormsHtml(e) {
   if (e.word && e.word.verb) {
@@ -17255,7 +17384,8 @@ function viewDictionary() {
       (e.catLabel ? '<span class="badge">' + esc(e.catLabel) + "</span>" : "") +
       (e.open ? '<span class="badge">Open dictionary</span>' : "") +
       (e.id === wordOfDay.id && !state.dictQuery ? '<span class="badge good">Word of the day · ဒီနေ့စကားလုံး</span>' : "") +
-      "</div>" + (e.ipa ? '<div class="dict-ipa">' + esc(e.ipa) + "</div>" : "") + "</div>" +
+      "</div>" + (e.ipa ? '<div class="dict-ipa">' + esc(e.ipa) + "</div>" : "") +
+      dictMetaLine(e) + "</div>" +
       dictListen((e.article ? e.article + " " : "") + e.de) + "</div>" +
       '<div class="dict-senses">' +
       (e.my ? '<div class="dict-sense"><span class="lang">မြန်မာ</span><span class="val">' + esc(e.my) + "</span></div>" : "") +
@@ -17272,7 +17402,9 @@ function viewDictionary() {
           (e.noteMy ? '<br><span class="muted">' + esc(e.noteMy) + "</span>" : "") + "</p>" : "") +
       sec(formsTitle, dictFormsHtml(e), true) +
       sec("Synonyme &amp; Antonyme · တူသော / ဆန့်ကျင်", dictThesaurusHtml(e, entries), true) +
+      sec("Verwendung · သုံးပုံ (preposition + case)", dictUsageHtml(e), true) +
       sec("Grammatik · သဒ္ဒါအချက်", dictInsightHtml(e), true) +
+      sec("Lernen · Flashcard + Quiz", dictLearnHtml(e, entries), true) +
       sec("Examples · နမူနာဝါကျများ", examples.length ? examples.map(s =>
             '<div class="example"><div style="flex:1;min-width:0">' +
             '<div class="font-de" style="font-weight:700;font-size:1.05rem">' +
@@ -17475,6 +17607,21 @@ function viewDictionary() {
     if (wordBtn) { jumpWord(wordBtn.dataset.dictWord); return; }
     const row = ev.target.closest("[data-dict-id]");
     if (row && state.tab === "dict") { select(row.dataset.dictId, true); return; }
+    const flash = ev.target.closest("[data-dict-flash]");
+    if (flash) { const b = flash.querySelector(".back"); if (b) b.hidden = !b.hidden; return; }
+    const qbtn = ev.target.closest("[data-dquiz]");
+    if (qbtn) {
+      const box = qbtn.closest("[data-dict-quiz]");
+      const right = qbtn.dataset.dquiz === box.dataset.dictQuiz;
+      box.querySelectorAll("button").forEach(b => {
+        b.classList.toggle("right", b.dataset.dquiz === box.dataset.dictQuiz);
+        b.classList.toggle("wrong", b === qbtn && !right);
+      });
+      const msg = detailEl.querySelector("[data-dict-quiz-msg]");
+      if (msg) msg.textContent = right ? "Richtig! ✓ မှန်တယ်" :
+        "Nicht ganz · အဖြေမှန်က " + box.dataset.dictQuiz;
+      return;
+    }
     if (ev.target.closest("#dictFav")) {
       if (state.dictFavs[state.dictId]) delete state.dictFavs[state.dictId];
       else state.dictFavs[state.dictId] = true;
