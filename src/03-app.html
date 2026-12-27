@@ -8326,8 +8326,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.29";
-const APP_BUILD_ID = 2026122629;
+const APP_BUILD = "2.0.30";
+const APP_BUILD_ID = 2026122630;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -19177,7 +19177,8 @@ function verbWheelHtml() {
       'deg) translateY(calc(min(300px,86vw) * -0.37)) rotate(' + (-ang) + 'deg)"><span style="transform:rotate(' + (-vwState.rot) + 'deg)">' + esc(pr) + '</span></button>';
   }).join("");
   const rows = VW_PRONOUNS.map((pr, i) =>
-    '<tr' + (i === vwState.pronoun ? ' class="sel"' : '') + '><td>' + esc(pr) + '</td><td>' +
+    '<tr' + (i === vwState.pronoun ? ' class="sel"' : '') + '><td>' +
+    (pr === "er/sie/es" ? "er<br>sie<br>es" : esc(pr)) + '</td><td>' +
     esc(vwForm(verb, "praes", i)) + '</td><td>' + esc(vwForm(verb, "praet", i)) + '</td><td>' +
     esc(vwForm(verb, "perf", i)) + '</td></tr>').join("");
   const chipBtn = (x, i, active) => {
