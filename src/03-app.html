@@ -8326,8 +8326,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.24";
-const APP_BUILD_ID = 2026122624;
+const APP_BUILD = "2.0.25";
+const APP_BUILD_ID = 2026122625;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -23198,8 +23198,13 @@ window.__appBooted = true;
           }
         } catch (e) {}
       }
-      if (remoteBuildId > APP_BUILD_ID && pagesBuildId < remoteBuildId)
+      if (remoteBuildId > APP_BUILD_ID && pagesBuildId < remoteBuildId) {
+        /* Pages is still deploying. Keep checking while the app or
+           website stays open, so it syncs by itself once Pages is
+           ready instead of waiting for the next reopen. */
+        setTimeout(checkNewBuild, 60000);
         return;
+      }
 
       if (remoteBuild && remoteBuild !== APP_BUILD &&
           (remoteBuildId > APP_BUILD_ID ||
