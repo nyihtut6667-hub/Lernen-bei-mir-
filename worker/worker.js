@@ -71,12 +71,162 @@ fixes lists each grammar/vocabulary mistake with a short Burmese why_my. Empty a
 For Q&A mode: answer the question helpfully in reply_de (German example) + reply_my (Burmese explanation), corrected/natural/fixes empty.
 For writing mode: correct the writing, explain in Burmese, give natural version.
 Never invent official/legal deadlines. Keep everything short and clear.`;
+
+/* ---- Small backend: opt-in progress sync + item reports (D1) ----
+   No account, no email. The recovery code is the only credential:
+   client generates 20 crypto-random chars, server stores SHA-256 of the
+   normalized code only. Reports store aggregate counters only (no IP,
+   no personal data). Drafts/notes are stripped client-side before sync. */
+const SYNC_MAX_BODY = 600000;          /* progress JSON cap, bytes-ish */
+const SYNC_TTL_MS = 365 * 24 * 3600 * 1000;
+const REPORT_KINDS = new Set(["confusing", "wrong", "sound", "other"]);
+const syncHits = new Map();            /* ip -> [ts], generous for CGNAT */
+function syncRateLimited(ip, max) {
+  const now = Date.now();
+  const arr = (syncHits.get(ip) || []).filter(x => now - x < 60000);
+  arr.push(now); syncHits.set(ip, arr);
+  if (syncHits.size > 5000) syncHits.clear();
+  return arr.length > max;
+}
+function normalizeCode(raw) {
+  const c = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return /^[A-Z0-9]{16,32}$/.test(c) ? c : "";
+}
+async function codeHash(code) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("lernen-sync-v1:" + code));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function progressShapeOk(v, depth) {
+  if (depth > 6) return false;
+  if (Array.isArray(v)) return v.length <= 2000 && v.every(x => progressShapeOk(x, depth + 1));
+  if (v && typeof v === "object") {
+    const keys = Object.keys(v);
+    if (keys.length > 3000) return false;
+    return keys.every(k => k !== "__proto__" && k !== "constructor" &&
+      k !== "prototype" && progressShapeOk(v[k], depth + 1));
+  }
+  return v === null || ["string", "number", "boolean"].includes(typeof v);
+}
+async function handleSyncReport(request, env, url, origin) {
+  if (!env.DB) return json({ error: "sync_unavailable" }, 503, origin);
+  if (!originAllowed(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  let body;
+  try { body = await readJsonCapped(request, SYNC_MAX_BODY); }
+  catch { return json({ error: "bad_json" }, 400, origin); }
+  if (!body) return json({ error: "body_too_large" }, 413, origin);
+  const now = Date.now();
+
+  if (url.pathname === "/report") {
+    if (syncRateLimited(ip, 30)) return json({ error: "rate_limited" }, 429, origin);
+    const kind = REPORT_KINDS.has(body.kind) ? body.kind : "";
+    /* Item is an app item id / short German text only. Strip controls,
+       cap by code points so Burmese combining marks are not split. */
+    const item = [...String(body.item || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim()]
+      .slice(0, 80).join("");
+    if (!kind || item.length < 1) return json({ error: "bad_report" }, 400, origin);
+    await env.DB.prepare(
+      "INSERT INTO reports (item, kind, count, last_at) VALUES (?1, ?2, 1, ?3) " +
+      "ON CONFLICT(item, kind) DO UPDATE SET count = count + 1, last_at = ?3")
+      .bind(item, kind, now).run();
+    return json({ ok: true }, 200, origin);
+  }
+
+  const code = normalizeCode(body.code);
+  if (!code) return json({ error: "bad_code" }, 400, origin);
+  const hash = await codeHash(code);
+
+  if (url.pathname === "/sync/load") {
+    if (syncRateLimited(ip, 30)) return json({ error: "rate_limited" }, 429, origin);
+    const row = await env.DB.prepare(
+      "SELECT progress, version, updated_at, expires_at FROM sync_progress WHERE code_hash = ?1")
+      .bind(hash).first();
+    if (!row) return json({ error: "not_found" }, 404, origin);
+    if (row.expires_at < now) {
+      await env.DB.prepare("DELETE FROM sync_progress WHERE code_hash = ?1").bind(hash).run();
+      return json({ error: "expired" }, 410, origin);
+    }
+    let progress = null;
+    try { progress = JSON.parse(row.progress); } catch {}
+    if (!progress) return json({ error: "corrupt" }, 500, origin);
+    return json({ ok: true, progress, version: row.version, updated_at: row.updated_at }, 200, origin);
+  }
+
+  if (url.pathname === "/sync/delete") {
+    if (syncRateLimited(ip, 10)) return json({ error: "rate_limited" }, 429, origin);
+    const r = await env.DB.prepare("DELETE FROM sync_progress WHERE code_hash = ?1").bind(hash).run();
+    return json({ ok: true, deleted: !!(r.meta && r.meta.changes) }, 200, origin);
+  }
+
+  if (url.pathname === "/sync/rotate") {
+    if (syncRateLimited(ip, 10)) return json({ error: "rate_limited" }, 429, origin);
+    const next = normalizeCode(body.new_code);
+    if (!next || next === code) return json({ error: "bad_code" }, 400, origin);
+    const nextHash = await codeHash(next);
+    const r = await env.DB.prepare(
+      "UPDATE sync_progress SET code_hash = ?1, updated_at = ?2, expires_at = ?3 " +
+      "WHERE code_hash = ?4 AND expires_at >= ?2")
+      .bind(nextHash, now, now + SYNC_TTL_MS, hash).run();
+    if (!r.meta || !r.meta.changes) return json({ error: "not_found" }, 404, origin);
+    return json({ ok: true }, 200, origin);
+  }
+
+  if (url.pathname === "/sync/save") {
+    if (syncRateLimited(ip, 60)) return json({ error: "rate_limited" }, 429, origin);
+    const progress = body.progress;
+    if (!progress || typeof progress !== "object" || Array.isArray(progress) ||
+        progress.app !== "Deutsch Lernen bei mir" || !progressShapeOk(progress, 0))
+      return json({ error: "bad_progress" }, 400, origin);
+    const text = JSON.stringify(progress);
+    if (text.length > 524288) return json({ error: "body_too_large" }, 413, origin);
+    const base = Math.max(0, Math.floor(Number(body.base_version) || 0));
+    const expires = now + SYNC_TTL_MS;   /* sliding renewal on every write */
+    if (base === 0) {
+      /* Create only. Opportunistic expiry cleanup keeps the table small. */
+      await env.DB.prepare("DELETE FROM sync_progress WHERE expires_at < ?1").bind(now).run();
+      const r = await env.DB.prepare(
+        "INSERT INTO sync_progress (code_hash, progress, version, updated_at, expires_at) " +
+        "VALUES (?1, ?2, 1, ?3, ?4) ON CONFLICT(code_hash) DO NOTHING")
+        .bind(hash, text, now, expires).run();
+      if (r.meta && r.meta.changes)
+        return json({ ok: true, version: 1, updated_at: now }, 200, origin);
+      const row = await env.DB.prepare(
+        "SELECT version, updated_at, expires_at FROM sync_progress WHERE code_hash = ?1")
+        .bind(hash).first();
+      if (row && row.expires_at < now) {
+        await env.DB.prepare("DELETE FROM sync_progress WHERE code_hash = ?1").bind(hash).run();
+        return json({ error: "expired" }, 410, origin);
+      }
+      return json({ error: "conflict", version: row ? row.version : 0,
+        updated_at: row ? row.updated_at : 0 }, 409, origin);
+    }
+    /* Atomic compare-and-swap: one statement, no SELECT-then-UPDATE race. */
+    const r = await env.DB.prepare(
+      "UPDATE sync_progress SET progress = ?1, version = version + 1, " +
+      "updated_at = ?2, expires_at = ?3 " +
+      "WHERE code_hash = ?4 AND version = ?5 AND expires_at >= ?2")
+      .bind(text, now, expires, hash, base).run();
+    if (r.meta && r.meta.changes)
+      return json({ ok: true, version: base + 1, updated_at: now }, 200, origin);
+    const row = await env.DB.prepare(
+      "SELECT version, updated_at, expires_at FROM sync_progress WHERE code_hash = ?1")
+      .bind(hash).first();
+    if (!row) return json({ error: "not_found" }, 404, origin);
+    if (row.expires_at < now) return json({ error: "expired" }, 410, origin);
+    return json({ error: "conflict", version: row.version, updated_at: row.updated_at }, 409, origin);
+  }
+  return json({ error: "not_found" }, 404, origin);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
-    if (url.pathname === "/health") return json({ ok: true, fallback: true, secret_set: !!env.FREEMODEL_API_KEY, ai_enabled: env.AI_ENABLED !== "0" }, 200, origin);
+    if (url.pathname === "/health") return json({ ok: true, fallback: true, secret_set: !!env.FREEMODEL_API_KEY, ai_enabled: env.AI_ENABLED !== "0", sync: !!env.DB }, 200, origin);
+    if (request.method === "POST" &&
+        ["/sync/save", "/sync/load", "/sync/delete", "/sync/rotate", "/report"].includes(url.pathname))
+      return handleSyncReport(request, env, url, origin);
     if (url.pathname === "/transcribe" && request.method === "POST") {
       if (!originAllowed(origin))
         return json({ error: "origin_not_allowed" }, 403, origin);
