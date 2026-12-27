@@ -8481,8 +8481,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.32";
-const APP_BUILD_ID = 2026122632;
+const APP_BUILD = "2.0.33";
+const APP_BUILD_ID = 2026122633;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -12902,7 +12902,26 @@ function ytAdPlaying() {
     if (typeof ytPlayer.getDuration === "function") {
       const dur = Number(ytPlayer.getDuration()) || 0;
       const known = ytKnownDuration();
-      if (dur > 0 && known > 120 && dur < known - 30)
+      /* Ad breaks report a short duration instead of the main video. */
+      if (dur > 0 && known > 60 && dur <= 120 && dur < known - 30)
+        return true;
+      if (dur > 0 && known > 120 && Math.abs(dur - known) > 60 && dur < known)
+        return true;
+    }
+  } catch (e) {}
+  try {
+    /* Title/author mismatch: during an ad the player often reports the
+       ad title/channel even when video_id still shows the chosen video. */
+    const cat = ytVideoById(state.ytSel || "");
+    if (cat && typeof ytPlayer.getVideoData === "function") {
+      const data = ytPlayer.getVideoData() || {};
+      const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const title = norm(data.title), catTitle = norm(cat.title);
+      const author = norm(data.author), catChannel = norm(cat.channel);
+      if (title && catTitle && title !== catTitle &&
+          !catTitle.includes(title) && !title.includes(catTitle) &&
+          author && catChannel && author !== catChannel &&
+          !catChannel.includes(author) && !author.includes(catChannel))
         return true;
     }
   } catch (e) {}
@@ -12998,7 +13017,7 @@ function ytSyncLabel(ad, buffering) {
   const el = document.getElementById("ytAdLabel");
   if (!el) return;
   let text = "";
-  if (ad) text = "ကြော်ငြာ · Ad";
+  if (ad) text = "(ဟီးဟီး ကြော်ငြာလေးတော့ကြည့်ပေးရမယ်ဗျ 😂)";
   else if (buffering && ytBufferSince && Date.now() - ytBufferSince > 600)
     text = "ခဏစောင့်ပါ";
   if (el.textContent !== text) el.textContent = text;
@@ -14055,7 +14074,7 @@ function viewSpeakWrite() {
     out.innerHTML = '<div class="feedback show ok" style="margin-top:12px"><strong>Quick self-check</strong> ' +
       '<span class="muted">(a helper, not a teacher (compare with the model answer too)</span><ul class="checklist">)' +
       lines.map(l => '<li>' + esc(l) + '</li>').join("") + '</ul></div>';
-    onlineAi("writing", text, [], 42000, "writing").then(d => {
+    onlineAi("writing", text, [], 30000, "writing").then(d => {
       if (!d) return;
       out.innerHTML += '<div class="feedback show ok" style="margin-top:12px"><strong>✦ Online AI feedback</strong>' +
         (d.corrected ? '<div class="font-de" style="margin-top:6px"><strong>Corrected:</strong> ' + esc(d.corrected) + '</div>' : "") +
@@ -16247,7 +16266,7 @@ async function artikelOnlineCheck(query,refresh){
  for(let attempt=0;attempt<3&&!entry;attempt++){
   if(attempt)await new Promise(r=>setTimeout(r,1200*attempt));
   ARTIKEL_ONLINE.diag="online: attempt "+(attempt+1)+"/3"; if(refresh)refresh();
-  const d=await onlineAi("qa",prompt,[],34000,"artikel");
+  const d=await onlineAi("qa",prompt,[],22000,"artikel");
   try{
    const raw=String(d&&d.reply_de||"").replace(/```json|```/g,"").trim();
    const j=JSON.parse(raw.slice(raw.indexOf("{"),raw.lastIndexOf("}")+1));
@@ -20953,7 +20972,7 @@ function viewQA() {
         await new Promise(r => setTimeout(r, 1500));
       }
       if (state.qaAsk !== q) return;
-      d = await onlineAi("qa", q, [], 42000, "qa");
+      d = await onlineAi("qa", q, [], 30000, "qa");
     }
     if (state.qaAsk !== q) return;
     if (d) {
@@ -21595,7 +21614,7 @@ function viewQA() {
           await new Promise((r) => setTimeout(r, 1500));
         }
         if (seq !== trSeq) return;
-        try { d = await onlineAi("qa", prompt, [], 34000, "dict"); }
+        try { d = await onlineAi("qa", prompt, [], 22000, "dict"); }
         catch (e) { d = null; break; }
       }
     } finally { clearTimeout(watchdog); }
@@ -23023,7 +23042,7 @@ function aiSend(text, seconds) {
 
   const history = aiChat.msgs.slice(-7, -1).map(m => ({
     role: m.who === "me" ? "user" : "assistant", content: m.de }));
-  onlineAi("conversation", clean, history, 38000, "conversation").then(d => {
+  onlineAi("conversation", clean, history, 26000, "conversation").then(d => {
     if (window.__aiDiagLog) window.__aiDiagLog("online-reply", d ? "ok" : "none (offline reply kept)");
     if (!d) { speakAiReply(partnerMsg.de); return; }
     partnerMsg.de = d.reply_de;

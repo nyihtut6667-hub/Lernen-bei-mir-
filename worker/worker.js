@@ -10,23 +10,26 @@
    fall back through the rest. Lookup tasks (Artikel/Dict) stay
    sequential to save free quota. Model list fixed server-side. */
 const ROUTES = {
-  qa:           { race: ["claude-haiku-5.5", "gpt-6-luna"],
-                  rest: ["gpt-6.2-astra", "grok-4.7", "deepseek-v4.1-flash-1017", "glm-5.3-flash"],
-                  maxTokens: 950, temperature: 0.3, perModelMs: 13000, deadlineMs: 34000 },
-  writing:      { race: ["claude-haiku-5.5", "gpt-6-luna"],
-                  rest: ["gpt-6.2-astra", "grok-4.7", "deepseek-v4.1-flash-1017", "glm-5.3-flash"],
-                  maxTokens: 950, temperature: 0.3, perModelMs: 13000, deadlineMs: 34000 },
-  conversation: { race: ["claude-haiku-5.5", "gpt-6-luna"],
-                  rest: ["deepseek-v4.1-flash-1017", "glm-5.3-flash", "grok-4.7", "gpt-6.2-astra"],
-                  maxTokens: 650, temperature: 0.5, perModelMs: 12000, deadlineMs: 30000 },
-  artikel:      { race: [],
-                  rest: ["claude-haiku-5.5", "gpt-6-luna", "gpt-6.2-astra", "deepseek-v4.1-flash-1017", "glm-5.3-flash", "grok-4.7"],
-                  maxTokens: 350, temperature: 0.2, perModelMs: 10000, deadlineMs: 30000 },
-  dict:         { race: [],
-                  rest: ["claude-haiku-5.5", "gpt-6-luna", "gpt-6.2-astra", "deepseek-v4.1-flash-1017", "glm-5.3-flash", "grok-4.7"],
-                  maxTokens: 500, temperature: 0.3, perModelMs: 10000, deadlineMs: 30000 },
+  /* Hedged race: first two start together, later models join only if no
+     quality answer yet (stagger ms), so a slow/429 model no longer blocks
+     the queue for its full timeout. First quality-pass wins, rest aborted. */
+  qa:           { models: ["claude-haiku-5.5", "gpt-6-luna", "gpt-6.2-astra", "grok-4.7", "deepseek-v4.1-flash-1017", "glm-5.3-flash"],
+                  stagger: [0, 0, 4500, 9000, 14000, 19000],
+                  maxTokens: 850, temperature: 0.3, perModelMs: 9000, deadlineMs: 26000 },
+  writing:      { models: ["claude-haiku-5.5", "gpt-6-luna", "gpt-6.2-astra", "grok-4.7", "deepseek-v4.1-flash-1017", "glm-5.3-flash"],
+                  stagger: [0, 0, 4500, 9000, 14000, 19000],
+                  maxTokens: 850, temperature: 0.3, perModelMs: 9000, deadlineMs: 26000 },
+  conversation: { models: ["claude-haiku-5.5", "gpt-6-luna", "gpt-6.2-astra", "glm-5.3-flash", "deepseek-v4.1-flash-1017", "grok-4.7"],
+                  stagger: [0, 0, 4000, 8000, 12000, 16000],
+                  maxTokens: 600, temperature: 0.5, perModelMs: 8000, deadlineMs: 22000 },
+  artikel:      { models: ["claude-haiku-5.5", "gpt-6-luna", "gpt-6.2-astra", "deepseek-v4.1-flash-1017", "glm-5.3-flash", "grok-4.7"],
+                  stagger: [0, 0, 3500, 7000, 10500, 14000],
+                  maxTokens: 300, temperature: 0.2, perModelMs: 7000, deadlineMs: 16000 },
+  dict:         { models: ["claude-haiku-5.5", "gpt-6-luna", "gpt-6.2-astra", "deepseek-v4.1-flash-1017", "glm-5.3-flash", "grok-4.7"],
+                  stagger: [0, 0, 3500, 7000, 10500, 14000],
+                  maxTokens: 450, temperature: 0.3, perModelMs: 7000, deadlineMs: 18000 },
 };
-const AI_VERSION = 2; /* Deep-by-default answers */
+const AI_VERSION = 3; /* Deep-by-default, hedged race + lookup cache */
 const MAX_BODY_BYTES = 65536;    /* /chat JSON cap, checked before parse */
 const MAX_AUDIO_BODY_BYTES = 6500000; /* /transcribe JSON cap */
 const DAILY_MAX_PER_IP = 300;    /* per-isolate daily cap, on top of 20/min */
@@ -230,7 +233,7 @@ async function handleSyncReport(request, env, url, origin) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
@@ -301,6 +304,35 @@ export default {
     }
     messages.push({ role: "user", content: `Mode: ${mode}. Task: ${task}. Level: ${level}. Topic: ${topic || "Alltag"}.\nLearner: ${text}` });
 
+    /* Exact-repeat cache for lookup/QA without history: Artikel, Dict and
+       common questions answer instantly and save free quota. Only
+       quality-passed replies are stored. Conversation/writing never cached. */
+    const cacheable = !history.length && ["artikel", "dict", "qa"].includes(task);
+    let cacheKey = null;
+    if (cacheable && typeof caches !== "undefined") {
+      try {
+        const digest = await crypto.subtle.digest("SHA-256",
+          new TextEncoder().encode(task + "|" + level + "|" + text.toLowerCase()));
+        const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+        cacheKey = new Request("https://lernen-ai-cache.invalid/" + task + "/" + hex);
+        const hit = await caches.default.match(cacheKey);
+        if (hit) {
+          const d = await hit.json().catch(() => null);
+          if (d && d.reply_de) return json({ ...d, attempts: 0, task, cached: true }, 200, origin);
+        }
+      } catch {}
+    }
+    const storeCache = (d) => {
+      if (!cacheKey || typeof caches === "undefined") return;
+      try {
+        const ttl = task === "qa" ? 86400 : 604800;
+        const resp = new Response(JSON.stringify(d), { headers: {
+          "Content-Type": "application/json", "Cache-Control": "public, max-age=" + ttl } });
+        const put = caches.default.put(cacheKey, resp);
+        if (ctx && ctx.waitUntil) ctx.waitUntil(put); else put.catch(() => {});
+      } catch {}
+    };
+
     const clean = (v, cap) => String(v || "")
       .replace(/\*\*/g, "").replace(/\u2014/g, " - ").trim().slice(0, cap);
     const hasBurmese = (v) => /[\u1000-\u109f]/.test(String(v || ""));
@@ -329,7 +361,7 @@ export default {
       model,
     });
 
-    let attempts = 0, lastStatus = 0, authStop = false, candidate = null;
+    let attempts = 0, lastStatus = 0, authStop = false, candidate = null, count429 = 0;
     const deadline = Date.now() + route.deadlineMs;
     /* One model call. Returns shaped reply, or null. Sets authStop on
        401/403 (key problem: other models would fail the same way). */
@@ -352,6 +384,7 @@ export default {
       if (!upstream.ok) {
         lastStatus = upstream.status;
         if (upstream.status === 401 || upstream.status === 403) authStop = true;
+        if (upstream.status === 429) count429++;
         return null;
       }
       const data = await upstream.json().catch(() => null);
@@ -371,29 +404,37 @@ export default {
       return shape(parsed, model);
     };
 
-    /* Race the first pair for deep tasks: first quality-pass wins.
-       A reply that fails the gate is kept as candidate while the
-       fallback chain keeps trying for a proper Deep answer. */
-    if (route.race.length) {
+    /* Hedged race across all models: later models join on the stagger
+       schedule only while no quality answer has arrived, so one slow or
+       429 model cannot hold the learner for its whole timeout. A reply
+       that fails the gate is kept as candidate while others keep trying. */
+    const winner = await new Promise((resolve) => {
       const ctl = new AbortController();
-      const winner = await new Promise((resolve) => {
-        let pending = route.race.length;
-        for (const model of route.race) {
+      let pending = route.models.length, settled = false;
+      const timers = [];
+      const finish = (d) => {
+        if (settled) return; settled = true;
+        timers.forEach(clearTimeout); ctl.abort(); resolve(d);
+      };
+      route.models.forEach((model, i) => {
+        const start = () => {
+          if (settled || authStop) { if (--pending === 0) finish(null); return; }
           callModel(model, ctl.signal).then((d) => {
-            if (d && qualityOk(d)) { ctl.abort(); resolve(d); return; }
+            if (settled) return;
+            if (d && qualityOk(d)) { finish(d); return; }
             if (d && !candidate) candidate = d;
-            if (--pending === 0) resolve(null);
-          }).catch(() => { if (--pending === 0) resolve(null); });
-        }
+            /* Upstream quota exhausted: fail fast so the app can show its
+               offline coach instead of holding the learner to deadline. */
+            if (count429 >= 4 && !candidate) { finish(null); return; }
+            if (--pending === 0) finish(null);
+          }).catch(() => { if (!settled && --pending === 0) finish(null); });
+        };
+        const delay = route.stagger[i] || 0;
+        if (delay > 0) timers.push(setTimeout(start, delay)); else start();
       });
-      if (winner) return json({ ...winner, attempts, task }, 200, origin);
-    }
-    for (const model of route.rest) {
-      if (authStop || Date.now() > deadline - 1500) break;
-      const d = await callModel(model);
-      if (d && qualityOk(d)) return json({ ...d, attempts, task }, 200, origin);
-      if (d && !candidate) candidate = d;
-    }
+      timers.push(setTimeout(() => finish(null), route.deadlineMs));
+    });
+    if (winner) { storeCache(winner); return json({ ...winner, attempts, task }, 200, origin); }
     if (candidate) return json({ ...candidate, attempts, task }, 200, origin);
     return json({ error: "upstream_error", status: lastStatus, attempts, task },
       lastStatus === 429 ? 429 : 502, origin);
