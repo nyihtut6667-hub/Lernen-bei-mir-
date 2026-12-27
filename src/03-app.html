@@ -8326,8 +8326,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.20";
-const APP_BUILD_ID = 2026122620;
+const APP_BUILD = "2.0.21";
+const APP_BUILD_ID = 2026122621;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -8341,6 +8341,7 @@ window.__APP_BUILD = APP_BUILD;
       else if(b.hasFileChooser&&b.hasFileChooser()){ v="v1.9"; label="Installed version v1.9 (content auto-syncs)"; }
       else{ v="Auto-sync"; label="Installed app: content auto-syncs, no update needed"; }
     }
+    label += ", build " + APP_BUILD;
     el.textContent="✦ "+v; el.title=label; el.setAttribute("aria-label",label);
   }catch(e){}
 })();
@@ -12787,7 +12788,8 @@ window.addEventListener("pagehide", () => { stopAudio(); ytPauseKeepPlace(); });
 function ytSubBarHtml(line) {
   /* Burmese big + English under it. No German line here: the original Deutsch. */
   if (!line) return '<div class="yt-sub-my">…</div>';
-  return '<div class="yt-sub-my">' + esc(line[3] || line[4] || line[2]) + '</div>' +
+  const myLine = line[3] || line[4] || line[2];
+  return '<div class="yt-sub-my' + shdFitClass(myLine, 66, 100) + '">' + esc(myLine) + '</div>' +
     (line[4] && line[3] ? '<div class="yt-sub-en">' + esc(line[4]) + '</div>' : "");
 }
 function ytLoadSubs() {
@@ -20820,10 +20822,17 @@ function viewQA() {
     scrollFadeQueued = true;
     requestAnimationFrame(() => {
       scrollFadeQueued = false;
-      if (panel.hidden && !fab.classList.contains("hint-on"))
-        scheduleFade(700);
+      if (panel.hidden && !fab.classList.contains("hint-on")) {
+        if (fab.classList.contains("fab-faded")) wakeFab(700);
+        else scheduleFade(700);
+      }
     });
   }, { passive: true });
+  const wakeFadedFab = () => {
+    if (panel.hidden && fab.classList.contains("fab-faded")) wakeFab(3500);
+  };
+  window.addEventListener("pointerdown", wakeFadedFab, { passive: true });
+  window.addEventListener("touchstart", wakeFadedFab, { passive: true });
   let drag = null, suppressClickUntil = 0;
   fab.addEventListener("pointerdown", (e) => {
     dismissHint();
@@ -22345,7 +22354,8 @@ async function onlineAi(mode, text, history, timeoutMs) {
   } finally { clearTimeout(timer); }
 }
 window.__onlineAi = onlineAi;
-/* Dynamic AI replies have no recorded clip. Speak them with a German MALE. */
+/* Dynamic AI replies usually have no recorded clip: play only a recorded
+   original/closest-male clip when one resolves, never TTS/female fallback. */
 function speakAiReply(text) {
   const t = String(text || "").trim(); if (!t) return;
 
@@ -22388,20 +22398,14 @@ function aiPartnerHtml() {
     '<button class="btn" type="button" id="aiMic">အသံနဲ့ ပြောမယ် (စာပြောင်းပေး)</button>' +
     '<button class="btn" type="button" id="aiRecord">အသံသွင်းမယ်</button>' +
     '<button class="btn" type="button" id="aiRestart">အစက ပြန်စမယ်</button></div>' +
-    '<div class="ai-rec" id="aiRecOut" role="status"></div>' +
-    '<details class="small muted" id="aiDiagBox" style="margin-top:8px">' +
-    '<summary>အသံ စစ်ဆေးချက် (Voice check)</summary>' +
-    '<div id="aiDiag" style="white-space:pre-wrap;word-break:break-word;margin-top:6px">' +
-    'Mic နှိပ်ရင် အဆင့်တိုင်း ဒီမှာ ပြမယ်။</div>' +
-    '<button class="btn" type="button" id="aiDiagCopy">စစ်ဆေးချက် ကူးမယ်</button>' +
-    '</details></section>';
+    '<div class="ai-rec" id="aiRecOut" role="status"></div></section>';
 }
 function aiMsgHtml(m) {
   let h = '<div class="ai-msg ' + m.who + '"><div class="font-de" lang="de">' + esc(m.de) + '</div>';
   if (m.my) h += '<div class="my">' + esc(m.my) + '</div>';
   if (m.online) h += '<div class="small muted">✦ Online AI</div>';
   if (m.who === "partner") h += '<div style="margin-top:6px">' + listenRow(m.de) +
-    " " + speakBtn(m.de, "Replay", { inner: "↻ Replay", title: "Replay", force: true,
+    " " + speakBtn(m.de, "Replay", { inner: "↻ Replay", title: "Replay",
       style: "font-size:.68rem;font-weight:800;width:auto;padding:0 10px;border-radius:999px" }) + "</div>";
   if (m.fix) {
     const f = m.fix;
@@ -22662,24 +22666,19 @@ function wireAiPartner() {
     aiDraw();
   });
   const out = document.getElementById("aiRecOut");
-  const diagEl = document.getElementById("aiDiag");
+  /* Background-only voice diagnostics (same rule as soundDiag): never a
+     visible check box on Website/Application; mic status/errors stay in
+     the friendly Burmese #aiRecOut line. */
   const diagLines = [];
   const aiDiag = (step, detail) => {
-    diagLines.push(new Date().toLocaleTimeString() + " " + step +
-      (detail ? ": " + detail : ""));
-    if (diagEl) diagEl.textContent = diagLines.slice(-14).join("\n");
-    const box = document.getElementById("aiDiagBox");
-    if (box) box.open = true;
+    const line = new Date().toLocaleTimeString() + " " + step +
+      (detail ? ": " + detail : "");
+    diagLines.push(line);
+    if (diagLines.length > 40) diagLines.shift();
+    try { console.debug("[voice]", line); } catch (e) {}
   };
   window.__aiDiagLog = aiDiag;
-  const diagCopy = document.getElementById("aiDiagCopy");
-  if (diagCopy) diagCopy.addEventListener("click", () => {
-    const t = diagLines.join("\n") || "no diagnostics yet";
-    if (navigator.clipboard) navigator.clipboard.writeText(t)
-      .then(() => toast("စစ်ဆေးချက် ကူးပြီးပါပြီ"))
-      .catch(() => toast(t));
-    else toast(t);
-  });
+  window.__aiDiagLines = diagLines;
   const micBtn = document.getElementById("aiMic");
   micBtn.addEventListener("click", () => {
     if (micBtn._aiStop) { micBtn._aiStop(); return; }
