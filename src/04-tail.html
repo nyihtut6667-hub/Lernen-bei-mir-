@@ -86,4 +86,46 @@ document.addEventListener("click",function(e){
   queueAnnotate();
 })();
 </script>
-<script>(function(){var b=document.getElementById("themeToggle");if(!b)return;function label(){var light=document.documentElement.dataset.theme==="light";b.textContent=light?"🌙 အမှောင်":"☀️ အလင်း";b.setAttribute("aria-pressed",String(light));}label();b.addEventListener("click",function(){var next=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=next;try{localStorage.setItem("lernen-theme",next)}catch(e){}label();});})();</script></body></html>
+<script>(function(){var b=document.getElementById("themeToggle");if(!b)return;function label(){var light=document.documentElement.dataset.theme==="light";b.textContent=light?"🌙 အမှောင်":"☀️ အလင်း";b.setAttribute("aria-pressed",String(light));}label();b.addEventListener("click",function(){var next=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=next;try{localStorage.setItem("lernen-theme",next)}catch(e){}label();});})();</script><script>
+/* Ownership / anti-clone notice. DLBM-ORIGINAL-NNH-2026
+   Official hosts only: the GitHub Pages site, local testing, and the
+   bundled Android Application (empty hostname). Any other host is a
+   copy or mirror, so show a small dismissible pointer to the free
+   official version. Learning is never blocked. */
+(function () {
+  var OFFICIAL = ["nyihtut6667-hub.github.io", "localhost", "127.0.0.1", ""];
+  function officialHost(h) { return OFFICIAL.indexOf(String(h || "")) >= 0; }
+  window.__dlbmOfficialHost = officialHost;
+  try {
+    console.info("Deutsch Lernen bei mir \u00a9 2026 Nyi Nyi Htut. " +
+      "All Rights Reserved. Official: " +
+      "https://nyihtut6667-hub.github.io/Lernen-bei-mir-/");
+  } catch (e) {}
+  /* Creator photos / images: no drag-out or long-press save.
+     Learning text stays copyable on purpose. */
+  document.addEventListener("contextmenu", function (e) {
+    if (e.target && e.target.closest && e.target.closest("img")) e.preventDefault();
+  });
+  document.addEventListener("dragstart", function (e) {
+    if (e.target && e.target.closest && e.target.closest("img")) e.preventDefault();
+  });
+  if (officialHost(location.hostname)) return;
+  var bar = document.createElement("div");
+  bar.setAttribute("role", "note");
+  bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:96px;z-index:998;" +
+    "background:#123f3b;color:#fff;border-radius:16px;padding:12px 14px;" +
+    "font:600 14px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)";
+  bar.innerHTML = "\u00a9 2026 Nyi Nyi Htut \u00b7 " +
+    "\u1012\u102e Website \u1000 \u1019\u1030\u101b\u1004\u103a\u1038 " +
+    "\u1019\u101f\u102f\u1010\u103a\u1014\u102d\u102f\u1004\u103a\u1015\u102b\u104b " +
+    "\u1021\u1001\u1019\u1032\u1037 \u1019\u1030\u101b\u1004\u103a\u1038\u1000\u102d\u102f \u101e\u102f\u1036\u1038\u1015\u102b\u104b<br>" +
+    "This may not be the original. Use the free official version: " +
+    '<a href="https://nyihtut6667-hub.github.io/Lernen-bei-mir-/" ' +
+    'style="color:#7dd3fc">nyihtut6667-hub.github.io/Lernen-bei-mir-</a> ' +
+    '<button type="button" aria-label="Close" style="margin-left:8px;min-height:36px;' +
+    'padding:0 14px;border:0;border-radius:999px;font:inherit;background:#fff;color:#123f3b">OK</button>';
+  bar.querySelector("button").addEventListener("click", function () { bar.remove(); });
+  document.body.appendChild(bar);
+})();
+</script>
+</body></html>
