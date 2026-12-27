@@ -8326,8 +8326,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.23";
-const APP_BUILD_ID = 2026122623;
+const APP_BUILD = "2.0.24";
+const APP_BUILD_ID = 2026122624;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -14587,14 +14587,14 @@ function dailyPathHtml() {
       title: "Schritte plus Neu · " + level + " ပြီးပြီ",
       sub: "ဒီအဆင့် စာအုပ် Lektion အကုန်ပြီးပြီ" });
   }
-  steps.push({ done: (today.words || 0) > 0, go: 'data-daily="words"',
+  steps.push({ done: (today.words || 0) > 0, go: 'data-go="today" data-anchor="dailyWords"',
     title: "စကားလုံး ၅ လုံး",
     sub: "အသံနားထောင် · အသံထွက်ပြော (Artikel + Plural တွဲမှတ်ပါ)" });
   steps.push({ done: (today.ai || 0) > 0, go: 'data-go="speak" data-anchor="speakingLab"',
     title: "Speaking လေ့ကျင့်",
     sub: "Daily Loop · အသံထွက် ပြောပါ (10 မိနစ်)" });
   const doneToday = steps.filter(s => s.done).length;
-  return '<h2 class="section" id="dailyPath">Daily Lesson Path · လေ့လာမှု လမ်းကြောင်း</h2>' +
+  return '<div id="dailyPathWrap"><h2 class="section" id="dailyPath">Daily Lesson Path · လေ့လာမှု လမ်းကြောင်း</h2>' +
     '<p class="sub">A1 ကနေ B2 အထိ အဆင့်လိုက် သွားပါ။ ဒီနေ့ ဘာလေ့လာရမလဲ အောက်မှာ ရှင်းရှင်း ပြထားပါတယ် (tap a step and start).</p>' +
     '<section class="path-card" aria-label="Daily lesson path">' +
     '<div class="path-levels" role="group" aria-label="Level">' +
@@ -14617,15 +14617,15 @@ function dailyPathHtml() {
     ).join("") + '</ol>' +
     '<p class="small muted" style="margin:10px 2px 0">နေ့တိုင်း step ၄ ခု ပြီးအောင် လုပ်ပါ (about 25 minutes). ' +
     'အဆင့်တစ်ခု 100% ရောက်ရင် နောက်အဆင့်ကို နှိပ်ပြီး ဆက်သွားပါ။</p>' +
-    '</section>';
+    '</section></div>';
 }
 function wireDailyPath() {
   $view.querySelectorAll("[data-path-level]").forEach(b =>
     b.addEventListener("click", () => {
       try { localStorage.setItem(PATH_LEVEL_KEY, b.dataset.pathLevel); } catch (e) { /* keep in-memory only */ }
-      render();
-      const el = document.getElementById("dailyPath");
-      if (el) el.scrollIntoView({ block: "start" });
+      const wrap = document.getElementById("dailyPathWrap");
+      if (wrap) { wrap.outerHTML = dailyPathHtml(); wireDailyPath(); }
+      else render();
     }));
 }
 
@@ -14648,7 +14648,6 @@ function viewToday() {
     '<button class="home-card" data-open-dict><b>Dict · အဘိဓာန်</b><span>glass ခလုတ်ထဲမှာ · စကားလုံး 60,000+ ရှာရန်</span><span class="chev">›</span></button>' +
     '<button class="home-card" data-go="grammar"><b>Grammar · သဒ္ဒါ</b><span>A1-B2 အခန်း ' + LESSONS.length + ' ခန်း + အခြေခံ</span><span class="chev">›</span></button>' +
     '</div>' +
-    dailyPathHtml() +
     '<div class="daily-head" id="dailyTasks"><h1>Today · ဒီနေ့ လုပ်ရန်</h1>' +
     '<p>' + esc(dateStr) + ' · တစ်ခုချင်းစီ နှိပ်ပြီး တန်းလုပ်ပါ</p></div>' +
     '<ol class="daily-list">' +
@@ -14738,7 +14737,6 @@ function viewToday() {
     '</div>' + contactHtml() + syncCardHtml();
   wireProgressCard();
   wireSyncCard();
-  wireDailyPath();
   $view.querySelectorAll("[data-daily]").forEach(b => b.addEventListener("click", () => {
     const t = document.getElementById({tasks:"dailyTasks",words:"dailyWords",lesen:"dailyLesen",real:"dailyReal"}[b.dataset.daily]);
     if (t) t.scrollIntoView({behavior:"smooth",block:"start"});
@@ -19849,7 +19847,8 @@ function viewPractice() {
 
     '<h2 class="section">Sentence builder · ဝါကျတည်ဆောက်ခြင်း</h2>' +
     '<p class="sub">Tap the words in the right order. Remember: the verb is in position 2!</p>' +
-    '<section class="card" id="builderCard"><div id="builderSlot"></div></section>';
+    '<section class="card" id="builderCard"><div id="builderSlot"></div></section>' +
+    dailyPathHtml();
 
   /* flashcards */
   const cardPictures = true;
@@ -19984,6 +19983,7 @@ function viewPractice() {
     });
   }
   newSentence();
+  wireDailyPath();
 }
 
 /* MENTOR */
