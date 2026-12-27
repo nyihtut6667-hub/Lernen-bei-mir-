@@ -8326,8 +8326,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.26";
-const APP_BUILD_ID = 2026122626;
+const APP_BUILD = "2.0.27";
+const APP_BUILD_ID = 2026122627;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -14734,9 +14734,9 @@ function viewToday() {
     '<article class="card"><h3>Grammatik aktiv: all 100 Kapitel</h3><p class="small muted">A1–B1 Kapitel 1–80 plus B1+ review Kapitel 1–20, in book order. Clear lesson and 3 exercises in every Kapitel, in English and Burmese.</p><div class="btnrow"><button class="btn primary" data-go="grammar" data-anchor="grammatikAktiv">Open all 100 Kapitel</button></div></article>' +
     '<article class="card"><h3>Homework mentor</h3><p class="small muted">Grammar explained simply, hints first (for your Schritte plus Neu and Spektrum Deutsch homework).</p><div class="btnrow"><button class="btn primary" data-go="mentor">Ask the mentor</button></div></article>' +
     '<article class="card"><h3>Q&amp;A · မေးခွန်းနှင့် အဖြေများ</h3><p class="small muted">Common German questions answered in မြန်မာ + English, with dialogues to practice out loud. Ask Nyi on Facebook or Telegram.</p><div class="btnrow"><button class="btn primary" data-go="qa">Open Q&amp;A</button></div></article>' +
-    '</div>' + contactHtml() + syncCardHtml();
+    '</div>' + contactHtml();
   wireProgressCard();
-  wireSyncCard();
+  wireBackgroundSync();
   $view.querySelectorAll("[data-daily]").forEach(b => b.addEventListener("click", () => {
     const t = document.getElementById({tasks:"dailyTasks",words:"dailyWords",lesen:"dailyLesen",real:"dailyReal"}[b.dataset.daily]);
     if (t) t.scrollIntoView({behavior:"smooth",block:"start"});
@@ -21822,8 +21822,10 @@ function skillLevels() {
 }
 
 
-/* Progress sync + item reports (small backend, opt-in, no account).
-   Recovery code is the only key. Notes/drafts never leave this phone. */
+/* Background progress save + item reports. No sync UI is shown:
+   progress auto-saves on this device, and cloud save continues
+   silently only if a recovery code was created earlier.
+   Notes/drafts never leave this phone. */
 const SYNC_API = "https://lernen-ai.nyihtut6667.workers.dev";
 const SYNC_KEY = "lernen-sync-v1";
 let syncBusy = false, syncAutoTimer = null, syncConflict = null;
@@ -21840,14 +21842,7 @@ function syncStateSave(s) {
     else localStorage.removeItem(SYNC_KEY);
   } catch (e) {}
 }
-function syncGenCode() {
-  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; /* no 0/O/1/I/L mix-ups */
-  const buf = new Uint8Array(20);
-  (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf)
-    : buf.forEach((_, i) => buf[i] = Math.floor(Math.random() * 256));
-  const raw = [...buf].map(b => abc[b % abc.length]).join("");
-  return raw.replace(/(.{5})(?=.)/g, "$1-");
-}
+
 function syncPayload() {
   saveProgressToPhone();
   let data = {};
@@ -21866,18 +21861,12 @@ async function syncFetch(path, body) {
     return { status: r.status, data: d };
   } finally { clearTimeout(timer); }
 }
-function syncMsg(text) {
-  const m = document.getElementById("syncMsg");
-  if (m) m.textContent = text;
-}
-function syncWhen(ts) {
-  try { return new Date(ts).toLocaleString(); } catch (e) { return ""; }
-}
+function syncMsg(text) { /* background only, never shown */ }
 async function syncSave(forceBase) {
   const s = syncState();
   if (!s || syncBusy) return;
-  if (!navigator.onLine) { syncMsg("အင်တာနက် မရှိပါ။ Offline (progress က ဖုန်းထဲမှာပဲ ရှိသေးတယ်)"); return; }
-  syncBusy = true; syncMsg("သိမ်းနေတယ်… Saving…");
+  if (!navigator.onLine || s.expired) return;
+  syncBusy = true;
   try {
     const base = typeof forceBase === "number" ? forceBase : (s.version || 0);
     const r = await syncFetch("/sync/save",
@@ -21885,58 +21874,25 @@ async function syncSave(forceBase) {
     if (r.status === 200 && r.data.ok) {
       s.version = r.data.version; s.updatedAt = r.data.updated_at;
       syncStateSave(s); syncConflict = null;
-      syncMsg("သိမ်းပြီးပြီ ✓ Synced " + syncWhen(s.updatedAt));
-      const c = document.getElementById("syncConflict");
-      if (c) c.hidden = true;
     } else if (r.status === 409) {
-      syncConflict = r.data;
-      syncMsg("အခြားဖုန်းက ပိုသစ်တဲ့ progress ရှိတယ်။ Another device saved newer progress.");
-      const c = document.getElementById("syncConflict");
-      if (c) c.hidden = false;
+      syncConflict = r.data; /* keep this device's progress, no overwrite */
     } else if (r.status === 410) {
-      syncMsg("Code သက်တမ်းကုန်ပြီ။ Code expired, create a new code.");
+      s.expired = true; syncStateSave(s);
     } else {
-      syncMsg("မသိမ်းနိုင်သေးပါ။ Could not save, try again.");
+      /* retry on next progress change */
     }
   } catch (e) {
-    syncMsg("မသိမ်းနိုင်သေးပါ။ Could not save (network), try again.");
+    /* offline or network error: local progress is safe */
   } finally { syncBusy = false; }
 }
 function syncAutoSoon() {
   const s = syncState();
-  if (!s || !s.version || syncAutoTimer) return;
+  if (!s || !s.version || s.expired || syncAutoTimer) return;
   syncAutoTimer = setTimeout(() => { syncAutoTimer = null; syncSave(); }, 30000);
 }
-async function syncLoad(codeRaw) {
-  const code = String(codeRaw || "").trim().toUpperCase();
-  if (!code || syncBusy) return;
-  syncBusy = true; syncMsg("ဖွင့်နေတယ်… Loading…");
-  try {
-    const r = await syncFetch("/sync/load", { code });
-    if (r.status === 200 && r.data.ok && progressPlainObject(r.data.progress) &&
-        r.data.progress.app === "Deutsch Lernen bei mir") {
-      /* Keep this phone's private notes/drafts (never synced). */
-      let local = {};
-      try { local = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY) || "{}"); } catch (e) {}
-      const merged = { ...r.data.progress,
-        drafts: local.drafts || {}, formDrafts: local.formDrafts || {},
-        notes: local.notes || [], aiMemory: local.aiMemory || {} };
-      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(merged));
-      lastProgressText = "";
-      loadProgressFromPhone(); saveProgressToPhone();
-      syncStateSave({ code, version: r.data.version, updatedAt: r.data.updated_at });
-      toast("Progress ပြန်ရပြီ ✓");
-      const y = window.scrollY; render(); window.scrollTo(0, y);
-    } else if (r.status === 410) {
-      syncMsg("Code သက်တမ်းကုန်ပြီ။ Code expired.");
-    } else if (r.status === 404) {
-      syncMsg("Code မတွေ့ပါ။ Code not found, check the code.");
-    } else {
-      syncMsg("မဖွင့်နိုင်သေးပါ။ Could not load, try again.");
-    }
-  } catch (e) {
-    syncMsg("မဖွင့်နိုင်သေးပါ။ Could not load (network).");
-  } finally { syncBusy = false; }
+function syncFlush() {
+  if (!syncAutoTimer) return;
+  clearTimeout(syncAutoTimer); syncAutoTimer = null; syncSave();
 }
 async function reportItem(item, kind) {
   item = String(item || "").trim().slice(0, 80);
@@ -21953,104 +21909,17 @@ async function reportItem(item, kind) {
     toast(r.status === 200 ? "ကျေးဇူးပါ ✓ Report sent" : "မပို့နိုင်သေးပါ။ Try again later.");
   } catch (e) { toast("မပို့နိုင်သေးပါ။ Try again later."); }
 }
-function syncCardHtml() {
-  const s = syncState();
-  let inner = '<p class="small muted" style="margin:0">ဖုန်းပျောက်/ပြောင်းရင် progress မပျောက်အောင် ' +
-    'code တစ်ခုနဲ့ သိမ်းနိုင်တယ်။ Account မလိုပါ။ Notes/drafts က ဖုန်းထဲမှာပဲ နေတယ်။ ' +
-    '(Optional: save progress with a recovery code, no account. Anyone with the code can load it, keep it secret.)</p>';
-  if (s) {
-    inner += '<p style="margin:10px 0 4px"><b>Code:</b> <span class="font-de" id="syncCode" ' +
-      'style="font-size:1.05rem;letter-spacing:.5px">' + esc(s.code) + '</span> ' +
-      '<button type="button" class="btn" id="syncCopy">Copy</button></p>' +
-      '<p class="small muted" id="syncMsg" role="status">' +
-      (s.updatedAt ? "Synced " + esc(syncWhen(s.updatedAt)) + " (auto-save on)" : "Auto-save on") + '</p>' +
-      '<div class="btnrow">' +
-      '<button type="button" class="btn primary" id="syncSaveNow">အခု သိမ်းရန် · Save now</button>' +
-      '<button type="button" class="btn" id="syncLoadMine">Cloud က ပြန်ဖွင့်ရန် · Load</button>' +
-      '<button type="button" class="btn" id="syncRotate">Code အသစ် · New code</button>' +
-      '<button type="button" class="btn" id="syncDelete">Cloud ဖျက်ရန် · Delete</button></div>' +
-      '<div id="syncConflict" hidden><p class="small">ဘယ်ဟာ သုံးမလဲ? Which one?</p><div class="btnrow">' +
-      '<button type="button" class="btn" id="syncKeepServer">Cloud ဟာ သုံးမယ် · Use cloud</button>' +
-      '<button type="button" class="btn" id="syncKeepMine">ဒီဖုန်းဟာ သုံးမယ် · Keep mine</button></div></div>';
-  } else {
-    inner += '<div class="btnrow" style="margin-top:10px">' +
-      '<button type="button" class="btn primary" id="syncCreate">Code လုပ်ပြီး သိမ်းရန် · Create code + save</button></div>' +
-      '<p class="small muted" style="margin:10px 0 4px">Code ရှိပြီးသားလား? Have a code?</p>' +
-      '<div class="btnrow"><input id="syncCodeInput" class="font-de" autocomplete="off" ' +
-      'placeholder="XXXXX-XXXXX-XXXXX-XXXXX" style="flex:1;min-width:180px;padding:10px;border-radius:10px" ' +
-      'aria-label="Recovery code">' +
-      '<button type="button" class="btn" id="syncLoadBtn">ဖွင့်ရန် · Load</button></div>' +
-      '<p class="small muted" id="syncMsg" role="status"></p>';
-  }
-  inner += '<hr style="margin:14px 0;opacity:.25">' +
-    '<p style="margin:0"><b>နားမလည်တဲ့ စကားလုံး ပြောပြပါ · Report a confusing word</b></p>' +
-    '<div class="btnrow" style="margin-top:8px">' +
-    '<input id="reportItemInput" class="font-de" autocomplete="off" placeholder="der Geburtstag" ' +
-    'style="flex:1;min-width:160px;padding:10px;border-radius:10px" aria-label="Word to report">' +
-    '<button type="button" class="btn" id="reportSend">ပို့ရန် · Report</button></div>' +
-    '<p class="small muted" style="margin:6px 0 0">စကားလုံးနဲ့ အမျိုးအစားပဲ ပို့တယ်၊ ကိုယ်ရေးအချက်အလက် မပါပါ။ ' +
-    '(Only the word is sent, no personal data.)</p>' +
-    '<p class="small muted" style="margin:8px 0 0">© 2026 Nyi Nyi Htut · Deutsch Lernen bei mir · All rights reserved</p>';
-  return '<h2 class="section" id="syncSection">Progress Sync · တိုးတက်မှု သိမ်းရန်</h2>' +
-    '<section class="card">' + inner + '</section>';
-}
-function wireSyncCard() {
-  if (!window.__reportWired) {
-    window.__reportWired = true;
-    document.addEventListener("click", e => {
-      const b = e.target && e.target.closest && e.target.closest("[data-report-item]");
-      if (b) reportItem(b.dataset.reportItem, b.dataset.reportKind || "confusing");
-    });
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) syncAutoSoon();
-    });
-  }
-  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener("click", fn); };
-  on("syncCreate", async () => {
-    syncStateSave({ code: syncGenCode(), version: 0, updatedAt: 0 });
-    const y = window.scrollY; render(); window.scrollTo(0, y);
-    syncMsg("Code ကို သိမ်းထားပါ။ Save this code somewhere safe.");
-    await syncSave(0);
+function wireBackgroundSync() {
+  if (window.__reportWired) return;
+  window.__reportWired = true;
+  document.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest("[data-report-item]");
+    if (b) reportItem(b.dataset.reportItem, b.dataset.reportKind || "confusing");
   });
-  on("syncCopy", () => {
-    const s = syncState(); if (!s) return;
-    if (navigator.clipboard) navigator.clipboard.writeText(s.code)
-      .then(() => toast("Code copy ပြီးပြီ ✓")).catch(() => toast(s.code));
-    else toast(s.code);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) syncFlush();
   });
-  on("syncSaveNow", () => syncSave());
-  on("syncLoadMine", () => { const s = syncState(); if (s) syncLoad(s.code); });
-  on("syncLoadBtn", () => syncLoad((document.getElementById("syncCodeInput") || {}).value));
-  on("syncKeepServer", () => { const s = syncState(); if (s) syncLoad(s.code); });
-  on("syncKeepMine", () => { if (syncConflict) syncSave(syncConflict.version); });
-  on("syncRotate", async () => {
-    const s = syncState(); if (!s || syncBusy) return;
-    syncBusy = true;
-    try {
-      const next = syncGenCode();
-      const r = await syncFetch("/sync/rotate", { code: s.code, new_code: next });
-      if (r.status === 200) {
-        s.code = next; syncStateSave(s);
-        const y = window.scrollY; render(); window.scrollTo(0, y);
-        syncMsg("Code အသစ် ရပြီ၊ သိမ်းထားပါ။ New code, save it.");
-      } else syncMsg("Code မပြောင်းနိုင်သေးပါ။ Could not change code.");
-    } catch (e) { syncMsg("Code မပြောင်းနိုင်သေးပါ။ Could not change code."); }
-    finally { syncBusy = false; }
-  });
-  on("syncDelete", async () => {
-    const s = syncState(); if (!s || syncBusy) return;
-    if (!window.confirm("Cloud progress ဖျက်မလား? Delete cloud progress?")) return;
-    syncBusy = true;
-    try {
-      await syncFetch("/sync/delete", { code: s.code });
-      syncStateSave(null);   /* wipe code too, so auto-save cannot resurrect it */
-      const y = window.scrollY; render(); window.scrollTo(0, y);
-      toast("Cloud ဖျက်ပြီးပြီ ✓ Deleted");
-    } catch (e) { syncMsg("မဖျက်နိုင်သေးပါ။ Could not delete."); }
-    finally { syncBusy = false; }
-  });
-  on("reportSend", () =>
-    reportItem((document.getElementById("reportItemInput") || {}).value, "confusing"));
+  window.addEventListener("pagehide", syncFlush);
 }
 
 function wireProgressCard() {
