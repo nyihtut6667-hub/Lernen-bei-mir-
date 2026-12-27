@@ -9,6 +9,38 @@ German A1-B2 for Myanmar speakers (Burmese + English), free.
 
 Install v2.0 over the old app without uninstalling to keep progress.
 
+## Features
+
+- German **A1–B2** for Myanmar speakers, with Burmese + English explanations
+- Learners Dictionary, Artikel Checker (der/die/das) and Verb Wheel
+- Schritte plus Neu lessons, Grammatik aktiv structure, flashcards and quizzes
+- Speaking Lab, Shadowing, pronunciation and Survival phrases for daily life in Germany
+- Online AI Deep answers with Burmese why/how, examples, common mistakes and recall practice
+- Daily Lesson Path, CEFR placement practice and recorded German Listen + Slow voice
+
+## How updates work
+
+**v2.0 is the final Android Application version.** Content, features and sound improvements use **Auto UpToDate Sync** to the website and supported installed app versions, so learners do not need to download a new APK for every update. Install v2.0 over the old app without uninstalling to keep progress.
+
+Built mainly with JavaScript for the website/application and Cloudflare Worker; Python is used for AI, data, automation and test scripts.
+
+## Privacy
+
+Learning progress is saved on your own device by default. Online AI and dictionary features send only the text needed to answer your request. Read the full [Privacy Policy](https://nyihtut6667-hub.github.io/Lernen-bei-mir-/privacy.html).
+
+## Support
+
+- Facebook: https://www.facebook.com/share/1N8BobeA6o/
+- Telegram: https://t.me/nyinyihtutjourney
+
+## FAQ
+
+**Is it free?** Yes, Deutsch Lernen bei mir is free to learn with.
+
+**How do I use it on iPhone?** Open the website link above in Safari and add it to the Home Screen.
+
+**How do I get updates?** Open the website or installed app and allow a short moment for Auto UpToDate Sync. Android users should install v2.0 once over the old app without uninstalling.
+
 ---
 
 ## 📱 Screenshots / Features preview
