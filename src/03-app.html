@@ -8481,8 +8481,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.31";
-const APP_BUILD_ID = 2026122631;
+const APP_BUILD = "2.0.32";
+const APP_BUILD_ID = 2026122632;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -14055,7 +14055,7 @@ function viewSpeakWrite() {
     out.innerHTML = '<div class="feedback show ok" style="margin-top:12px"><strong>Quick self-check</strong> ' +
       '<span class="muted">(a helper, not a teacher (compare with the model answer too)</span><ul class="checklist">)' +
       lines.map(l => '<li>' + esc(l) + '</li>').join("") + '</ul></div>';
-    onlineAi("writing", text, []).then(d => {
+    onlineAi("writing", text, [], 42000, "writing").then(d => {
       if (!d) return;
       out.innerHTML += '<div class="feedback show ok" style="margin-top:12px"><strong>✦ Online AI feedback</strong>' +
         (d.corrected ? '<div class="font-de" style="margin-top:6px"><strong>Corrected:</strong> ' + esc(d.corrected) + '</div>' : "") +
@@ -14064,6 +14064,7 @@ function viewSpeakWrite() {
         ((d.fixes && d.fixes.length) ? '<ul class="checklist">' + d.fixes.map(f =>
           '<li><span class="font-de">' + esc(f.wrong) + '</span> → <strong class="font-de">' +
           esc(f.right) + '</strong><br>' + esc(f.why_my) + '</li>').join("") + '</ul>' : "") +
+        aiDeepHtml(d) +
         '</div>';
     });
   }));
@@ -16246,7 +16247,7 @@ async function artikelOnlineCheck(query,refresh){
  for(let attempt=0;attempt<3&&!entry;attempt++){
   if(attempt)await new Promise(r=>setTimeout(r,1200*attempt));
   ARTIKEL_ONLINE.diag="online: attempt "+(attempt+1)+"/3"; if(refresh)refresh();
-  const d=await onlineAi("qa",prompt,[]);
+  const d=await onlineAi("qa",prompt,[],34000,"artikel");
   try{
    const raw=String(d&&d.reply_de||"").replace(/```json|```/g,"").trim();
    const j=JSON.parse(raw.slice(raw.indexOf("{"),raw.lastIndexOf("}")+1));
@@ -20948,19 +20949,24 @@ function viewQA() {
       if (attempt) {
         /* Retry once only after a fast failure. */
         const last = window.__onlineAiLast;
-        if (!last || last.ms > 20000 || last.reason === "timeout") break;
+        if (!last || last.ms > 35000 || last.reason === "timeout") break;
         await new Promise(r => setTimeout(r, 1500));
       }
       if (state.qaAsk !== q) return;
-      d = await onlineAi("qa", q, [], 25000);
+      d = await onlineAi("qa", q, [], 42000, "qa");
     }
     if (state.qaAsk !== q) return;
     if (d) {
       onlineHtml = '<section class="card" id="qaOnlineCard">' +
         '<p style="margin:0"><strong>✦ Online AI · အဖြေ</strong></p>' +
         '<div class="font-de" style="font-weight:700;margin-top:6px">' + esc(d.reply_de) + '</div>' +
-        (d.reply_my ? '<div class="muted small" style="margin-top:4px">' + esc(d.reply_my) + '</div>' : "") +
+        (d.reply_my ? '<div style="margin-top:6px;line-height:1.65">' + esc(d.reply_my) + '</div>' : "") +
         (d.corrected ? '<div class="font-de small" style="margin-top:4px">✓ ' + esc(d.corrected) + '</div>' : "") +
+        (d.natural ? '<div class="font-de small" style="margin-top:4px">✦ ' + esc(d.natural) + '</div>' : "") +
+        ((d.fixes && d.fixes.length) ? '<ul class="checklist">' + d.fixes.map(f =>
+          '<li><span class="font-de">' + esc(f.wrong) + '</span> → <strong class="font-de">' +
+          esc(f.right) + '</strong><br>' + esc(f.why_my) + '</li>').join("") + '</ul>' : "") +
+        aiDeepHtml(d) +
         '</section>';
     } else {
       const why = (window.__onlineAiLast && window.__onlineAiLast.reason) || "network";
@@ -21580,7 +21586,7 @@ function viewQA() {
         '<div class="tr-text" style="font-size:1rem">Online AI အဖြေ မရသေးပါ</div>' +
         '<div class="tr-note">အချိန်ကြာလွန်းလို့ ရပ်သွားတယ်။ ထပ်စမ်းပါ။ (timeout)</div>' +
         '<button type="button" class="btn primary" data-tr-ai-retry="1" style="margin-top:8px">ထပ်စမ်းမယ် · Retry</button>') + offlineHtml;
-    }, 32000);
+    }, 40000);
     try {
       for (let attempt = 0; attempt < 2 && !d; attempt++) {
         if (attempt) {
@@ -21589,7 +21595,7 @@ function viewQA() {
           await new Promise((r) => setTimeout(r, 1500));
         }
         if (seq !== trSeq) return;
-        try { d = await onlineAi("qa", prompt, [], 25000); }
+        try { d = await onlineAi("qa", prompt, [], 34000, "dict"); }
         catch (e) { d = null; break; }
       }
     } finally { clearTimeout(watchdog); }
@@ -22757,7 +22763,7 @@ function aiOnlineEnabled() {
   try { if (localStorage.getItem("lernen-ai-kill") === "1") return false; } catch (e) {}
   return true;
 }
-async function onlineAi(mode, text, history, timeoutMs) {
+async function onlineAi(mode, text, history, timeoutMs, task) {
   const t0 = Date.now();
   const done = (ok, reason) => {
     try { window.__onlineAiLast = { mode, ok, reason,
@@ -22770,7 +22776,7 @@ async function onlineAi(mode, text, history, timeoutMs) {
   try {
     const r = await fetch(AI_WORKER_URL, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, level: state.aiLevel || "A1",
+      body: JSON.stringify({ mode, task: task || mode, level: state.aiLevel || "A1",
         topic: state.aiTopic || "", text: String(text).slice(0, 1500),
         history: history || [] }),
       signal: ctl.signal,
@@ -22786,6 +22792,21 @@ async function onlineAi(mode, text, history, timeoutMs) {
   } finally { clearTimeout(timer); }
 }
 window.__onlineAi = onlineAi;
+/* Deep answer parts (examples / common mistake / recall practice).
+   Rendered only when the Worker returns them; old replies unaffected. */
+function aiDeepHtml(d) {
+  if (!d) return "";
+  let h = "";
+  if (d.examples && d.examples.length)
+    h += '<div style="margin-top:8px"><strong>ဥပမာ · Beispiele</strong><ul style="margin:4px 0 0;padding-left:18px">' +
+      d.examples.map(e => '<li><span class="font-de" lang="de">' + esc(e.de) + "</span>" +
+        (e.my ? '<br><span class="muted small">' + esc(e.my) + "</span>" : "") + "</li>").join("") + "</ul></div>";
+  if (d.mistake_my)
+    h += '<div style="margin-top:8px"><strong>သတိထား · အမှားများ</strong><br>' + esc(d.mistake_my) + "</div>";
+  if (d.practice)
+    h += '<div style="margin-top:8px"><strong>ပြန်မှတ်မိအောင် · လေ့ကျင့်ရန်</strong><br>' + esc(d.practice) + "</div>";
+  return h;
+}
 /* Dynamic AI replies usually have no recorded clip: play only a recorded
    original/closest-male clip when one resolves, never TTS/female fallback. */
 function speakAiReply(text) {
@@ -22836,6 +22857,7 @@ function aiMsgHtml(m) {
   let h = '<div class="ai-msg ' + m.who + '"><div class="font-de" lang="de">' + esc(m.de) + '</div>';
   if (m.my) h += '<div class="my">' + esc(m.my) + '</div>';
   if (m.online) h += '<div class="small muted">✦ Online AI</div>';
+  if (m.examples && m.examples.length) h += aiDeepHtml(m);
   if (m.who === "partner") h += '<div style="margin-top:6px">' + listenRow(m.de) +
     " " + speakBtn(m.de, "Replay", { inner: "↻ Replay", title: "Replay",
       style: "font-size:.68rem;font-weight:800;width:auto;padding:0 10px;border-radius:999px" }) + "</div>";
@@ -23001,12 +23023,14 @@ function aiSend(text, seconds) {
 
   const history = aiChat.msgs.slice(-7, -1).map(m => ({
     role: m.who === "me" ? "user" : "assistant", content: m.de }));
-  onlineAi("conversation", clean, history).then(d => {
+  onlineAi("conversation", clean, history, 38000, "conversation").then(d => {
     if (window.__aiDiagLog) window.__aiDiagLog("online-reply", d ? "ok" : "none (offline reply kept)");
     if (!d) { speakAiReply(partnerMsg.de); return; }
     partnerMsg.de = d.reply_de;
     partnerMsg.my = d.reply_my || partnerMsg.my;
     partnerMsg.online = true;
+    partnerMsg.examples = d.examples || [];
+    partnerMsg.mistake_my = d.mistake_my || "";
     if (d.corrected || (d.fixes && d.fixes.length)) {
       meMsg.fix = { corrected: d.corrected || clean, natural: d.natural || "",
         fixes: (d.fixes || []).map(f => ({ wrong: f.wrong, right: f.right, whyMy: f.why_my })),

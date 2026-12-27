@@ -4,17 +4,29 @@
 // fails (timeout, 429, 5xx, empty or non-JSON reply) the next is tried
 // automatically, so Website + Application keep working. The model list
 // is fixed server-side: clients cannot choose a model or spend freely.
-const MODELS = [
-  "claude-haiku-5.5",
-  "gpt-6-luna",
-  "deepseek-v4.1-flash-1017",
-  "glm-5.3-flash",
-  "grok-4.7",
-  "gpt-6.2-astra",
-];
-const MODEL = MODELS[0];
-const MODEL_TIMEOUT_MS = 8000;
-const TOTAL_DEADLINE_MS = 20000; /* whole fallback chain, app waits 25s */
+/* Deep-quality routing (2026-12-27): Nyi always wants Deep answers, no
+   Fast/Deep button. User-facing deep tasks race the two most reliable
+   models and take the first reply that passes the quality gate, then
+   fall back through the rest. Lookup tasks (Artikel/Dict) stay
+   sequential to save free quota. Model list fixed server-side. */
+const ROUTES = {
+  qa:           { race: ["claude-haiku-5.5", "gpt-6-luna"],
+                  rest: ["gpt-6.2-astra", "grok-4.7", "deepseek-v4.1-flash-1017", "glm-5.3-flash"],
+                  maxTokens: 950, temperature: 0.3, perModelMs: 13000, deadlineMs: 34000 },
+  writing:      { race: ["claude-haiku-5.5", "gpt-6-luna"],
+                  rest: ["gpt-6.2-astra", "grok-4.7", "deepseek-v4.1-flash-1017", "glm-5.3-flash"],
+                  maxTokens: 950, temperature: 0.3, perModelMs: 13000, deadlineMs: 34000 },
+  conversation: { race: ["claude-haiku-5.5", "gpt-6-luna"],
+                  rest: ["deepseek-v4.1-flash-1017", "glm-5.3-flash", "grok-4.7", "gpt-6.2-astra"],
+                  maxTokens: 650, temperature: 0.5, perModelMs: 12000, deadlineMs: 30000 },
+  artikel:      { race: [],
+                  rest: ["claude-haiku-5.5", "gpt-6-luna", "gpt-6.2-astra", "deepseek-v4.1-flash-1017", "glm-5.3-flash", "grok-4.7"],
+                  maxTokens: 350, temperature: 0.2, perModelMs: 10000, deadlineMs: 30000 },
+  dict:         { race: [],
+                  rest: ["claude-haiku-5.5", "gpt-6-luna", "gpt-6.2-astra", "deepseek-v4.1-flash-1017", "glm-5.3-flash", "grok-4.7"],
+                  maxTokens: 500, temperature: 0.3, perModelMs: 10000, deadlineMs: 30000 },
+};
+const AI_VERSION = 2; /* Deep-by-default answers */
 const MAX_BODY_BYTES = 65536;    /* /chat JSON cap, checked before parse */
 const MAX_AUDIO_BODY_BYTES = 6500000; /* /transcribe JSON cap */
 const DAILY_MAX_PER_IP = 300;    /* per-isolate daily cap, on top of 20/min */
@@ -61,16 +73,15 @@ async function readJsonCapped(request, maxBytes) {
   return JSON.parse(text);
 }
 const SYSTEM = `You are a friendly German tutor for a Myanmar learner in Germany.
-Reply ONLY with valid JSON, no markdown fences:
-{"reply_de":"...","reply_my":"...","corrected":"...","natural":"...","fixes":[{"wrong":"...","right":"...","why_my":"..."}]}
-Rules: reply_de is your natural German reply/question at the learner level (short, A1-B2 as given).
-reply_my is a short Burmese explanation/translation of reply_de.
-corrected is the learner's sentence corrected (same meaning), or "" if not applicable.
-natural is a more natural German version, or "".
-fixes lists each grammar/vocabulary mistake with a short Burmese why_my. Empty array if correct.
-For Q&A mode: answer the question helpfully in reply_de (German example) + reply_my (Burmese explanation), corrected/natural/fixes empty.
-For writing mode: correct the writing, explain in Burmese, give natural version.
-Never invent official/legal deadlines. Keep everything short and clear.`;
+Always give DEEP-quality answers by default. The learner never wants a short shallow answer.
+Reply ONLY with valid JSON, no markdown, no bold markers, no em dashes (use parentheses):
+{"reply_de":"...","reply_my":"...","corrected":"...","natural":"...","fixes":[{"wrong":"...","right":"...","why_my":"..."}],"examples":[{"de":"...","my":"..."}],"mistake_my":"...","practice":"..."}
+
+Mode qa (question): reply_de is the correct German answer or key German sentence. reply_my is a clear Burmese Deep explanation: meaning first, then why/how the rule works in simple words. For a noun always give article + plural (or kein Plural). For a verb give Präsens, Präteritum and Perfekt with hat/ist. examples: 2-3 natural German example sentences, each with a short Burmese translation in my. mistake_my: one common mistake Myanmar learners make here, in Burmese, or "" if none. practice: one short recall question for the learner (Burmese or simple German) that makes them use the answer. corrected/natural/fixes empty unless the learner wrote a German sentence to check.
+Mode conversation: reply_de is your natural German reply plus ONE follow-up question at the learner level (A1-B2 as given), short enough to listen to. reply_my explains reply_de in Burmese and teaches the key phrase. corrected is the learner sentence corrected (same meaning), natural is a more natural version. fixes: at most 3 most important mistakes, each with short Burmese why_my. examples: 1-2 useful German phrases from this topic with Burmese meaning. mistake_my and practice: "" (the follow-up question is already in reply_de).
+Mode writing: corrected is the full corrected text, natural is a more natural version at the same level. fixes: at most 3 most important mistakes with Burmese why_my explaining why. reply_de is one improved model sentence. reply_my is a Burmese summary of what to improve and why. examples: 2 better German sentences the learner can copy, with Burmese meaning. mistake_my: the single most repeated mistake pattern, in Burmese. practice: one short rewrite task in Burmese.
+
+If the learner text itself contains explicit format instructions (for example: Reply ONLY compact JSON in reply_de, or give the closest German word in reply_de), follow those instructions exactly for reply_de and reply_my, and set examples/mistake_my/practice empty. Accuracy first: never invent words, articles, plurals or official/legal deadlines. If unsure, say so in Burmese instead of guessing.`;
 
 /* ---- Small backend: opt-in progress sync + item reports (D1) ----
    No account, no email. The recovery code is the only credential:
@@ -223,7 +234,7 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
-    if (url.pathname === "/health") return json({ ok: true, fallback: true, secret_set: !!env.FREEMODEL_API_KEY, ai_enabled: env.AI_ENABLED !== "0", sync: !!env.DB }, 200, origin);
+    if (url.pathname === "/health") return json({ ok: true, fallback: true, deep: true, ai_version: AI_VERSION, secret_set: !!env.FREEMODEL_API_KEY, ai_enabled: env.AI_ENABLED !== "0", sync: !!env.DB }, 200, origin);
     if (request.method === "POST" &&
         ["/sync/save", "/sync/load", "/sync/delete", "/sync/rotate", "/report"].includes(url.pathname))
       return handleSyncReport(request, env, url, origin);
@@ -276,58 +287,115 @@ export default {
     const topic = String(body.topic || "").slice(0, 60);
     const text = String(body.text || "").trim().slice(0, 1500);
     if (!text) return json({ error: "empty_text" }, 400, origin);
+    /* Task routing: explicit task from the app, else infer lookup prompts
+       sent by older app versions so they keep their exact formats. */
+    let task = ["qa", "writing", "conversation", "artikel", "dict"].includes(body.task) ? body.task : mode;
+    if (task === "qa" && /^Artikel check:/.test(text)) task = "artikel";
+    if (task === "qa" && /closest German word/.test(text)) task = "dict";
+    const route = ROUTES[task] || ROUTES.qa;
     const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
     const messages = [{ role: "system", content: SYSTEM }];
     for (const h of history) {
       if (h && (h.role === "user" || h.role === "assistant") && h.content)
         messages.push({ role: h.role, content: String(h.content).slice(0, 600) });
     }
-    messages.push({ role: "user", content: `Mode: ${mode}. Level: ${level}. Topic: ${topic || "Alltag"}.\nLearner: ${text}` });
-    // Try every connected FreeModel model in order until one returns a
-    // usable JSON tutor reply. Auth errors (401/403) stop early: the key
-    // itself is the problem, other models would fail the same way.
-    let lastStatus = 0, rawFallback = null, attempts = 0;
-    const deadline = Date.now() + TOTAL_DEADLINE_MS;
-    for (const model of MODELS) {
+    messages.push({ role: "user", content: `Mode: ${mode}. Task: ${task}. Level: ${level}. Topic: ${topic || "Alltag"}.\nLearner: ${text}` });
+
+    const clean = (v, cap) => String(v || "")
+      .replace(/\*\*/g, "").replace(/\u2014/g, " - ").trim().slice(0, cap);
+    const hasBurmese = (v) => /[\u1000-\u109f]/.test(String(v || ""));
+    /* Quality gate: a Deep answer must actually explain in Burmese.
+       Lookup tasks keep their own exact-format checks. */
+    const qualityOk = (d) => {
+      if (!d.reply_de) return false;
+      if (task === "artikel") return /"article"\s*:\s*"(der|die|das|)"/.test(d.reply_de);
+      if (!hasBurmese(d.reply_my)) return false;
+      if (task === "qa" && d.reply_my.length < 60) return false;
+      if (task === "writing" && !d.corrected && !d.fixes.length) return false;
+      return true;
+    };
+    const shape = (parsed, model) => ({
+      reply_de: clean(parsed.reply_de, 1200),
+      reply_my: clean(parsed.reply_my, 1800),
+      corrected: clean(parsed.corrected, 1200),
+      natural: clean(parsed.natural, 1200),
+      fixes: (Array.isArray(parsed.fixes) ? parsed.fixes : []).slice(0, 3).map(f => ({
+        wrong: clean(f && f.wrong, 160), right: clean(f && f.right, 160),
+        why_my: clean(f && f.why_my, 400) })).filter(f => f.wrong || f.right),
+      examples: (Array.isArray(parsed.examples) ? parsed.examples : []).slice(0, 3).map(e => ({
+        de: clean(e && e.de, 300), my: clean(e && e.my, 300) })).filter(e => e.de),
+      mistake_my: clean(parsed.mistake_my, 500),
+      practice: clean(parsed.practice, 400),
+      model,
+    });
+
+    let attempts = 0, lastStatus = 0, authStop = false, candidate = null;
+    const deadline = Date.now() + route.deadlineMs;
+    /* One model call. Returns shaped reply, or null. Sets authStop on
+       401/403 (key problem: other models would fail the same way). */
+    const callModel = async (model, outerSignal) => {
       const remaining = deadline - Date.now();
-      if (remaining < 1500) break;
+      if (remaining < 1500 || authStop) return null;
       attempts++;
       let upstream;
       try {
         upstream = await fetch("https://freemodel.in/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${env.FREEMODEL_API_KEY}` },
-          body: JSON.stringify({ model, messages, max_tokens: 600, temperature: 0.4 }),
-          signal: AbortSignal.timeout(Math.min(MODEL_TIMEOUT_MS, remaining)),
+          body: JSON.stringify({ model, messages, max_tokens: route.maxTokens, temperature: route.temperature }),
+          signal: outerSignal
+            ? AbortSignal.any([outerSignal,
+                AbortSignal.timeout(Math.min(route.perModelMs, remaining))])
+            : AbortSignal.timeout(Math.min(route.perModelMs, remaining)),
         });
-      } catch { lastStatus = 0; continue; }
+      } catch { return null; }
       if (!upstream.ok) {
         lastStatus = upstream.status;
-        if (upstream.status === 401 || upstream.status === 403) break;
-        continue;
+        if (upstream.status === 401 || upstream.status === 403) authStop = true;
+        return null;
       }
       const data = await upstream.json().catch(() => null);
-      const content = data?.choices?.[0]?.message?.content || "";
-      if (!content.trim()) continue;
+      const content = (data && data.choices && data.choices[0] &&
+        data.choices[0].message && data.choices[0].message.content) || "";
+      if (!String(content).trim()) return null;
       let parsed = null;
-      try { parsed = JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch {}
+      try { parsed = JSON.parse(String(content).replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch {}
       if (!parsed || typeof parsed.reply_de !== "string" || !parsed.reply_de.trim()) {
-        if (!rawFallback) rawFallback = { content, model };
-        continue;
+        /* Plain-text reply only as last-resort candidate, never raw JSON. */
+        const plain = clean(content, 1200);
+        if (plain && !plain.startsWith("{") && !plain.includes("reply_de") && !candidate)
+          candidate = { reply_de: plain, reply_my: "", corrected: "", natural: "",
+            fixes: [], examples: [], mistake_my: "", practice: "", model };
+        return null;
       }
-      return json({
-        reply_de: String(parsed.reply_de || "").slice(0, 800),
-        reply_my: String(parsed.reply_my || "").slice(0, 800),
-        corrected: String(parsed.corrected || "").slice(0, 800),
-        natural: String(parsed.natural || "").slice(0, 800),
-        fixes: Array.isArray(parsed.fixes) ? parsed.fixes.slice(0, 8).map(f => ({
-          wrong: String(f.wrong || "").slice(0, 120), right: String(f.right || "").slice(0, 120),
-          why_my: String(f.why_my || "").slice(0, 300) })) : [],
-        model, attempts,
-      }, 200, origin);
+      return shape(parsed, model);
+    };
+
+    /* Race the first pair for deep tasks: first quality-pass wins.
+       A reply that fails the gate is kept as candidate while the
+       fallback chain keeps trying for a proper Deep answer. */
+    if (route.race.length) {
+      const ctl = new AbortController();
+      const winner = await new Promise((resolve) => {
+        let pending = route.race.length;
+        for (const model of route.race) {
+          callModel(model, ctl.signal).then((d) => {
+            if (d && qualityOk(d)) { ctl.abort(); resolve(d); return; }
+            if (d && !candidate) candidate = d;
+            if (--pending === 0) resolve(null);
+          }).catch(() => { if (--pending === 0) resolve(null); });
+        }
+      });
+      if (winner) return json({ ...winner, attempts, task }, 200, origin);
     }
-    if (rawFallback)
-      return json({ reply_de: rawFallback.content.slice(0, 800), reply_my: "", corrected: "", natural: "", fixes: [], model: rawFallback.model, attempts }, 200, origin);
-    return json({ error: "upstream_error", status: lastStatus, attempts }, lastStatus === 429 ? 429 : 502, origin);
+    for (const model of route.rest) {
+      if (authStop || Date.now() > deadline - 1500) break;
+      const d = await callModel(model);
+      if (d && qualityOk(d)) return json({ ...d, attempts, task }, 200, origin);
+      if (d && !candidate) candidate = d;
+    }
+    if (candidate) return json({ ...candidate, attempts, task }, 200, origin);
+    return json({ error: "upstream_error", status: lastStatus, attempts, task },
+      lastStatus === 429 ? 429 : 502, origin);
   }
 };
