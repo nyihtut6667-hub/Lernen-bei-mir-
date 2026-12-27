@@ -8326,8 +8326,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.27";
-const APP_BUILD_ID = 2026122627;
+const APP_BUILD = "2.0.28";
+const APP_BUILD_ID = 2026122628;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -19081,6 +19081,68 @@ function vwForm(verb, tense, pi) {
   return verb[tense][pi];
 }
 
+/* Example sentence follows the wheel: same verb, pronoun and tense
+   as the spun result, never a fixed ich sentence. */
+const VW_EX_TAIL = {
+  sein: ["müde", "ပင်ပန်း"], haben: ["Zeit", "အချိန်ရှိ"],
+  werden: ["Lehrer", "ဆရာဖြစ်"], gehen: ["nach Hause", "အိမ်ပြန်"],
+  kommen: ["aus Myanmar", "မြန်မာနိုင်ငံက လာ"], machen: ["Hausaufgaben", "အိမ်စာလုပ်"],
+  lernen: ["Deutsch", "ဂျာမန်စာ လေ့လာ"], sprechen: ["ein bisschen Deutsch", "ဂျာမန်စာ နည်းနည်းပြော"],
+  essen: ["Reis", "ထမင်းစား"], trinken: ["Wasser", "ရေသောက်"],
+  wohnen: ["in Deutschland", "ဂျာမနီမှာ နေ"], arbeiten: ["im Kindergarten", "မူကြိုမှာ အလုပ်လုပ်"],
+  "müssen": ["heute arbeiten", "ဒီနေ့ အလုပ်လုပ်ရ"], "können": ["schwimmen", "ရေကူးနိုင်"],
+  wollen: ["Deutsch lernen", "ဂျာမန်စာ လေ့လာချင်"], "dürfen": ["hier sitzen", "ဒီမှာ ထိုင်ခွင့်ရှိ"],
+  sollen: ["mehr schlafen", "ပိုအိပ်သင့်"], wissen: ["es nicht", "မသိ"],
+  geben: ["{to} das Buch", "စာအုပ်ပေး"], sehen: ["den Bus", "ဘတ်စ်ကားကို မြင်"],
+  fahren: ["mit dem Zug", "ရထားစီးသွား"], lesen: ["ein Buch", "စာအုပ်ဖတ်"],
+  schreiben: ["eine E-Mail", "အီးမေးလ်ရေး"], helfen: ["{to} gern", "ကူညီရတာ ဝမ်းသာ"]
+};
+const VW_MODALS = ["müssen", "können", "wollen", "dürfen", "sollen", "mögen", "möchten"];
+function vwExampleTail(verb) {
+  if (VW_EX_TAIL[verb.v]) return VW_EX_TAIL[verb.v][0];
+  const ich = vwSplitForm(verb.praes[0]);
+  const ex = String(verb.ex || "").trim();
+  const escRe = ich.main.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = ex.match(new RegExp("^Ich\\s+" + escRe + "\\s+(.+?)[.!?]?$"));
+  if (m) {
+    let tail = m[1].trim();
+    if (ich.rest && tail.endsWith(" " + ich.rest)) tail = tail.slice(0, -ich.rest.length - 1).trim();
+    tail = tail.replace(/^(mich|dich|sich|uns|euch)\s+/, "");
+    if (tail && tail.length <= 60 && !tail.includes(",")) return tail;
+  }
+  if (VW_MODALS.includes(verb.v)) return "heute arbeiten";
+  return "heute";
+}
+window.__vwTest.example = null;
+function vwExample(verb, tense, pi) {
+  const pron = ["Ich", "Du", "Er", "Wir", "Ihr", "Sie"][pi];
+  const to = ["dir", "mir", "mir", "dir", "mir", "mir"][pi];
+  const tail = vwExampleTail(verb).replace("{to}", to);
+  const reflList = ["mich", "dich", "sich", "uns", "euch", "sich"];
+  const ichRest = vwSplitForm(verb.praes[0]).rest;
+  const refl = reflList.includes(ichRest) ? reflList[pi] : "";
+  let de;
+  if (tense === "perf") {
+    const aux = vwSplitForm(vwForm(verb, tense, pi)).main;
+    const end = VW_MODALS.includes(verb.v) && VW_EX_TAIL[verb.v] ? verb.v : verb.part;
+    de = [pron, aux, refl, tail, end].filter(Boolean).join(" ") + ".";
+  } else {
+    const f = vwSplitForm(vwForm(verb, tense, pi));
+    const end = refl ? "" : f.rest;
+    de = [pron, f.main, refl, tail, end].filter(Boolean).join(" ") + ".";
+  }
+  const subj = ["ကျွန်တော်", "မင်း", "သူ", "ကျွန်တော်တို့", "မင်းတို့", "ခင်ဗျား"][pi];
+  const suffix = tense === "praes" ? "တယ်" : tense === "praet" ? "ခဲ့တယ်" : "ခဲ့ပြီးပြီ";
+  let stem = "";
+  if (VW_EX_TAIL[verb.v]) stem = VW_EX_TAIL[verb.v][1];
+  else if (verb.my) stem = String(verb.my).split("/")[0].trim()
+    .replace(/\s*\([^)]*\)\s*$/, "").replace(/(ပါတယ်|တယ်|မယ်)$/, "");
+  const my = stem ? subj + " " + stem + suffix + "။" : (verb.en || "");
+  return [de, my];
+}
+
+window.__vwTest.example = vwExample;
+window.__vwTest.verbs = VW_VERBS;
 function vwFavs() { try { const v = JSON.parse(localStorage.getItem("vw-favs") || "[]");
   return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 500) : []; } catch (e) { return []; } }
 function vwMistakes() { try { const v = JSON.parse(localStorage.getItem("vw-mistakes") || "[]");
@@ -19107,7 +19169,7 @@ function verbWheelHtml() {
   const form = vwForm(verb, vwState.tense, vwState.pronoun);
   const favs = vwFavs();
   const isFav = favs.includes(verb.v);
-  const ex = VW_EXAMPLES[verb.v] || (verb.ex ? [verb.ex, verb.exEn || ""] : ["", ""]);
+  const ex = vwExample(verb, vwState.tense, vwState.pronoun);
   const segs = VW_PRONOUNS.map((pr, i) => {
     const ang = i * 60;
     return '<button type="button" class="vw-seg" data-vw-pronoun="' + i + '" aria-pressed="' +
