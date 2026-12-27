@@ -8481,8 +8481,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.33";
-const APP_BUILD_ID = 2026122633;
+const APP_BUILD = "2.0.34";
+const APP_BUILD_ID = 2026122634;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -12823,6 +12823,8 @@ let ytAdResetWall = null;
 let ytAdSuppressUntil = 0;
 let ytPlayerState = -1;
 let ytBufferSince = null;  // buffering start, for the loading label
+let ytMainConfirmed = false; // main video itself seen playing (not a pre-roll ad)
+const YT_AD_TEXT = "(ဟီးဟီး ကြော်ညာလေးတော့ကြည့်ပေးရမယ်ဗျ 😂)";
 let ytSyncRaf = null, ytSyncLast = 0; // animation-frame sync loop
 
 /* Inside the video only the original German captions may show. */
@@ -12879,52 +12881,70 @@ function ytKnownDuration() {
   }
   return 0;
 }
+function ytMainEvidence() {
+  /* Positive proof the chosen main video itself is playing now. */
+  try {
+    const sel = (state.ytSel || "").replace(/^custom:/, "");
+    if (!sel || sel.startsWith("list:") || !ytPlayer) return false;
+    const data = typeof ytPlayer.getVideoData === "function"
+      ? (ytPlayer.getVideoData() || {}) : {};
+    if (data.video_id && data.video_id !== sel) return false;
+    const dur = typeof ytPlayer.getDuration === "function"
+      ? Number(ytPlayer.getDuration()) || 0 : 0;
+    const known = ytKnownDuration();
+    if (dur > 0 && known > 0) return Math.abs(dur - known) <= 20;
+    const cat = ytVideoById(state.ytSel || "");
+    if (cat && data.title && data.author) {
+      const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      return norm(data.title) === norm(cat.title) &&
+        norm(data.author) === norm(cat.channel);
+    }
+    return !!(data.video_id && data.video_id === sel && dur > 0);
+  } catch (e) { return false; }
+}
 function ytAdPlaying() {
   if (!ytPlayer) return false;
-  if (Date.now() < ytAdSuppressUntil) return false;
   try {
     if (typeof ytPlayer.getAdState === "function") {
       const ad = ytPlayer.getAdState();
       if (ad === 1 || ad === "1" || ad === true) return true;
     }
   } catch (e) {}
+  const sel = state.ytSel || "";
+  const expected = sel.startsWith("list:") ? null : sel.replace(/^custom:/, "");
+  let data = {};
   try {
-    const sel = state.ytSel || "";
-    const expected = sel.startsWith("list:") ? null
-      : sel.replace(/^custom:/, "");
-    if (expected && typeof ytPlayer.getVideoData === "function") {
-      const data = ytPlayer.getVideoData();
-      const id = data && data.video_id;
-      if (id && id !== expected) return true;
-    }
+    if (typeof ytPlayer.getVideoData === "function")
+      data = ytPlayer.getVideoData() || {};
   } catch (e) {}
+  if (expected && data.video_id && data.video_id !== expected) return true;
+  let dur = 0;
   try {
-    if (typeof ytPlayer.getDuration === "function") {
-      const dur = Number(ytPlayer.getDuration()) || 0;
-      const known = ytKnownDuration();
-      /* Ad breaks report a short duration instead of the main video. */
-      if (dur > 0 && known > 60 && dur <= 120 && dur < known - 30)
-        return true;
-      if (dur > 0 && known > 120 && Math.abs(dur - known) > 60 && dur < known)
-        return true;
-    }
+    if (typeof ytPlayer.getDuration === "function")
+      dur = Number(ytPlayer.getDuration()) || 0;
   } catch (e) {}
-  try {
-    /* Title/author mismatch: during an ad the player often reports the
-       ad title/channel even when video_id still shows the chosen video. */
-    const cat = ytVideoById(state.ytSel || "");
-    if (cat && typeof ytPlayer.getVideoData === "function") {
-      const data = ytPlayer.getVideoData() || {};
-      const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      const title = norm(data.title), catTitle = norm(cat.title);
-      const author = norm(data.author), catChannel = norm(cat.channel);
-      if (title && catTitle && title !== catTitle &&
-          !catTitle.includes(title) && !title.includes(catTitle) &&
-          author && catChannel && author !== catChannel &&
-          !catChannel.includes(author) && !author.includes(catChannel))
-        return true;
-    }
-  } catch (e) {}
+  const known = ytKnownDuration();
+  /* Ad breaks report the ad duration, not the main video duration.
+     Covers pre-roll ads before the main video has ever started. */
+  if (dur > 0 && known > 45 && dur <= 240 && dur < known - 20) return true;
+  if (!ytMainConfirmed && dur > 0 && known > 0 &&
+      Math.abs(dur - known) > 20 && ytPlayerState === 1) return true;
+  const cat = ytVideoById(sel);
+  if (cat && (data.title || data.author)) {
+    const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const title = norm(data.title), catTitle = norm(cat.title);
+    const author = norm(data.author), catChannel = norm(cat.channel);
+    const authorOff = !!(author && catChannel && author !== catChannel &&
+      !catChannel.includes(author) && !author.includes(catChannel));
+    const titleOff = !!(title && catTitle && title !== catTitle &&
+      !catTitle.includes(title) && !title.includes(catTitle));
+    /* A different channel is an ad. A different title plus a duration
+       that is not the main video is an ad too. */
+    if (authorOff) return true;
+    if (titleOff && dur > 0 && known > 0 && Math.abs(dur - known) > 20)
+      return true;
+    if (titleOff && authorOff) return true;
+  }
   return false;
 }
 /* Pause the video and keep its exact place whenever it is no longer in front of. */
@@ -12951,7 +12971,7 @@ function ytTeardownKeepPlace() {
   }
   ytStopSyncLoop(); ytClockBase = null; ytPlayerState = -1; ytBufferSince = null; ytSyncLabel(false, false);
   ytPlayer = null; ytLoadedSel = null; ytGuardPushed = false;
-  ytAdFrozenT = null; ytMainTime = null; // saved place already kept above
+  ytAdFrozenT = null; ytMainTime = null; ytMainConfirmed = false; // saved place already kept above
 }
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) return;
@@ -13015,13 +13035,22 @@ function ytStartSyncLoop(restart) {
 }
 function ytSyncLabel(ad, buffering) {
   const el = document.getElementById("ytAdLabel");
-  if (!el) return;
-  let text = "";
-  if (ad) text = "(ဟီးဟီး ကြော်ငြာလေးတော့ကြည့်ပေးရမယ်ဗျ 😂)";
-  else if (buffering && ytBufferSince && Date.now() - ytBufferSince > 600)
-    text = "ခဏစောင့်ပါ";
-  if (el.textContent !== text) el.textContent = text;
-  el.hidden = !text;
+  if (el) { el.textContent = ""; el.hidden = true; }
+  if (ad) {
+    /* Nyi: the funny card goes in the subtitle area under the video,
+       replacing the frozen subtitle line while the ad plays. */
+    const card = '<div class="yt-ad-card" role="status">' + YT_AD_TEXT + '</div>';
+    const bar = document.getElementById("ytSubBar");
+    if (bar && bar.innerHTML !== card) bar.innerHTML = card;
+    const now = document.getElementById("shdNow");
+    if (!bar && now && now.innerHTML !== card) {
+      now.innerHTML = card; now.dataset.nowKey = "ad";
+    }
+    return;
+  }
+  if (buffering && ytBufferSince && Date.now() - ytBufferSince > 600 && el) {
+    el.textContent = "ခဏစောင့်ပါ"; el.hidden = false;
+  }
 }
 function ytSubTick(force) {
   const bar = document.getElementById("ytSubBar");
@@ -13098,7 +13127,7 @@ function ytSubTick(force) {
     const backNear = (playerTime > 0 && Math.abs(playerTime - ytAdFrozenT) <= 3) ||
       (playerTime === 0 && ytAdFrozenT <= 3);
     const seekAccepted = playerTime > 0 && ytAdSuspectSince &&
-      Date.now() - ytAdSuspectSince > 2500;
+      Date.now() - ytAdSuspectSince > 2500 && ytMainEvidence();
     if (backNear || seekAccepted) {
       ytAdFrozenT = null; ytAdSuspectSince = null; ytAdFrozenSince = null;
       ytAdResetWall = null;
@@ -13134,13 +13163,15 @@ function ytSubTick(force) {
       ytLastSave = nowMs; historySave(true); ytForceGermanCaptions();
     }
   }
+  if (!ad && playerTime > 0 && ytMainEvidence()) ytMainConfirmed = true;
   ytSyncLabel(ad, buffering);
+  if (ad) { ytSubIdx = -2; return; }
   if (!ytSubLines) return;
   /* The per-video offset shifts every boundary together. */
   const idx = ytLineIndexAt(ytSubLines, t, ytSubOffset());
   if (idx !== ytSubIdx || force) {
     ytSubIdx = idx;
-    if (bar) bar.innerHTML = ytSubBarHtml(idx >= 0 ? ytSubLines[idx] : null);
+    if (bar && !ad) bar.innerHTML = ytSubBarHtml(idx >= 0 ? ytSubLines[idx] : null);
     const on = document.querySelector(".yt-transcript button.on");
     if (on) on.classList.remove("on");
     if (idx >= 0) { const b = document.querySelector('.yt-transcript button[data-t="' + idx + '"]');
@@ -13172,7 +13203,7 @@ function ytLoad(autoplay, startSec) {
     }
     ytLoadedSel = sel0; ytPlayer = null; ytSubLines = null; ytSubIdx = -1;
     state.ytPlaying = true; state.ytTime = startSec || 0;
-    ytMainTime = startSec || 0; ytAdFrozenT = null;
+    ytMainTime = startSec || 0; ytAdFrozenT = null; ytMainConfirmed = false;
     ytClockBase = { t: startSec || 0, at: Date.now() + 1500 };
     stopAudio();
     if (sel0.startsWith("tg:")) {
@@ -13257,7 +13288,7 @@ function ytLoad(autoplay, startSec) {
   }
   state.ytPlaying = true;
   state.ytTime = startSec || 0;
-  ytMainTime = startSec || 0; ytAdFrozenT = null;
+  ytMainTime = startSec || 0; ytAdFrozenT = null; ytMainConfirmed = false;
   ytLoadedSel = state.ytSel;
 
   ytClockBase = { t: startSec || 0, at: Date.now() + 1500 };
@@ -13332,7 +13363,7 @@ function ytSelect(sel, autoplay, scroll) {
   if (autoplay) ytLoad(true, resumeAt);
   else if (wrap) { state.ytPlaying = false; state.ytTime = 0;
     ytLoadedSel = null; ytGuardPushed = false;
-    ytAdFrozenT = null; ytMainTime = null;
+    ytAdFrozenT = null; ytMainTime = null; ytMainConfirmed = false;
     ytStopSyncLoop(); ytPlayer = null; ytPlayerState = -1; ytBufferSince = null;
     wrap.outerHTML = state.labMode === "shadow" ? shdPlayerBoxHtml() : ytPlayerBoxHtml(); wireYtPlay(); }
   historySave(true);
