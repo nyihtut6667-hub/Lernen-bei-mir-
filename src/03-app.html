@@ -3650,7 +3650,7 @@ let lastProgressText = "";
 function saveProgressSoon() {
   if (progressSaveTimer) return;
   progressSaveTimer = setTimeout(() => {
-    progressSaveTimer = null; saveProgressToPhone();
+    progressSaveTimer = null; saveProgressToPhone(); syncAutoSoon();
   }, 800);
 }
 function loadProgressFromPhone() {
@@ -8326,8 +8326,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.22";
-const APP_BUILD_ID = 2026122622;
+const APP_BUILD = "2.0.23";
+const APP_BUILD_ID = 2026122623;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -14520,6 +14520,115 @@ function wireReading(reading) {
   });
 }
 
+/* Daily lesson path: A1 to B2, what to study today, clear steps.
+   Progress comes from the real done states (grammar exercises,
+   Schritte and Grammatik aktiv book lessons, today's activity),
+   so the path never shows fake progress. */
+const PATH_LEVELS = ["A1", "A2", "B1", "B2"];
+const PATH_LEVEL_KEY = "deutsch-path-level-v1";
+function pathLevelItems(level) {
+  const gaRange = { A1: [0, 27], A2: [27, 54], B1: [54, 80], B2: [80, 100] }[level];
+  return {
+    lessons: LESSONS.filter(l => l.level === level),
+    schritte: SCHRITTE_BOOK.filter(l => l.group.indexOf(level + ".") === 0),
+    ga: GRAMMATIK_BOOK.slice(gaRange[0], gaRange[1])
+  };
+}
+function pathLevelProgress(level) {
+  const it = pathLevelItems(level);
+  const total = it.lessons.length + it.schritte.length + it.ga.length;
+  const done = it.lessons.filter(l => state.exercisesDone[l.id]).length +
+    it.schritte.filter(l => state.bookDone[l.id]).length +
+    it.ga.filter(l => state.bookDone[l.id]).length;
+  return { done, total, pct: total ? Math.round(done * 100 / total) : 0, items: it };
+}
+function pathSelectedLevel() {
+  try {
+    const saved = localStorage.getItem(PATH_LEVEL_KEY);
+    if (PATH_LEVELS.includes(saved)) return saved;
+  } catch (e) { /* storage unavailable: fall through to progress */ }
+  for (const level of PATH_LEVELS) {
+    if (pathLevelProgress(level).pct < 100) return level;
+  }
+  return "B2";
+}
+function dailyPathHtml() {
+  const level = pathSelectedLevel();
+  const prog = pathLevelProgress(level);
+  const it = prog.items;
+  const today = state.activity[localDayKey()] || {};
+  const nextLesson = it.lessons.find(l => !state.exercisesDone[l.id]);
+  const nextGa = it.ga.find(l => !state.bookDone[l.id]);
+  const nextSchritte = it.schritte.find(l => !state.bookDone[l.id]);
+  const steps = [];
+  if (nextLesson) {
+    steps.push({ done: false, go: 'data-go="grammar" data-chapter="' + esc(nextLesson.id) + '"',
+      title: "Grammar · " + nextLesson.titleDe,
+      sub: nextLesson.titleMy + " (လေ့ကျင့်ခန်း လုပ်ပါ)" });
+  } else if (nextGa) {
+    steps.push({ done: false, go: 'data-go="grammar" data-anchor="grammatikAktiv"',
+      title: "Grammatik aktiv · " + nextGa.label + " " + nextGa.titleDe,
+      sub: nextGa.titleMy });
+  } else {
+    steps.push({ done: true, go: 'data-go="grammar"',
+      title: "Grammar · " + level + " ပြီးပြီ",
+      sub: "ဒီအဆင့် သဒ္ဒါ အကုန်ပြီးပြီ (gut gemacht)" });
+  }
+  if (nextSchritte) {
+    steps.push({ done: false, go: 'data-go="mentor" data-anchor="schrittePath"',
+      title: "Schritte plus Neu · " + nextSchritte.group + " " + nextSchritte.label,
+      sub: nextSchritte.titleDe + " · " + nextSchritte.titleMy });
+  } else if (level === "B2") {
+    steps.push({ done: (today.ai || 0) > 0, go: 'data-go="speak" data-anchor="aiPartner"',
+      title: "AI Conversation · B2 စကားပြော",
+      sub: "အကြောင်းအရာတစ်ခုကို B2 အဆင့်နဲ့ ပြောပါ (opinion + reason)" });
+  } else {
+    steps.push({ done: true, go: 'data-go="mentor" data-anchor="schrittePath"',
+      title: "Schritte plus Neu · " + level + " ပြီးပြီ",
+      sub: "ဒီအဆင့် စာအုပ် Lektion အကုန်ပြီးပြီ" });
+  }
+  steps.push({ done: (today.words || 0) > 0, go: 'data-daily="words"',
+    title: "စကားလုံး ၅ လုံး",
+    sub: "အသံနားထောင် · အသံထွက်ပြော (Artikel + Plural တွဲမှတ်ပါ)" });
+  steps.push({ done: (today.ai || 0) > 0, go: 'data-go="speak" data-anchor="speakingLab"',
+    title: "Speaking လေ့ကျင့်",
+    sub: "Daily Loop · အသံထွက် ပြောပါ (10 မိနစ်)" });
+  const doneToday = steps.filter(s => s.done).length;
+  return '<h2 class="section" id="dailyPath">Daily Lesson Path · လေ့လာမှု လမ်းကြောင်း</h2>' +
+    '<p class="sub">A1 ကနေ B2 အထိ အဆင့်လိုက် သွားပါ။ ဒီနေ့ ဘာလေ့လာရမလဲ အောက်မှာ ရှင်းရှင်း ပြထားပါတယ် (tap a step and start).</p>' +
+    '<section class="path-card" aria-label="Daily lesson path">' +
+    '<div class="path-levels" role="group" aria-label="Level">' +
+    PATH_LEVELS.map(lv => {
+      const p = pathLevelProgress(lv);
+      return '<button class="path-level' + (lv === level ? " sel" : "") +
+        '" data-path-level="' + lv + '" aria-pressed="' + (lv === level) + '">' +
+        '<span class="dot">' + lv + '</span><small>' + p.pct + '%</small></button>';
+    }).join("") + '</div>' +
+    '<div class="path-meta"><span><b>' + level + '</b> · ' + prog.done + " / " + prog.total +
+    ' ပြီးပြီ</span><span>ဒီနေ့ ' + doneToday + " / " + steps.length + ' step</span></div>' +
+    '<div class="path-bar" role="progressbar" aria-valuenow="' + prog.pct +
+    '" aria-valuemin="0" aria-valuemax="100" aria-label="' + level + ' progress"><i style="width:' +
+    prog.pct + '%"></i></div>' +
+    '<ol class="daily-list" style="box-shadow:none;border:0;margin:6px 0 0">' +
+    steps.map((s, i) =>
+      '<li' + (s.done ? ' class="path-done"' : "") + '><button ' + s.go + '>' +
+      '<span class="n">' + (s.done ? "✓" : (i + 1)) + '</span><span><b>' + esc(s.title) +
+      '</b><span>' + esc(s.sub) + '</span></span><span class="arr">›</span></button></li>'
+    ).join("") + '</ol>' +
+    '<p class="small muted" style="margin:10px 2px 0">နေ့တိုင်း step ၄ ခု ပြီးအောင် လုပ်ပါ (about 25 minutes). ' +
+    'အဆင့်တစ်ခု 100% ရောက်ရင် နောက်အဆင့်ကို နှိပ်ပြီး ဆက်သွားပါ။</p>' +
+    '</section>';
+}
+function wireDailyPath() {
+  $view.querySelectorAll("[data-path-level]").forEach(b =>
+    b.addEventListener("click", () => {
+      try { localStorage.setItem(PATH_LEVEL_KEY, b.dataset.pathLevel); } catch (e) { /* keep in-memory only */ }
+      render();
+      const el = document.getElementById("dailyPath");
+      if (el) el.scrollIntoView({ block: "start" });
+    }));
+}
+
 /* TODAY */
 function viewToday() {
   const dayKey = localDayKey();
@@ -14539,6 +14648,7 @@ function viewToday() {
     '<button class="home-card" data-open-dict><b>Dict · အဘိဓာန်</b><span>glass ခလုတ်ထဲမှာ · စကားလုံး 60,000+ ရှာရန်</span><span class="chev">›</span></button>' +
     '<button class="home-card" data-go="grammar"><b>Grammar · သဒ္ဒါ</b><span>A1-B2 အခန်း ' + LESSONS.length + ' ခန်း + အခြေခံ</span><span class="chev">›</span></button>' +
     '</div>' +
+    dailyPathHtml() +
     '<div class="daily-head" id="dailyTasks"><h1>Today · ဒီနေ့ လုပ်ရန်</h1>' +
     '<p>' + esc(dateStr) + ' · တစ်ခုချင်းစီ နှိပ်ပြီး တန်းလုပ်ပါ</p></div>' +
     '<ol class="daily-list">' +
@@ -14625,8 +14735,10 @@ function viewToday() {
     '<article class="card"><h3>Grammatik aktiv: all 100 Kapitel</h3><p class="small muted">A1–B1 Kapitel 1–80 plus B1+ review Kapitel 1–20, in book order. Clear lesson and 3 exercises in every Kapitel, in English and Burmese.</p><div class="btnrow"><button class="btn primary" data-go="grammar" data-anchor="grammatikAktiv">Open all 100 Kapitel</button></div></article>' +
     '<article class="card"><h3>Homework mentor</h3><p class="small muted">Grammar explained simply, hints first (for your Schritte plus Neu and Spektrum Deutsch homework).</p><div class="btnrow"><button class="btn primary" data-go="mentor">Ask the mentor</button></div></article>' +
     '<article class="card"><h3>Q&amp;A · မေးခွန်းနှင့် အဖြေများ</h3><p class="small muted">Common German questions answered in မြန်မာ + English, with dialogues to practice out loud. Ask Nyi on Facebook or Telegram.</p><div class="btnrow"><button class="btn primary" data-go="qa">Open Q&amp;A</button></div></article>' +
-    '</div>' + contactHtml();
+    '</div>' + contactHtml() + syncCardHtml();
   wireProgressCard();
+  wireSyncCard();
+  wireDailyPath();
   $view.querySelectorAll("[data-daily]").forEach(b => b.addEventListener("click", () => {
     const t = document.getElementById({tasks:"dailyTasks",words:"dailyWords",lesen:"dailyLesen",real:"dailyReal"}[b.dataset.daily]);
     if (t) t.scrollIntoView({behavior:"smooth",block:"start"});
@@ -15868,7 +15980,8 @@ function artikelAnswerHtml(e,online){
   '<div class="artikel-mean">'+(e.my?esc(e.my)+" · ":"")+esc(e.en||"")+'</div>'+
   (online?'<div class="small muted">✦ Online AI check (အွန်လိုင်း စစ်ဆေးမှု) · စာလုံးပေါင်း ပြန်စစ်ပါ</div>':'')+
   '<div class="artikel-actions"><button type="button" class="btn primary" data-artikel-listen="'+esc(e.article+" "+e.de)+'">▶ Listen</button>'+
-  '<button type="button" class="btn" data-artikel-slow="'+esc(e.article+" "+e.de)+'">Slow</button></div></div>'+
+  '<button type="button" class="btn" data-artikel-slow="'+esc(e.article+" "+e.de)+'">Slow</button>' +
+  '<button type="button" class="btn" data-report-item="'+esc(e.article+" "+e.de)+'" data-report-kind="confusing">နားမလည်ဘူး · Report</button></div></div>'+
   '<div class="artikel-grid"><div class="artikel-box"><b>ဥပမာ · Example</b><span class="font-de">'+esc(ex)+'</span>'+
   (resolveClip(ex)?'<div class="artikel-actions" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn primary" data-artikel-listen="'+esc(ex)+'">▶ Listen</button><button type="button" class="btn" data-artikel-slow="'+esc(ex)+'">Slow</button></div>':'')+
   (exEn?'<br><span class="muted">'+esc(exEn)+'</span>':'')+'</div>'+
@@ -21706,6 +21819,238 @@ function skillLevels() {
     ["Sprechen (စကားပြော)", speakPct, lvl(speakPct)],
     ["Prüfung (စာမေးပွဲ)", exam, scores.length ? lvl(exam) : "မဖြေရသေး"]
   ];
+}
+
+
+/* Progress sync + item reports (small backend, opt-in, no account).
+   Recovery code is the only key. Notes/drafts never leave this phone. */
+const SYNC_API = "https://lernen-ai.nyihtut6667.workers.dev";
+const SYNC_KEY = "lernen-sync-v1";
+let syncBusy = false, syncAutoTimer = null, syncConflict = null;
+function syncState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
+    if (s && typeof s.code === "string" && s.code) return s;
+  } catch (e) {}
+  return null;
+}
+function syncStateSave(s) {
+  try {
+    if (s) localStorage.setItem(SYNC_KEY, JSON.stringify(s));
+    else localStorage.removeItem(SYNC_KEY);
+  } catch (e) {}
+}
+function syncGenCode() {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; /* no 0/O/1/I/L mix-ups */
+  const buf = new Uint8Array(20);
+  (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf)
+    : buf.forEach((_, i) => buf[i] = Math.floor(Math.random() * 256));
+  const raw = [...buf].map(b => abc[b % abc.length]).join("");
+  return raw.replace(/(.{5})(?=.)/g, "$1-");
+}
+function syncPayload() {
+  saveProgressToPhone();
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY) || "{}"); } catch (e) {}
+  delete data.drafts; delete data.formDrafts; delete data.notes; delete data.aiMemory;
+  return data;
+}
+async function syncFetch(path, body) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(SYNC_API + path, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body), signal: ctl.signal });
+    const d = await r.json().catch(() => ({}));
+    return { status: r.status, data: d };
+  } finally { clearTimeout(timer); }
+}
+function syncMsg(text) {
+  const m = document.getElementById("syncMsg");
+  if (m) m.textContent = text;
+}
+function syncWhen(ts) {
+  try { return new Date(ts).toLocaleString(); } catch (e) { return ""; }
+}
+async function syncSave(forceBase) {
+  const s = syncState();
+  if (!s || syncBusy) return;
+  if (!navigator.onLine) { syncMsg("အင်တာနက် မရှိပါ။ Offline (progress က ဖုန်းထဲမှာပဲ ရှိသေးတယ်)"); return; }
+  syncBusy = true; syncMsg("သိမ်းနေတယ်… Saving…");
+  try {
+    const base = typeof forceBase === "number" ? forceBase : (s.version || 0);
+    const r = await syncFetch("/sync/save",
+      { code: s.code, progress: syncPayload(), base_version: base });
+    if (r.status === 200 && r.data.ok) {
+      s.version = r.data.version; s.updatedAt = r.data.updated_at;
+      syncStateSave(s); syncConflict = null;
+      syncMsg("သိမ်းပြီးပြီ ✓ Synced " + syncWhen(s.updatedAt));
+      const c = document.getElementById("syncConflict");
+      if (c) c.hidden = true;
+    } else if (r.status === 409) {
+      syncConflict = r.data;
+      syncMsg("အခြားဖုန်းက ပိုသစ်တဲ့ progress ရှိတယ်။ Another device saved newer progress.");
+      const c = document.getElementById("syncConflict");
+      if (c) c.hidden = false;
+    } else if (r.status === 410) {
+      syncMsg("Code သက်တမ်းကုန်ပြီ။ Code expired, create a new code.");
+    } else {
+      syncMsg("မသိမ်းနိုင်သေးပါ။ Could not save, try again.");
+    }
+  } catch (e) {
+    syncMsg("မသိမ်းနိုင်သေးပါ။ Could not save (network), try again.");
+  } finally { syncBusy = false; }
+}
+function syncAutoSoon() {
+  const s = syncState();
+  if (!s || !s.version || syncAutoTimer) return;
+  syncAutoTimer = setTimeout(() => { syncAutoTimer = null; syncSave(); }, 30000);
+}
+async function syncLoad(codeRaw) {
+  const code = String(codeRaw || "").trim().toUpperCase();
+  if (!code || syncBusy) return;
+  syncBusy = true; syncMsg("ဖွင့်နေတယ်… Loading…");
+  try {
+    const r = await syncFetch("/sync/load", { code });
+    if (r.status === 200 && r.data.ok && progressPlainObject(r.data.progress) &&
+        r.data.progress.app === "Deutsch Lernen bei mir") {
+      /* Keep this phone's private notes/drafts (never synced). */
+      let local = {};
+      try { local = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY) || "{}"); } catch (e) {}
+      const merged = { ...r.data.progress,
+        drafts: local.drafts || {}, formDrafts: local.formDrafts || {},
+        notes: local.notes || [], aiMemory: local.aiMemory || {} };
+      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(merged));
+      lastProgressText = "";
+      loadProgressFromPhone(); saveProgressToPhone();
+      syncStateSave({ code, version: r.data.version, updatedAt: r.data.updated_at });
+      toast("Progress ပြန်ရပြီ ✓");
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+    } else if (r.status === 410) {
+      syncMsg("Code သက်တမ်းကုန်ပြီ။ Code expired.");
+    } else if (r.status === 404) {
+      syncMsg("Code မတွေ့ပါ။ Code not found, check the code.");
+    } else {
+      syncMsg("မဖွင့်နိုင်သေးပါ။ Could not load, try again.");
+    }
+  } catch (e) {
+    syncMsg("မဖွင့်နိုင်သေးပါ။ Could not load (network).");
+  } finally { syncBusy = false; }
+}
+async function reportItem(item, kind) {
+  item = String(item || "").trim().slice(0, 80);
+  if (!item) return;
+  const day = localDayKey(), key = item + "|" + kind;
+  try {
+    const sent = JSON.parse(localStorage.getItem("lernen-report-sent") || "{}");
+    if (sent[key] === day) { toast("ပို့ပြီးသားပါ ✓ Already reported today"); return; }
+    sent[key] = day;
+    localStorage.setItem("lernen-report-sent", JSON.stringify(sent));
+  } catch (e) {}
+  try {
+    const r = await syncFetch("/report", { item, kind });
+    toast(r.status === 200 ? "ကျေးဇူးပါ ✓ Report sent" : "မပို့နိုင်သေးပါ။ Try again later.");
+  } catch (e) { toast("မပို့နိုင်သေးပါ။ Try again later."); }
+}
+function syncCardHtml() {
+  const s = syncState();
+  let inner = '<p class="small muted" style="margin:0">ဖုန်းပျောက်/ပြောင်းရင် progress မပျောက်အောင် ' +
+    'code တစ်ခုနဲ့ သိမ်းနိုင်တယ်။ Account မလိုပါ။ Notes/drafts က ဖုန်းထဲမှာပဲ နေတယ်။ ' +
+    '(Optional: save progress with a recovery code, no account. Anyone with the code can load it, keep it secret.)</p>';
+  if (s) {
+    inner += '<p style="margin:10px 0 4px"><b>Code:</b> <span class="font-de" id="syncCode" ' +
+      'style="font-size:1.05rem;letter-spacing:.5px">' + esc(s.code) + '</span> ' +
+      '<button type="button" class="btn" id="syncCopy">Copy</button></p>' +
+      '<p class="small muted" id="syncMsg" role="status">' +
+      (s.updatedAt ? "Synced " + esc(syncWhen(s.updatedAt)) + " (auto-save on)" : "Auto-save on") + '</p>' +
+      '<div class="btnrow">' +
+      '<button type="button" class="btn primary" id="syncSaveNow">အခု သိမ်းရန် · Save now</button>' +
+      '<button type="button" class="btn" id="syncLoadMine">Cloud က ပြန်ဖွင့်ရန် · Load</button>' +
+      '<button type="button" class="btn" id="syncRotate">Code အသစ် · New code</button>' +
+      '<button type="button" class="btn" id="syncDelete">Cloud ဖျက်ရန် · Delete</button></div>' +
+      '<div id="syncConflict" hidden><p class="small">ဘယ်ဟာ သုံးမလဲ? Which one?</p><div class="btnrow">' +
+      '<button type="button" class="btn" id="syncKeepServer">Cloud ဟာ သုံးမယ် · Use cloud</button>' +
+      '<button type="button" class="btn" id="syncKeepMine">ဒီဖုန်းဟာ သုံးမယ် · Keep mine</button></div></div>';
+  } else {
+    inner += '<div class="btnrow" style="margin-top:10px">' +
+      '<button type="button" class="btn primary" id="syncCreate">Code လုပ်ပြီး သိမ်းရန် · Create code + save</button></div>' +
+      '<p class="small muted" style="margin:10px 0 4px">Code ရှိပြီးသားလား? Have a code?</p>' +
+      '<div class="btnrow"><input id="syncCodeInput" class="font-de" autocomplete="off" ' +
+      'placeholder="XXXXX-XXXXX-XXXXX-XXXXX" style="flex:1;min-width:180px;padding:10px;border-radius:10px" ' +
+      'aria-label="Recovery code">' +
+      '<button type="button" class="btn" id="syncLoadBtn">ဖွင့်ရန် · Load</button></div>' +
+      '<p class="small muted" id="syncMsg" role="status"></p>';
+  }
+  inner += '<hr style="margin:14px 0;opacity:.25">' +
+    '<p style="margin:0"><b>နားမလည်တဲ့ စကားလုံး ပြောပြပါ · Report a confusing word</b></p>' +
+    '<div class="btnrow" style="margin-top:8px">' +
+    '<input id="reportItemInput" class="font-de" autocomplete="off" placeholder="der Geburtstag" ' +
+    'style="flex:1;min-width:160px;padding:10px;border-radius:10px" aria-label="Word to report">' +
+    '<button type="button" class="btn" id="reportSend">ပို့ရန် · Report</button></div>' +
+    '<p class="small muted" style="margin:6px 0 0">စကားလုံးနဲ့ အမျိုးအစားပဲ ပို့တယ်၊ ကိုယ်ရေးအချက်အလက် မပါပါ။ ' +
+    '(Only the word is sent, no personal data.)</p>' +
+    '<p class="small muted" style="margin:8px 0 0">© 2026 Nyi Nyi Htut · Deutsch Lernen bei mir · All rights reserved</p>';
+  return '<h2 class="section" id="syncSection">Progress Sync · တိုးတက်မှု သိမ်းရန်</h2>' +
+    '<section class="card">' + inner + '</section>';
+}
+function wireSyncCard() {
+  if (!window.__reportWired) {
+    window.__reportWired = true;
+    document.addEventListener("click", e => {
+      const b = e.target && e.target.closest && e.target.closest("[data-report-item]");
+      if (b) reportItem(b.dataset.reportItem, b.dataset.reportKind || "confusing");
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) syncAutoSoon();
+    });
+  }
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener("click", fn); };
+  on("syncCreate", async () => {
+    syncStateSave({ code: syncGenCode(), version: 0, updatedAt: 0 });
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+    syncMsg("Code ကို သိမ်းထားပါ။ Save this code somewhere safe.");
+    await syncSave(0);
+  });
+  on("syncCopy", () => {
+    const s = syncState(); if (!s) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(s.code)
+      .then(() => toast("Code copy ပြီးပြီ ✓")).catch(() => toast(s.code));
+    else toast(s.code);
+  });
+  on("syncSaveNow", () => syncSave());
+  on("syncLoadMine", () => { const s = syncState(); if (s) syncLoad(s.code); });
+  on("syncLoadBtn", () => syncLoad((document.getElementById("syncCodeInput") || {}).value));
+  on("syncKeepServer", () => { const s = syncState(); if (s) syncLoad(s.code); });
+  on("syncKeepMine", () => { if (syncConflict) syncSave(syncConflict.version); });
+  on("syncRotate", async () => {
+    const s = syncState(); if (!s || syncBusy) return;
+    syncBusy = true;
+    try {
+      const next = syncGenCode();
+      const r = await syncFetch("/sync/rotate", { code: s.code, new_code: next });
+      if (r.status === 200) {
+        s.code = next; syncStateSave(s);
+        const y = window.scrollY; render(); window.scrollTo(0, y);
+        syncMsg("Code အသစ် ရပြီ၊ သိမ်းထားပါ။ New code, save it.");
+      } else syncMsg("Code မပြောင်းနိုင်သေးပါ။ Could not change code.");
+    } catch (e) { syncMsg("Code မပြောင်းနိုင်သေးပါ။ Could not change code."); }
+    finally { syncBusy = false; }
+  });
+  on("syncDelete", async () => {
+    const s = syncState(); if (!s || syncBusy) return;
+    if (!window.confirm("Cloud progress ဖျက်မလား? Delete cloud progress?")) return;
+    syncBusy = true;
+    try {
+      await syncFetch("/sync/delete", { code: s.code });
+      syncStateSave(null);   /* wipe code too, so auto-save cannot resurrect it */
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+      toast("Cloud ဖျက်ပြီးပြီ ✓ Deleted");
+    } catch (e) { syncMsg("မဖျက်နိုင်သေးပါ။ Could not delete."); }
+    finally { syncBusy = false; }
+  });
+  on("reportSend", () =>
+    reportItem((document.getElementById("reportItemInput") || {}).value, "confusing"));
 }
 
 function wireProgressCard() {
