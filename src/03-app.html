@@ -8481,8 +8481,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.37";
-const APP_BUILD_ID = 2026122837;
+const APP_BUILD = "2.0.38";
+const APP_BUILD_ID = 2026122838;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -11261,6 +11261,8 @@ function pronWordRow(w) {
     '<div class="pron-out" data-pron-out="' + esc(full) + '" aria-live="polite"></div>';
 }
 document.addEventListener("click", (e) => {
+  const letter = e.target.closest("[data-pron-letter-say]");
+  if (letter) { speak(letter.dataset.pronLetterSay, false, letter); return; }
   const card = e.target.closest("[data-pron-say]");
   if (!card || e.target.closest("button")) return;
   speak(card.dataset.pronSay, false, card.querySelector("[data-speak]"));
@@ -11310,7 +11312,8 @@ function labPronHtml() {
   } else {
     body = sec.cards.map(card =>
       '<div class="pron-card"><div class="pron-head">' +
-      '<div class="pron-letter font-de" aria-hidden="true">' + esc(card.letter) + '</div>' +
+      '<button type="button" class="pron-letter font-de" data-pron-letter-say="' + esc(card.words[0][0]) +
+      '" aria-label="Listen: ' + esc(card.words[0][0]) + '" title="Tap to listen · နှိပ်ပြီး နားထောင်ပါ">' + esc(card.letter) + '</button>' +
       '<div style="flex:1;min-width:0"><p class="pron-rule">' + esc(card.ruleMy) + '</p>' +
       '<p class="pron-mouth">' + esc(card.ruleEn) + '</p>' +
       '<p class="pron-mouth">' + esc(card.mouthMy) + '<br>' + esc(card.mouthEn) + '</p></div></div>' +
