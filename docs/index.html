@@ -2133,12 +2133,7 @@ html[data-theme="light"] .vw-search-note button{background:#ffffff;color:#0c2b2c
   color:var(--text);border-radius:14px;padding:13px 15px;margin:8px 0;font-weight:700;cursor:pointer;font-size:1rem}
 .pron-quiz-opt.sel-ok{border-color:var(--accent);background:var(--accent-soft)}
 .pron-quiz-opt.sel-no{border-color:#e5484d}
-.pron-live{border:2px solid var(--accent);border-radius:20px;padding:16px;margin:10px 0;background:var(--surface)}
-.pron-live-bubble{border-radius:16px;padding:12px 14px;margin:8px 0;background:var(--surface2);border:1px solid var(--border);min-height:24px}
-.pron-live-bubble.me{border-color:var(--accent)}
-.pron-live-mic{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e5484d;margin-right:8px;animation:pronBreath 1.2s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){.pron-live-mic{animation:none}}
-
+@media(prefers-reduced-motion:reduce){
 .artikel-card{margin:12px 0;padding:16px;border:1px solid var(--border);border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}
 .artikel-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .artikel-title{font-size:1.05rem;font-weight:900}.artikel-hint{color:var(--dim);font-size:.9rem;margin-top:2px}
@@ -6134,6 +6129,55 @@ const shuffle = (a) => { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=M
 
 /* Speech (listen & repeat) */
 const AUDIO = {
+  "pron:R-": [158, 0, 2342],
+  "pron:-er": [158, 2342, 1924],
+  "pron:B": [158, 4266, 2133],
+  "pron:f": [158, 6399, 2342],
+  "pron:h": [158, 8741, 2133],
+  "pron:k": [158, 10874, 2133],
+  "pron:l": [158, 13007, 1924],
+  "pron:m": [158, 14931, 2133],
+  "pron:n": [158, 17064, 1924],
+  "pron:p": [158, 18988, 2342],
+  "pron:t": [158, 21330, 2133],
+  "pron:ich": [158, 23463, 2342],
+  "pron:ach": [158, 25805, 2342],
+  "pron:ß": [158, 28147, 2551],
+  "pron:W": [158, 30698, 2133],
+  "pron:V": [158, 32831, 2551],
+  "pron:J": [158, 35382, 1924],
+  "pron:a": [158, 37306, 2133],
+  "pron:e": [158, 39439, 2342],
+  "pron:i": [158, 41781, 2342],
+  "pron:o": [158, 44123, 3178],
+  "pron:u": [158, 47301, 3178],
+  "pron:ei": [158, 50479, 2342],
+  "pron:ie": [158, 52821, 2760],
+  "pron:eu": [158, 55581, 3178],
+  "pron:au": [158, 58759, 2133],
+  "pron:äu": [158, 60892, 3387],
+  "pron:ä": [158, 64279, 2969],
+  "pron:ö": [158, 67248, 2969],
+  "pron:ü": [158, 70217, 2969],
+  "pron:kn": [158, 73186, 2760],
+  "pron:-e": [158, 75946, 1924],
+  "pron:ps": [158, 77870, 2551],
+  "pron:pf": [158, 80421, 1924],
+  "pron:sch": [158, 82345, 2342],
+  "pron:sp": [158, 84687, 2133],
+  "pron:st": [158, 86820, 2551],
+  "pron:ng": [158, 89371, 2133],
+  "pron:qu": [158, 91504, 2760],
+  "pron:chs": [158, 94264, 2760],
+  "pron:-ig": [158, 97024, 3178],
+  "pron:c": [158, 100202, 2551],
+  "pron:d": [158, 102753, 2133],
+  "pron:g": [158, 104886, 1924],
+  "pron:q": [158, 106810, 2760],
+  "pron:s": [158, 109570, 2551],
+  "pron:x": [158, 112121, 2551],
+  "pron:y": [158, 114672, 2551],
+  "pron:z": [158, 117223, 2342],
   "ich bin": [127, 0, 7167],
   "du bist": [127, 7167, 9039],
   "er ist": [127, 16206, 6735],
@@ -10866,8 +10910,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.45";
-const APP_BUILD_ID = 2026122845;
+const APP_BUILD = "2.0.46";
+const APP_BUILD_ID = 2026122846;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -13664,12 +13708,13 @@ const PRON_SECTIONS = [
    { letter:"J", ruleMy:"J = Y အသံ။", ruleEn:"J = English y.", mouthMy:"ပါးစပ်: y ဖြင့် စပါ။", mouthEn:"Mouth: start y.", words:[] },
    { letter:"W", ruleMy:"W = V အသံ။", ruleEn:"W = English v.", mouthMy:"ပါးစပ်: သွား-နှုတ်ခမ်း တုန်ပါ။", mouthEn:"Mouth: teeth-lip buzz.", words:[] },
    { letter:"V", ruleMy:"V = F အသံ။", ruleEn:"V = English f.", mouthMy:"ပါးစပ်: လေပဲ မှုတ်ပါ။", mouthEn:"Mouth: air only.", words:[] } ] },
+ { id:"more", chip:"sch · sp · st · z", title:"နောက်ထပ် အသံများ · sch sp st ng qu z", cards:[{letter:"sch",ruleMy:"sch က ရှ် အသံ ထွက်တယ်။",ruleEn:"sch sounds like sh.",mouthMy:"ပါးစပ်: နှုတ်ခမ်းဝိုင်းပြီး လေမှုတ်ပါ။",mouthEn:"Mouth: round lips, blow.",words:[["die Schule", "die", "ကျောင်း", "school"], ["schön", "", "လှပသည်", "beautiful"]]},{letter:"sp",ruleMy:"စကားလုံးအစ sp က shp အသံ ထွက်တယ်။",ruleEn:"Word-start sp sounds shp.",mouthMy:"ပါးစပ်: sch ပြီးမှ p ဆက်ပါ။",mouthEn:"Mouth: sh then p.",words:[["das Spiel", "das", "ကစားနည်း", "game"], ["sprechen", "", "စကားပြောသည်", "to speak"]]},{letter:"st",ruleMy:"စကားလုံးအစ st က sht အသံ ထွက်တယ်။",ruleEn:"Word-start st sounds sht.",mouthMy:"ပါးစပ်: sch ပြီးမှ t ဆက်ပါ။",mouthEn:"Mouth: sh then t.",words:[["die Straße", "die", "လမ်း", "street"], ["der Stuhl", "der", "ကုလားထိုင်", "chair"]]},{letter:"ng",ruleMy:"ng က င် အသံ ထွက်တယ်။ g သီးသန့် မထွက်ဘူး။",ruleEn:"ng is one nasal sound, no separate g.",mouthMy:"ပါးစပ်: လျှာနောက်ကို မြှောက်ပြီး နှာသံထုတ်ပါ။",mouthEn:"Mouth: back tongue up, nasal.",words:[["lang", "", "ရှည်သည်", "long"], ["die Zeitung", "die", "သတင်းစာ", "newspaper"]]},{letter:"qu",ruleMy:"qu က kv အသံ ထွက်တယ်။",ruleEn:"qu sounds kv.",mouthMy:"ပါးစပ်: k ပြီးမှ v ဆက်ပါ။",mouthEn:"Mouth: k then v.",words:[["die Quelle", "die", "ရေထွက်", "spring"], ["bequem", "", "သက်သောင့်သက်သာ", "comfortable"]]},{letter:"chs",ruleMy:"chs က ks အသံ ထွက်တယ်။",ruleEn:"chs sounds ks.",mouthMy:"ပါးစပ်: k ပြီးမှ s ဆက်ပါ။",mouthEn:"Mouth: k then s.",words:[["sechs", "", "ခြောက် (၆)", "six"], ["der Fuchs", "der", "မြေခွေး", "fox"]]},{letter:"-ig",ruleMy:"အဆုံး -ig က ich လို ပျော့သံ ထွက်တယ်။",ruleEn:"Final -ig sounds like soft ich.",mouthMy:"ပါးစပ်: i တိုတို၊ ပြီးရင် လေပျော့ပျော့။",mouthEn:"Mouth: short i, soft air.",words:[["wichtig", "", "အရေးကြီးသည်", "important"], ["richtig", "", "မှန်သည်", "correct"]]},{letter:"c",ruleMy:"c က e/i ရှေ့မှာ ts အသံ ထွက်တာ များတယ်။",ruleEn:"c before e/i usually sounds ts.",mouthMy:"ပါးစပ်: t ပြီးမှ s ဆက်ပါ။",mouthEn:"Mouth: t then s.",words:[["das Cent", "das", "ဆင့်", "cent"], ["circa", "", "ခန့်မှန်း", "about"]]},{letter:"d",ruleMy:"d က ဒ အသံ၊ အဆုံးမှာ t လို ထွက်တယ်။",ruleEn:"d is d, at word end like t.",mouthMy:"ပါးစပ်: လျှာထိပ်ကို သွားနောက်ထိပါ။",mouthEn:"Mouth: tongue tip behind teeth.",words:[["danke", "", "ကျေးဇူးတင်ပါတယ်", "thank you"], ["das Kind", "das", "ကလေး", "child"]]},{letter:"g",ruleMy:"g က ဂ အသံ၊ အဆုံးမှာ k လို ထွက်တယ်။",ruleEn:"g is g, at word end like k.",mouthMy:"ပါးစပ်: လျှာနောက်ကို မြှောက်ပါ။",mouthEn:"Mouth: back of tongue up.",words:[["gut", "", "ကောင်းသည်", "good"], ["der Tag", "der", "နေ့", "day"]]},{letter:"q",ruleMy:"q က qu နဲ့ တွဲပြီး kv အသံ ထွက်တယ်။",ruleEn:"q comes with u and sounds kv.",mouthMy:"ပါးစပ်: k ပြီးမှ v ဆက်ပါ။",mouthEn:"Mouth: k then v.",words:[["die Quelle", "die", "ရေထွက်", "spring"]]},{letter:"s",ruleMy:"s က သရနှစ်ခုကြားမှာ z အသံ တုန်တယ်။",ruleEn:"s between vowels buzzes like z.",mouthMy:"ပါးစပ်: သွားကြား လေမှုတ်ပြီး တုန်ပါ။",mouthEn:"Mouth: buzz through teeth.",words:[["die Sonne", "die", "နေ", "sun"], ["lesen", "", "ဖတ်သည်", "to read"]]},{letter:"x",ruleMy:"x က ks အသံ ထွက်တယ်။",ruleEn:"x sounds ks.",mouthMy:"ပါးစပ်: k ပြီးမှ s ဆက်ပါ။",mouthEn:"Mouth: k then s.",words:[["der Text", "der", "စာသား", "text"], ["das Taxi", "das", "တက္ကစီ", "taxi"]]},{letter:"y",ruleMy:"y က ü လို နှုတ်ခမ်းဝိုင်း အသံ ထွက်တာ များတယ်။",ruleEn:"y often sounds like ü, round lips.",mouthMy:"ပါးစပ်: i လျှာနဲ့ နှုတ်ခမ်းဝိုင်းပါ။",mouthEn:"Mouth: i tongue, round lips.",words:[["typisch", "", "ပုံမှန်ဖြစ်သည်", "typical"], ["das Handy", "das", "ဖုန်း", "mobile phone"]]},{letter:"z",ruleMy:"z က ts အသံ ထွက်တယ်။",ruleEn:"z sounds ts.",mouthMy:"ပါးစပ်: t ပြီးမှ s ဆက်ပါ။",mouthEn:"Mouth: t then s.",words:[["die Zeit", "die", "အချိန်", "time"], ["zwei", "", "နှစ် (၂)", "two"]]}] },
  { id:"quiz", chip:"Quiz · Game", title:"Recap Quiz · ပြန်စစ်ဂိမ်း", cards:[] }
 ];
 
 /* German Project order (structure only, own text): R, B+same, Ch, ß, W/V/J,
    recap, umlauts, vowels, not-silent letters, quiz. */
-PRON_SECTIONS.sort((a,b)=>["r","same","ch","sz","wvj","recap","umlaut","vowels","silent","quiz"].indexOf(a.id)-["r","same","ch","sz","wvj","recap","umlaut","vowels","silent","quiz"].indexOf(b.id));
+PRON_SECTIONS.sort((a,b)=>["r","same","ch","sz","wvj","recap","umlaut","vowels","silent","more","quiz"].indexOf(a.id)-["r","same","ch","sz","wvj","recap","umlaut","vowels","silent","more","quiz"].indexOf(b.id));
 const PRON_QUIZ = [
  { qMy:"Wasser မှာ W က ဘယ်အသံ ထွက်လဲ။", qEn:"In Wasser, W sounds like…",
    options:["English w","English v","English f"], answer:1,
@@ -13705,25 +13750,9 @@ const PRON_QUIZ = [
 
 /* Green box: ONLY the exact sound of that letter, cropped from the
    original recorded voice. No example word, no other sound. */
-const PRON_EXACT = {
-  "R-": ["rot", 0, 0.3], "-er": ["Mutter", 0.62, 1],
-  "B": ["Buch", 0, 0.16],
-  "ich": ["ich", 0, 1], "ach": ["Buch", 0.62, 1],
-  "ß": ["weiß", 0.55, 1],
-  "W": ["was", 0, 0.3], "V": ["Vater", 0, 0.2], "J": ["ja", 0, 0.35],
-  "ä": ["Käse", 0.25, 0.52], "ö": ["schön", 0.3, 0.58], "ü": ["Tür", 0.28, 0.58],
-  "a": ["Tag", 0.25, 0.55], "e": ["Bett", 0.2, 0.5], "i": ["Fisch", 0.2, 0.5],
-  "o": ["rot", 0.3, 0.62], "u": ["Buch", 0.2, 0.5],
-  "ei": ["Reise", 0.25, 0.55], "ie": ["Liebe", 0.2, 0.5],
-  "eu": ["neu", 0.25, 0.8], "au": ["Haus", 0.25, 0.6], "äu": ["Häuser", 0.2, 0.5],
-  "kn": ["Knoblauch", 0, 0.25], "-e": ["Lampe", 0.72, 1],
-  "ps": ["Psychologie", 0, 0.2], "pf": ["Pfeffer", 0, 0.24]
-};
-const PRON_EXACT_SEQ = {
-  "f h k l m n p t": [["Fisch",0,0.3],["Haus",0,0.32],["Kaffee",0,0.3],["Liebe",0,0.3],
-    ["Mutter",0,0.3],["Nacht",0,0.3],["Pfeffer",0,0.2],["Tag",0,0.32]]
-};
-const PRON_IPA = {"R-":"[ʁ]","-er":"[ɐ]","B":"[b]","ich":"[ç]","ach":"[x]","ß":"[s]","W":"[v]","V":"[f]","J":"[j]","a":"[a]","e":"[e]","i":"[ɪ]","o":"[o]","u":"[u]","ei":"[aɪ]","ie":"[iː]","eu":"[ɔʏ]","au":"[aʊ]","äu":"[ɔʏ]","ä":"[ɛ]","ö":"[ø]","ü":"[y]","kn":"[kn]","-e":"[ə]","ps":"[ps]","pf":"[pf]"};
+const PRON_EXACT = {"R-": ["pron:R-", 0, 1], "-er": ["pron:-er", 0, 1], "B": ["pron:B", 0, 1], "ich": ["pron:ich", 0, 1], "ach": ["pron:ach", 0, 1], "ß": ["pron:ß", 0, 1], "W": ["pron:W", 0, 1], "V": ["pron:V", 0, 1], "J": ["pron:J", 0, 1], "a": ["pron:a", 0, 1], "e": ["pron:e", 0, 1], "i": ["pron:i", 0, 1], "o": ["pron:o", 0, 1], "u": ["pron:u", 0, 1], "ei": ["pron:ei", 0, 1], "ie": ["pron:ie", 0, 1], "eu": ["pron:eu", 0, 1], "au": ["pron:au", 0, 1], "äu": ["pron:äu", 0, 1], "ä": ["pron:ä", 0, 1], "ö": ["pron:ö", 0, 1], "ü": ["pron:ü", 0, 1], "kn": ["pron:kn", 0, 1], "-e": ["pron:-e", 0, 1], "ps": ["pron:ps", 0, 1], "pf": ["pron:pf", 0, 1], "sch": ["pron:sch", 0, 1], "sp": ["pron:sp", 0, 1], "st": ["pron:st", 0, 1], "ng": ["pron:ng", 0, 1], "qu": ["pron:qu", 0, 1], "chs": ["pron:chs", 0, 1], "-ig": ["pron:-ig", 0, 1], "c": ["pron:c", 0, 1], "d": ["pron:d", 0, 1], "g": ["pron:g", 0, 1], "q": ["pron:q", 0, 1], "s": ["pron:s", 0, 1], "x": ["pron:x", 0, 1], "y": ["pron:y", 0, 1], "z": ["pron:z", 0, 1]};
+const PRON_EXACT_SEQ = {"f h k l m n p t": [["pron:f", 0, 1], ["pron:h", 0, 1], ["pron:k", 0, 1], ["pron:l", 0, 1], ["pron:m", 0, 1], ["pron:n", 0, 1], ["pron:p", 0, 1], ["pron:t", 0, 1]]};
+const PRON_IPA = {"R-":"[ʁ]","-er":"[ɐ]","B":"[b]","ich":"[ç]","ach":"[x]","ß":"[s]","W":"[v]","V":"[f]","J":"[j]","a":"[a]","e":"[e]","i":"[ɪ]","o":"[o]","u":"[u]","ei":"[aɪ]","ie":"[iː]","eu":"[ɔʏ]","au":"[aʊ]","äu":"[ɔʏ]","ä":"[ɛ]","ö":"[ø]","ü":"[y]","kn":"[kn]","-e":"[ə]","ps":"[ps]","pf":"[pf]","sch":"[ʃ]","sp":"[ʃp]","st":"[ʃt]","ng":"[ŋ]","qu":"[kv]","chs":"[ks]","-ig":"[ɪç]","c":"[ts]","d":"[d]","g":"[ɡ]","q":"[kv]","s":"[z]","x":"[ks]","y":"[yː]","z":"[ts]"};
 
 /* Clear Burmese explanation for every pronunciation (own words) */
 const PRON_EXPLAIN_MY = {
@@ -13753,7 +13782,7 @@ const PRON_EXPLAIN_MY = {
  "kn":"kn မှာ k ကို မတိတ်ပါနဲ့။ က် နဲ့ န နှစ်ခုလုံး ပြောရတယ်။ Knoblauch က ကနို-ဘလောက်(ခ်) လိုမျိုး စတယ်။",
  "-e":"အဆုံး e ကို မတိတ်ပါနဲ့။ အေ အသံ ပျော့ပျော့လေး ထည့်ပြောရတယ်။ Lampe က လမ်-ပေ၊ Katze က ကက်-စေ လိုမျိုး ပြောရတယ်။",
  "ps":"ps မှာ p ရော s ရော နှစ်ခုလုံး ပြောရတယ်။ Psychologie က ပဆီ-ကို-လို-ဂီ လိုမျိုး စတယ်။",
- "pf":"pf မှာ p ရော f ရော နှစ်ခုလုံး ပြောရတယ်။ Pfeffer က ပ်ဖက်-ဖာ လိုမျိုး p ပြီးတာနဲ့ f ချက်ချင်း ဆက်ရတယ်။"
+ "pf":"pf မှာ p ရော f ရော နှစ်ခုလုံး ပြောရတယ်။ Pfeffer က ပ်ဖက်-ဖာ လိုမျိုး p ပြီးတာနဲ့ f ချက်ချင်း ဆက်ရတယ်။","sch":"sch က ရှ် အသံ ထွက်တယ်။","sp":"စကားလုံးအစ sp က shp အသံ ထွက်တယ်။","st":"စကားလုံးအစ st က sht အသံ ထွက်တယ်။","ng":"ng က င် အသံ ထွက်တယ်။ g သီးသန့် မထွက်ဘူး။","qu":"qu က kv အသံ ထွက်တယ်။","chs":"chs က ks အသံ ထွက်တယ်။","-ig":"အဆုံး -ig က ich လို ပျော့သံ ထွက်တယ်။","c":"c က e/i ရှေ့မှာ ts အသံ ထွက်တာ များတယ်။","d":"d က ဒ အသံ၊ အဆုံးမှာ t လို ထွက်တယ်။","g":"g က ဂ အသံ၊ အဆုံးမှာ k လို ထွက်တယ်။","q":"q က qu နဲ့ တွဲပြီး kv အသံ ထွက်တယ်။","s":"s က သရနှစ်ခုကြားမှာ z အသံ တုန်တယ်။","x":"x က ks အသံ ထွက်တယ်။","y":"y က ü လို နှုတ်ခမ်းဝိုင်း အသံ ထွက်တာ များတယ်။","z":"z က ts အသံ ထွက်တယ်။"
 };
 function speakExactLetter(letter, btn) {
   const seq = PRON_EXACT_SEQ[letter] || (PRON_EXACT[letter] ? [PRON_EXACT[letter]] : null);
@@ -13876,14 +13905,7 @@ function labPronHtml() {
       '<div class="pron-words">' + card.words.map(pronWordRow).join("") + '</div></div>'
     ).join("");
   }
-  return '<div class="pron-live"><p class="pron-rule">🎙 Live အပြန်အလှန် လေ့ကျင့်မယ်</p>' +
-    '<p class="pron-mouth">App က ဂျာမန်လို အရင်ပြောမယ်၊ mic အလိုလို နားထောင်မယ်၊ ' +
-    'ပြောနေတုန်း ဂျာမန်စာလုံး live ပေါ်လာမယ်၊ ရပ်ရင် အလိုလို စစ်ပြီး နောက်စာလုံး ဆက်လာမယ်။ ' +
-    'German only: မှားရင် မှားတယ်ပဲ ပြမယ်။</p>' +
-    '<div class="pron-live-bubble" id="pronLiveBubble" aria-live="polite">Start နှိပ်ပါ။</div>' +
-    '<div id="pronLiveOut" aria-live="polite"></div>' +
-    '<div class="btnrow"><button type="button" class="btn primary" id="pronLiveBtn">▶ Live စမယ် · Start live</button></div></div>' +
-    '<p class="sub" style="margin-top:0">အသံတစ်မျိုးချင်း နားထောင်ပါ၊ လိုက်ပြောပါ၊ Record နဲ့ စစ်ပါ။ ' +
+  return '<p class="sub" style="margin-top:0">အသံတစ်မျိုးချင်း နားထောင်ပါ၊ လိုက်ပြောပါ၊ Record နဲ့ စစ်ပါ။ ' +
     'One sound at a time: listen, repeat, record check.</p>' +
     '<div class="pron-chips" id="labPronChips" role="group" aria-label="Pronunciation sounds">' +
     PRON_SECTIONS.map(x => '<button type="button" data-lab-pron="' + x.id +
@@ -16619,10 +16641,8 @@ function wireLabPanel(panel) {
   if (pronChips) {
     pronChips.addEventListener("click", (e) => {
       const b = e.target.closest("[data-lab-pron]"); if (!b) return;
-      pronLiveStop(); state.labPronId = b.dataset.labPron; drawLabPanel();
+      state.labPronId = b.dataset.labPron; drawLabPanel();
     });
-    const liveBtn = panel.querySelector("#pronLiveBtn");
-    if (liveBtn) liveBtn.addEventListener("click", () => pronLiveRun(liveBtn));
     panel.querySelectorAll("[data-pron-rec]").forEach(btn => {
       btn.addEventListener("click", () => {
         const art = btn.dataset.pronArt || "";
@@ -25424,98 +25444,6 @@ function pronGrammar() {
       words.add(bare.toLowerCase());
     })));
   return [...words];
-}
-/* Live conversation (Google Translate conversation pattern, own design):
-   app speaks German, mic listens by itself, live German words appear,
-   silence ends the turn, honest verdict, next word by itself. */
-let pronLive = null;
-function pronLiveStop(msg) {
-  if (!pronLive) return;
-  pronLive.session++;
-  if (pronLive.stopFn) { try { pronLive.stopFn(); } catch (e) {} }
-  stopAudio();
-  const btn = document.getElementById("pronLiveBtn");
-  if (btn) btn.textContent = "▶ Live စမယ် · Start live";
-  const out = document.getElementById("pronLiveOut");
-  if (out && msg) out.innerHTML = esc(msg);
-  pronLive = null;
-}
-async function pronLiveRun(btn) {
-  if (pronLive) { pronLiveStop("ရပ်လိုက်ပြီ။ Live ပြန်စချင်ရင် Start နှိပ်ပါ။"); return; }
-  const sec = PRON_SECTIONS.find(x => x.id === state.labPronId);
-  const cards = sec && sec.cards && sec.cards.length ? sec.cards
-    : PRON_SECTIONS.flatMap(x => x.cards || []);
-  const queue = cards.flatMap(card => card.words.map(w => ({
-    de: w[1] ? w[0].slice(w[1].length + 1) : w[0], article: w[1],
-    full: w[0], my: w[2] })));
-  if (!queue.length) return;
-  const live = pronLive = { session: 1, stopFn: null, score: 0 };
-  const alive = () => pronLive === live && document.body.contains(btn);
-  btn.textContent = "⏸ ရပ်မယ် · Pause";
-  const out = document.getElementById("pronLiveOut");
-  const bubble = document.getElementById("pronLiveBubble");
-  const levelHtml = '<div class="voice-level" aria-hidden="true">' +
-    "<span></span>".repeat(8) + "</div>";
-  for (let i = 0; i < queue.length; i++) {
-    if (!alive()) return;
-    const w = queue[i];
-    let passed = false;
-    for (let attempt = 0; attempt < 2 && !passed; attempt++) {
-      if (!alive()) return;
-      if (bubble) bubble.innerHTML = '<span class="font-de" style="font-weight:900;font-size:1.2rem">' +
-        esc(w.full) + "</span> · " + esc(w.my) +
-        '<br><span class="muted small">နားထောင်ပါ၊ ပြီးရင် လိုက်ပြောပါ။ (' +
-        (i + 1) + " / " + queue.length + ")</span>";
-      if (out) out.innerHTML = "🔊 App က ဂျာမန်လို ပြောနေတယ်…";
-      unlockAudio(); speak(w.full, false, null);
-      /* Echo guard: mic opens only after the app voice finished. */
-      const t0 = Date.now();
-      while (alive() && playingKey && Date.now() - t0 < 3500)
-        await new Promise(r => setTimeout(r, 120));
-      await new Promise(r => setTimeout(r, 350));
-      if (!alive()) return;
-      try {
-        const res = await speechToTextDe({
-          maxMs: 10000, silenceMs: 1300, keepAudio: false,
-          preferOnDevice: true, grammar: pronGrammar(),
-          registerStop: fn => { live.stopFn = fn; },
-          onStatus: (t, phase) => { if (alive() && phase === "listening" && out)
-            out.innerHTML = '<span class="pron-live-mic"></span>နားထောင်နေတယ်။ ဂျာမန်လို ပြောပါ: <strong class="font-de">' +
-              esc(w.full) + "</strong>" + levelHtml; },
-          onPartial: t => { if (alive() && t && bubble)
-            bubble.innerHTML = 'ကြားနေရတယ်: <strong class="font-de">' + esc(t) + "</strong>"; },
-          onLevel: rms => { if (!alive() || !out) return;
-            const bars = out.querySelectorAll(".voice-level span");
-            const on = Math.min(8, Math.round(rms * 40));
-            bars.forEach((b, j) => b.classList.toggle("on", j < on)); }
-        });
-        if (!alive()) return;
-        const sc = pronScore(w, res.text);
-        passed = sc.pass;
-        if (bubble) bubble.innerHTML = 'ကြားရတာ: <strong class="font-de">' +
-          esc(res.text) + "</strong>";
-        if (out) out.innerHTML = passed
-          ? "✅ မှန်တယ်။ ကောင်းတယ်။ (" + sc.pct + "%)"
-          : (sc.artWrong && sc.sim >= 0.85
-              ? "❌ စကားလုံး အသံမှန်တယ်၊ article မှားတယ်။ အမှန်က <strong class=\"font-de\">" + esc(w.full) + "</strong> (" + sc.pct + "%)"
-              : "❌ မှားနေတယ်။ (" + sc.pct + "%) အမှန်က <strong class=\"font-de\">" + esc(w.full) + "</strong> ဖြစ်တယ်။") +
-            (attempt === 0 ? " အသံ ပြန်နားထောင်ပြီး ထပ်ပြောပါ။" : "");
-      } catch (e) {
-        if (!alive()) return;
-        if (out) out.innerHTML = esc(sttMessageMy(e));
-        if (e && (e.code === "mic-denied" || e.code === "huawei-browser")) {
-          pronLiveStop(); if (out) out.innerHTML = esc(sttMessageMy(e)); return;
-        }
-      }
-      await new Promise(r => setTimeout(r, passed ? 900 : 1500));
-    }
-    if (passed) live.score++;
-  }
-  if (!alive()) return;
-  const score = live.score;
-  pronLiveStop();
-  if (out) out.innerHTML = "ပြီးပြီ။ မှန် " + score + " / " + queue.length +
-    " လုံး။ Live ပြန်စချင်ရင် Start နှိပ်ပါ။";
 }
 function pronCheck(w, btn, out) {
   const target = (w.article ? w.article + " " : "") + w.de;
