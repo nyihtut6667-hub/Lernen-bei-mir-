@@ -2222,12 +2222,12 @@ html[data-theme="light"] .tr-fab{background:var(--surface)}
 .tr-sites-pill{display:inline-block;margin-top:10px;padding:3px 12px;border-radius:999px;background:#145a55;color:#eaf6f2;font-size:.8rem;font-weight:700;line-height:1.5}
 .tr-site{display:flex;align-items:center;gap:12px;margin-top:9px;padding:12px;border-radius:18px;text-decoration:none;color:#eaf2f2;
  background:#142225;border:1px solid #263b40;box-shadow:0 8px 20px rgba(0,0,0,.28);
- animation:trSiteRise .85s cubic-bezier(.16,1,.3,1) both;will-change:transform,opacity}
-.tr-site:nth-of-type(2){animation-delay:.07s}.tr-site:nth-of-type(3){animation-delay:.14s}.tr-site:nth-of-type(4){animation-delay:.21s}
-.tr-site:nth-of-type(5){animation-delay:.28s}.tr-site:nth-of-type(6){animation-delay:.35s}.tr-site:nth-of-type(7){animation-delay:.42s}.tr-site:nth-of-type(8){animation-delay:.49s}
+ transform-origin:50% 50%;backface-visibility:hidden;animation:trSitePopFlip .65s cubic-bezier(.34,1.4,.64,1) .03s both;will-change:transform,opacity}
+.tr-site:nth-of-type(2){animation-delay:.16s}.tr-site:nth-of-type(3){animation-delay:.29s}.tr-site:nth-of-type(4){animation-delay:.42s}
+.tr-site:nth-of-type(5){animation-delay:.55s}.tr-site:nth-of-type(6){animation-delay:.68s}.tr-site:nth-of-type(7){animation-delay:.81s}.tr-site:nth-of-type(8){animation-delay:.94s}
 .tr-site:active{transform:scale(.985)}.tr-site:focus-visible{outline:3px solid #14b8a6;outline-offset:2px}
-@keyframes trSiteRise{0%{opacity:0;transform:translateY(28px) scale(.96)}60%{opacity:1}100%{opacity:1;transform:translateY(0) scale(1)}}
-.tr-sites-hero{animation:trHeroIn .8s cubic-bezier(.16,1,.3,1) both}
+@keyframes trSitePopFlip{0%{opacity:0;transform:perspective(700px) rotateX(72deg) scale(.72,.25)}55%{opacity:1;transform:perspective(700px) rotateX(-10deg) scale(1.02,1.04)}75%{opacity:1;transform:perspective(700px) rotateX(4deg) scale(.995)}100%{opacity:1;transform:perspective(700px) rotateX(0deg) scale(1)}}
+.tr-sites-hero{transform-origin:50% 50%;backface-visibility:hidden;animation:trSitePopFlip .65s cubic-bezier(.34,1.4,.64,1) both}
 .tr-sites-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(127,209,192,.28) 50%,transparent 70%);transform:translateX(-120%);animation:trHeroShine 1.6s .25s ease both;pointer-events:none}
 @keyframes trHeroIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes trHeroShine{to{transform:translateX(120%)}}
@@ -11065,8 +11065,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.54";
-const APP_BUILD_ID = 2026122854;
+const APP_BUILD = "2.0.55";
+const APP_BUILD_ID = 2026122855;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
