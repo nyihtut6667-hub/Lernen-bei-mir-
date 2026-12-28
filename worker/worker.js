@@ -29,19 +29,19 @@ const ROUTES = {
                   stagger: [0, 0, 3500, 7000, 10500, 14000],
                   maxTokens: 450, temperature: 0.3, perModelMs: 7000, deadlineMs: 18000 },
 };
-const AI_VERSION = 3; /* Deep-by-default, hedged race + lookup cache */
+const AI_VERSION = 6; /* security 9.5: aggregate caps, fail-closed AI limiter, strict input */ /* Deep-by-default, hedged race + lookup cache + 429 circuit breaker */
 const MAX_BODY_BYTES = 65536;    /* /chat JSON cap, checked before parse */
 const MAX_AUDIO_BODY_BYTES = 6500000; /* /transcribe JSON cap */
 const DAILY_MAX_PER_IP = 300;    /* per-isolate daily cap, on top of 20/min */
 const ALLOWED_ORIGINS = new Set([
   "https://nyihtut6667-hub.github.io",
   "https://lernen-update.nyihtut6667.workers.dev",
-  "http://127.0.0.1:8767", "http://localhost:8767",
 ]);
 const hits = new Map(); // ip -> [timestamps] (per-isolate rate limit)
 function originAllowed(origin) {
-  return ALLOWED_ORIGINS.has(origin) || origin === "null" ||
-    /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin || "");
+  /* Production only: exact app origins, plus "null" for old Android
+     WebView (strict-limited below). No localhost in production. */
+  return ALLOWED_ORIGINS.has(origin) || origin === "null";
 }
 function cors(origin) {
   const ok = originAllowed(origin);
@@ -52,8 +52,52 @@ function cors(origin) {
     "Vary": "Origin",
   };
 }
+const SEC_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Cache-Control": "no-store",
+};
 function json(obj, status, origin) {
-  return new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...cors(origin) } });
+  return new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...SEC_HEADERS, ...cors(origin) } });
+}
+/* Global rate limit in D1 (hashed IP only, no raw IP stored).
+   Per-isolate limit stays as fast first line. AI routes fail CLOSED
+   on limiter error (quota protection); sync/report fail open so
+   progress is never lost because of the limiter itself. An optional
+   aggregate daily cap bounds distributed-IP quota drain. */
+let rlReady = false;
+async function globalRateLimited(env, ip, bucket, perMin, perDay, opts) {
+  const failClosed = !!(opts && opts.failClosed);
+  if (!env.DB) return failClosed;
+  try {
+    if (!rlReady) {
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS rl_counters (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)").run();
+      rlReady = true;
+    }
+    const now = Date.now();
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256",
+      new TextEncoder().encode("lernen-rl-v1:" + ip)))].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+    const day = new Date(now).toISOString().slice(0, 10);
+    const keys = [
+      [bucket + ":m:" + h + ":" + Math.floor(now / 60000), perMin, now + 120000],
+      [bucket + ":d:" + h + ":" + day, perDay, now + 90000000],
+    ];
+    if (opts && opts.aggregateDay)
+      keys.push([bucket + ":all:" + day, opts.aggregateDay, now + 90000000]);
+    for (const [k, max, exp] of keys) {
+      const row = await env.DB.prepare(
+        "INSERT INTO rl_counters (k, n, exp) VALUES (?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET n = n + 1 RETURNING n"
+      ).bind(k, exp).first();
+      if (row && row.n > max) return true;
+    }
+    if (Math.random() < 0.01)
+      await env.DB.prepare("DELETE FROM rl_counters WHERE exp < ?1").bind(now).run();
+    return false;
+  } catch { return failClosed; }
 }
 const dailyHits = new Map(); // ip -> {day, count}
 function rateLimited(ip) {
@@ -69,12 +113,16 @@ function rateLimited(ip) {
   return arr.length > max || dailyHits.get(ip).count > DAILY_MAX_PER_IP;
 }
 async function readJsonCapped(request, maxBytes) {
+  const ct = (request.headers.get("Content-Type") || "").toLowerCase();
+  if (!ct.startsWith("application/json")) return null;
   const len = Number(request.headers.get("Content-Length") || 0);
-  if (len > maxBytes) return null;
-  const text = await request.text();
-  if (text.length > maxBytes) return null;
-  return JSON.parse(text);
+  if (!Number.isFinite(len) || len > maxBytes) return null;
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength > maxBytes) return null;
+  return JSON.parse(new TextDecoder().decode(buf));
 }
+const stripCtl = (v, cap) => String(v || "")
+  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").slice(0, cap);
 const SYSTEM = `You are a friendly German tutor for a Myanmar learner in Germany.
 Always give DEEP-quality answers by default. The learner never wants a short shallow answer.
 Reply ONLY with valid JSON, no markdown, no bold markers, no em dashes (use parentheses):
@@ -125,6 +173,12 @@ async function handleSyncReport(request, env, url, origin) {
   if (!env.DB) return json({ error: "sync_unavailable" }, 503, origin);
   if (!originAllowed(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  /* Global (cross-isolate) abuse limits for sync/report too. */
+  const isReport = url.pathname === "/report";
+  if (await globalRateLimited(env, ip, isReport ? "report" : "sync",
+        isReport ? 10 : 60, isReport ? 200 : 3000,
+        { aggregateDay: isReport ? 5000 : 100000 }))
+    return json({ error: "rate_limited", retry_after_s: 60 }, 429, origin);
   let body;
   try { body = await readJsonCapped(request, SYNC_MAX_BODY); }
   catch { return json({ error: "bad_json" }, 400, origin); }
@@ -236,8 +290,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
-    if (url.pathname === "/health") return json({ ok: true, fallback: true, deep: true, ai_version: AI_VERSION, secret_set: !!env.FREEMODEL_API_KEY, ai_enabled: env.AI_ENABLED !== "0", sync: !!env.DB }, 200, origin);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...SEC_HEADERS, ...cors(origin) } });
+    if (url.pathname === "/health" && request.method === "GET") return json({ ok: true, ai_version: AI_VERSION }, 200, origin);
     if (request.method === "POST" &&
         ["/sync/save", "/sync/load", "/sync/delete", "/sync/rotate", "/report"].includes(url.pathname))
       return handleSyncReport(request, env, url, origin);
@@ -247,17 +301,31 @@ export default {
       if (env.AI_ENABLED === "0") return json({ error: "ai_disabled" }, 503, origin);
       const ip2 = request.headers.get("CF-Connecting-IP") || "unknown";
       if (rateLimited(ip2)) return json({ error: "rate_limited", retry_after_s: 60 }, 429, origin);
+      if (await globalRateLimited(env, ip2, "transcribe", 10, 100, { failClosed: true, aggregateDay: 500 }))
+        return json({ error: "rate_limited", retry_after_s: 60 }, 429, origin);
       if (!env.FREEMODEL_API_KEY) return json({ error: "setup_needed" }, 503, origin);
       let b;
       try { b = await readJsonCapped(request, MAX_AUDIO_BODY_BYTES); }
       catch { return json({ error: "bad_json" }, 400, origin); }
       if (!b) return json({ error: "body_too_large" }, 413, origin);
       const b64 = String(b.audio_b64 || "");
-      if (!b64 || b64.length > 6000000) return json({ error: "bad_audio" }, 400, origin);
-      const fmt = ["wav", "mp3", "m4a", "webm", "ogg"].includes(b.format) ? b.format : "wav";
+      if (!b64 || b64.length > 6000000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64))
+        return json({ error: "bad_audio" }, 400, origin);
+      const fmt = ["wav", "mp3", "m4a", "webm", "ogg"].includes(b.format) ? b.format : ""; 
+      if (!fmt) return json({ error: "bad_audio" }, 400, origin);
       // Try OpenAI-style audio transcription first, then chat audio input.
       try {
         const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        if (bin.length < 44 || bin.length > 4500000) return json({ error: "bad_audio" }, 400, origin);
+        /* Magic-byte check so this cannot proxy arbitrary files. */
+        const head = String.fromCharCode(...bin.slice(0, 12));
+        const magicOk =
+          (fmt === "wav" && head.startsWith("RIFF") && head.slice(8, 12) === "WAVE") ||
+          (fmt === "ogg" && head.startsWith("OggS")) ||
+          (fmt === "webm" && bin[0] === 0x1a && bin[1] === 0x45 && bin[2] === 0xdf && bin[3] === 0xa3) ||
+          (fmt === "mp3" && (head.startsWith("ID3") || (bin[0] === 0xff && (bin[1] & 0xe0) === 0xe0))) ||
+          (fmt === "m4a" && head.slice(4, 8) === "ftyp");
+        if (!magicOk) return json({ error: "bad_audio" }, 400, origin);
         const form = new FormData();
         form.append("file", new Blob([bin], { type: "audio/" + fmt }), "audio." + fmt);
         form.append("model", "whisper-1");
@@ -280,15 +348,17 @@ export default {
     if (env.AI_ENABLED === "0") return json({ error: "ai_disabled" }, 503, origin);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     if (rateLimited(ip)) return json({ error: "rate_limited", retry_after_s: 60 }, 429, origin);
-    if (!env.FREEMODEL_API_KEY) return json({ error: "setup_needed", detail: "Worker secret FREEMODEL_API_KEY is not set yet." }, 503, origin);
+    if (await globalRateLimited(env, ip, "chat", origin === "null" ? 5 : 20, origin === "null" ? 60 : 300, { failClosed: true, aggregateDay: 3000 }))
+      return json({ error: "rate_limited", retry_after_s: 60 }, 429, origin);
+    if (!env.FREEMODEL_API_KEY) return json({ error: "setup_needed" }, 503, origin);
     let body;
     try { body = await readJsonCapped(request, MAX_BODY_BYTES); }
     catch { return json({ error: "bad_json" }, 400, origin); }
     if (!body) return json({ error: "body_too_large" }, 413, origin);
     const mode = ["conversation", "qa", "writing"].includes(body.mode) ? body.mode : "conversation";
     const level = ["A1", "A2", "B1", "B2"].includes(body.level) ? body.level : "A1";
-    const topic = String(body.topic || "").slice(0, 60);
-    const text = String(body.text || "").trim().slice(0, 1500);
+    const topic = stripCtl(body.topic, 60);
+    const text = stripCtl(body.text, 1500).trim();
     if (!text) return json({ error: "empty_text" }, 400, origin);
     /* Task routing: explicit task from the app, else infer lookup prompts
        sent by older app versions so they keep their exact formats. */
@@ -300,7 +370,7 @@ export default {
     const messages = [{ role: "system", content: SYSTEM }];
     for (const h of history) {
       if (h && (h.role === "user" || h.role === "assistant") && h.content)
-        messages.push({ role: h.role, content: String(h.content).slice(0, 600) });
+        messages.push({ role: h.role, content: stripCtl(h.content, 600) });
     }
     messages.push({ role: "user", content: `Mode: ${mode}. Task: ${task}. Level: ${level}. Topic: ${topic || "Alltag"}.\nLearner: ${text}` });
 
@@ -333,6 +403,34 @@ export default {
       } catch {}
     };
 
+    /* 429 circuit breaker: when upstream quota is exhausted every model
+       429s and learners wait the full deadline for nothing. After one
+       all-429 request, fail fast for 10 minutes so the app shows its
+       offline coach at once; cached Artikel/Dict/QA above still serve.
+       Per-colo Cache API only, no extra binding. */
+    const breakerKey = typeof caches !== "undefined"
+      ? new Request("https://lernen-ai-cache.invalid/breaker/upstream-429") : null;
+    if (breakerKey) {
+      try {
+        const open = await caches.default.match(breakerKey);
+        if (open) {
+          const until = Number(await open.text().catch(() => 0)) || 0;
+          const retry = Math.max(1, Math.ceil((until - Date.now()) / 1000));
+          if (retry > 1) return json({ error: "upstream_error", status: 429,
+            attempts: 0, task, retry_after_s: retry }, 429, origin);
+        }
+      } catch {}
+    }
+    const tripBreaker = () => {
+      if (!breakerKey) return;
+      try {
+        const resp = new Response(String(Date.now() + 600000), { headers: {
+          "Content-Type": "text/plain", "Cache-Control": "public, max-age=600" } });
+        const put = caches.default.put(breakerKey, resp);
+        if (ctx && ctx.waitUntil) ctx.waitUntil(put); else put.catch(() => {});
+      } catch {}
+    };
+
     const clean = (v, cap) => String(v || "")
       .replace(/\*\*/g, "").replace(/\u2014/g, " - ").trim().slice(0, cap);
     const hasBurmese = (v) => /[\u1000-\u109f]/.test(String(v || ""));
@@ -361,7 +459,7 @@ export default {
       model,
     });
 
-    let attempts = 0, lastStatus = 0, authStop = false, candidate = null, count429 = 0;
+    let attempts = 0, lastStatus = 0, authStop = false, candidate = null, count429 = 0, failCount = 0;
     const deadline = Date.now() + route.deadlineMs;
     /* One model call. Returns shaped reply, or null. Sets authStop on
        401/403 (key problem: other models would fail the same way). */
@@ -423,9 +521,11 @@ export default {
             if (settled) return;
             if (d && qualityOk(d)) { finish(d); return; }
             if (d && !candidate) candidate = d;
-            /* Upstream quota exhausted: fail fast so the app can show its
-               offline coach instead of holding the learner to deadline. */
-            if (count429 >= 4 && !candidate) { finish(null); return; }
+            if (!d) failCount++;
+            /* Upstream quota exhausted: most calls time out and only some
+               return 429, so fail fast on settled failures once any 429
+               was seen, instead of holding the learner to deadline. */
+            if (failCount >= 4 && count429 >= 1 && !candidate) { finish(null); return; }
             if (--pending === 0) finish(null);
           }).catch(() => { if (!settled && --pending === 0) finish(null); });
         };
@@ -436,6 +536,7 @@ export default {
     });
     if (winner) { storeCache(winner); return json({ ...winner, attempts, task }, 200, origin); }
     if (candidate) return json({ ...candidate, attempts, task }, 200, origin);
+    if (lastStatus === 429 && attempts >= 4) tripBreaker();
     return json({ error: "upstream_error", status: lastStatus, attempts, task },
       lastStatus === 429 ? 429 : 502, origin);
   }
