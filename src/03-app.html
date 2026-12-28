@@ -8481,8 +8481,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.36";
-const APP_BUILD_ID = 2026122836;
+const APP_BUILD = "2.0.37";
+const APP_BUILD_ID = 2026122837;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -11251,7 +11251,7 @@ const PRON_QUIZ = [
 function pronWordRow(w) {
   const full = w[0], art = w[1];
   const bare = art ? full.slice(art.length + 1) : full;
-  return '<div class="pron-word"><div style="flex:1;min-width:0">' +
+  return '<div class="pron-word" data-pron-say="' + esc(full) + '" tabindex="0" aria-label="Listen: ' + esc(full) + '" title="Tap to listen · နှိပ်ပြီး နားထောင်ပါ"><div style="flex:1;min-width:0">' +
     '<div class="pw-de font-de">' + esc(full) + '</div>' +
     '<div class="pw-my">' + esc(w[2]) + ' · ' + esc(w[3]) + '</div></div>' +
     listenRow(full) +
@@ -11260,6 +11260,17 @@ function pronWordRow(w) {
     '">🎙 Record</button></div>' +
     '<div class="pron-out" data-pron-out="' + esc(full) + '" aria-live="polite"></div>';
 }
+document.addEventListener("click", (e) => {
+  const card = e.target.closest("[data-pron-say]");
+  if (!card || e.target.closest("button")) return;
+  speak(card.dataset.pronSay, false, card.querySelector("[data-speak]"));
+});
+document.addEventListener("keydown", (e) => {
+  const card = e.target.closest && e.target.closest("[data-pron-say]");
+  if (!card || e.target !== card || (e.key !== "Enter" && e.key !== " ")) return;
+  e.preventDefault();
+  speak(card.dataset.pronSay, false, card.querySelector("[data-speak]"));
+});
 function labPronHtml() {
   const sec = PRON_SECTIONS.find(x => x.id === state.labPronId) || PRON_SECTIONS[0];
   let body = "";
