@@ -2170,6 +2170,7 @@ html[data-theme="light"] .vw-search-note button{background:#ffffff;color:#0c2b2c
 .tr-head h2 small{line-height:1.7;margin-top:2px;overflow-wrap:anywhere}
 .tr-x{line-height:1.6;padding-top:6px;padding-bottom:6px}
 .tr-foot,.tr-ref .tr-ref-desc{line-height:1.75;overflow-wrap:anywhere}
+
 .backlink.dict-exit{max-width:100%;margin-top:14px;line-height:1.6;text-align:left;
   overflow-wrap:anywhere;scroll-margin-top:110px}
 @media(max-width:560px){
@@ -2210,6 +2211,37 @@ html[data-theme="light"] .tr-fab{background:var(--surface)}
 .listen-row{display:inline-flex;gap:6px;flex:none;flex-wrap:nowrap;align-items:center}
 .speak-slow{min-width:58px;width:auto;height:42px;padding:0 14px;border-radius:999px;
   white-space:nowrap;overflow:visible;flex:none;font-size:.78rem;font-weight:800;line-height:1}
+</style>
+<style>
+/* Useful websites: premium glass cards */
+.tr-sites{margin-top:16px;text-align:left}
+.tr-sites-title{margin:0 0 12px;text-align:center;font-family:"MyanmarChatu","Noto Sans Myanmar","Myanmar Text",sans-serif;font-size:1.28rem;line-height:1.75;font-weight:800;color:var(--text)}
+.tr-sites-title::after{content:"";display:block;width:54px;height:2px;margin:5px auto 0;border-radius:99px;background:linear-gradient(90deg,transparent,#d8b36a,transparent)}
+.tr-site{position:relative;display:flex;align-items:center;gap:13px;margin-top:10px;padding:13px 15px;overflow:hidden;border-radius:19px;text-decoration:none;color:#fff;
+ background:linear-gradient(135deg,rgba(18,73,68,.94),rgba(7,43,42,.92) 58%,rgba(13,63,60,.9));
+ border:1px solid rgba(216,179,106,.42);
+ box-shadow:0 12px 26px rgba(4,35,33,.28),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -12px 22px rgba(255,255,255,.05);
+ backdrop-filter:blur(18px) saturate(1.45);-webkit-backdrop-filter:blur(18px) saturate(1.45);
+ animation:trSiteFloat 5.6s ease-in-out infinite}
+.tr-site:nth-child(3){animation-delay:.45s}.tr-site:nth-child(4){animation-delay:.9s}.tr-site:nth-child(5){animation-delay:1.35s}
+.tr-site:nth-child(6){animation-delay:1.8s}.tr-site:nth-child(7){animation-delay:2.25s}.tr-site:nth-child(8){animation-delay:2.7s}
+.tr-site::before{content:"";position:absolute;inset:-40% auto -40% -28%;width:34%;transform:skewX(-18deg);
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:trSiteShine 6.5s ease-in-out infinite;pointer-events:none}
+.tr-site:active{transform:scale(.985)}
+.tr-site:focus-visible{outline:3px solid #d8b36a;outline-offset:2px}
+@keyframes trSiteFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes trSiteShine{0%,55%{left:-32%}88%,100%{left:118%}}
+.tr-site-ico{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(216,179,106,.9);
+ color:#e8c987;font-family:Georgia,"Times New Roman",serif;font-size:1.22rem;background:rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
+.tr-site-ico.small{font-size:.78rem;letter-spacing:.02em}
+.tr-site-main{flex:1;min-width:0}
+.tr-site-name{display:block;font-size:1.06rem;line-height:1.35;font-weight:850;color:#fff;overflow-wrap:anywhere}
+.tr-site-desc{display:block;margin-top:2px;font-size:.86rem;line-height:1.45;color:rgba(226,242,239,.78);overflow-wrap:anywhere}
+.tr-site-arrow{flex:none;color:#e8c987;font-size:1.35rem;line-height:1}
+.tr-site-vhs{align-items:flex-start;flex-wrap:wrap}
+.tr-site-note{flex-basis:100%;margin-top:11px;padding-top:10px;border-top:1px solid rgba(216,179,106,.38);
+ font-family:"MyanmarChatu","Noto Sans Myanmar","Myanmar Text",sans-serif;font-size:.94rem;line-height:1.9;color:#f4ead2;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.tr-site,.tr-site::before{animation:none}}
 </style>
 </head>
 <body>
@@ -2325,13 +2357,45 @@ timers.push(setTimeout(dismiss,reduced?220:980));
   <button class="btn primary tr-go" id="trGo">Look up · ရှာမယ်</button>
   <button class="btn tr-go tr-deepl-btn" id="trDeepL" type="button">DeepL Translate · DeepL ဖြင့် ဘာသာပြန်မယ်</button>
   <div id="trOut" aria-live="polite"></div>
-  <div class="tr-refs">
-    <a class="tr-ref" href="https://www.linguee.com/" target="_blank" rel="noopener noreferrer">
-      <span class="tr-ref-name">Linguee ↗</span>
-      <span class="tr-ref-desc">Reference: example sentences, English ⇄ German · ကိုးကားရန် နမူနာဝါကျများ</span>
+  <div class="tr-sites" aria-label="အသုံးဝင်သော Website များ">
+    <h3 class="tr-sites-title">အသုံးဝင်သော Website များ</h3>
+    <a class="tr-site" href="https://www.thegermanproject.com/german-lessons/german-pronunciation" target="_blank" rel="noopener noreferrer">
+      <span class="tr-site-ico" aria-hidden="true">G</span>
+      <span class="tr-site-main"><span class="tr-site-name">The German Project</span><span class="tr-site-desc">Pronunciation · Stories</span></span>
+      <span class="tr-site-arrow" aria-hidden="true">›</span>
+    </a>
+    <a class="tr-site" href="https://podcasts.apple.com/de/podcast/german-with-jen/id1664809404?l=en-GB" target="_blank" rel="noopener noreferrer">
+      <span class="tr-site-ico" aria-hidden="true">J</span>
+      <span class="tr-site-main"><span class="tr-site-name">German with Jen</span><span class="tr-site-desc">Apple Podcasts</span></span>
+      <span class="tr-site-arrow" aria-hidden="true">›</span>
+    </a>
+    <a class="tr-site" href="https://der-artikel.de/" target="_blank" rel="noopener noreferrer">
+      <span class="tr-site-ico small" aria-hidden="true">der</span>
+      <span class="tr-site-main"><span class="tr-site-name">der-artikel.de</span><span class="tr-site-desc">der · die · das</span></span>
+      <span class="tr-site-arrow" aria-hidden="true">›</span>
+    </a>
+    <a class="tr-site" href="https://www.verben.de/" target="_blank" rel="noopener noreferrer">
+      <span class="tr-site-ico" aria-hidden="true">V</span>
+      <span class="tr-site-main"><span class="tr-site-name">verben.de</span><span class="tr-site-desc">Verben · Konjugation</span></span>
+      <span class="tr-site-arrow" aria-hidden="true">›</span>
+    </a>
+    <a class="tr-site" href="https://deutsch.lingolia.com/en/" target="_blank" rel="noopener noreferrer">
+      <span class="tr-site-ico" aria-hidden="true">L</span>
+      <span class="tr-site-main"><span class="tr-site-name">Lingolia Deutsch</span><span class="tr-site-desc">Grammatik · Übungen</span></span>
+      <span class="tr-site-arrow" aria-hidden="true">›</span>
+    </a>
+    <a class="tr-site tr-site-vhs" href="https://www.vhs-lernportal.de/wws/9.php" target="_blank" rel="noopener noreferrer">
+      <span class="tr-site-ico small" aria-hidden="true">VHS</span>
+      <span class="tr-site-main"><span class="tr-site-name">VHS Lernportal</span><span class="tr-site-desc">Deutsch kostenlos lernen</span></span>
+      <span class="tr-site-arrow" aria-hidden="true">›</span>
+      <span class="tr-site-note">( ဒီမှာလည်း ဂျာမန်စကား အခမဲ့လေ့လာလို့ရပါတယ်၊ ဒါကျွန်တော် အခုဂျာမနီမှာတက်နေတဲ့ ဂျာမန်စကားကျောင်းပါဗျ။ )</span>
+    </a>
+    <a class="tr-site" href="https://facebook.com/people/Learn-German-Daily/61572007123159/" target="_blank" rel="noopener noreferrer">
+      <span class="tr-site-ico" aria-hidden="true">f</span>
+      <span class="tr-site-main"><span class="tr-site-name">Learn German Daily</span><span class="tr-site-desc">Facebook Page</span></span>
+      <span class="tr-site-arrow" aria-hidden="true">›</span>
     </a>
   </div>
-  <p class="tr-foot">Look up uses the dictionary built into this app (မြန်မာ + English + Deutsch), with article, plural and verb forms, and sends nothing anywhere. DeepL Translate bridges through English (DeepL has no Burmese): the instant result comes from this app, and only tapping “Open in DeepL” sends the English or German text to DeepL.<br>Look up က ဒီ app ထဲက အဘိဓာန်ကိုပဲ သုံးပြီး ဘယ်ကိုမှ မပို့ပါ။ DeepL Translate က English ကို တံတားအဖြစ် သုံးသည် (DeepL မှာ မြန်မာ မရှိပါ)၊ ချက်ချင်းရလဒ်က ဒီ app က ဖြစ်သည်၊ “Open in DeepL” ကို နှိပ်မှသာ English သို့မဟုတ် Deutsch စာသားကို DeepL သို့ ပို့သည်။<br>Tip: drag the Dict glass button anywhere on the screen. · Dict glass ခလုတ်ကို ဆွဲ၍ နေရာရွှေ့နိုင်သည်။</p>
 </section>
 <script>
 
@@ -10993,8 +11057,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.49";
-const APP_BUILD_ID = 2026122849;
+const APP_BUILD = "2.0.50";
+const APP_BUILD_ID = 2026122850;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
