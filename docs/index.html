@@ -2246,6 +2246,8 @@ html[data-theme="light"] .tr-fab{background:var(--surface)}
 .tr-site-vhs{align-items:flex-start}.tr-site-vhs .tr-site-arrow{margin-top:7px}
 .tr-site-note{display:block;margin-top:9px;padding-top:8px;border-top:1px solid rgba(127,209,192,.32);
  font-family:"Myanmar Gantgaw","Noto Sans Myanmar","Myanmar Text",sans-serif;font-size:.98rem;line-height:1.9;color:#7fd1c0;overflow-wrap:anywhere}
+.tr-sites:not(.anim-play) .tr-site,.tr-sites:not(.anim-play) .tr-sites-hero,.tr-sites:not(.anim-play) .tr-site-ico,.tr-sites:not(.anim-play) .tr-site-arrow{animation:none}
+.tr-sites:not(.anim-play) .tr-sites-hero::after{animation:none;transform:translateX(-120%)}
 @media(prefers-reduced-motion:reduce){.tr-site,.tr-sites-hero,.tr-site-ico,.tr-site-arrow{animation:none}.tr-sites-hero::after{display:none}}
 </style>
 <!-- Story voice: Piper de_DE-mls speaker 79, MLS dataset CC-BY 4.0 (openslr.org/94) -->
@@ -11065,8 +11067,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.55";
-const APP_BUILD_ID = 2026122855;
+const APP_BUILD = "2.0.56";
+const APP_BUILD_ID = 2026122856;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -26498,6 +26500,18 @@ window.__appBooted = true;
       if (remoteBuild && remoteBuild !== APP_BUILD &&
           (remoteBuildId > APP_BUILD_ID ||
            (!remoteBuildId && remoteBuild.length >= APP_BUILD.length))) {
+        /* Pages version.json can land before index.html on the CDN.
+           Confirm the served page itself carries the new build before
+           reloading, otherwise the reload lands on the old page and
+           the loop guard then blocks sync for minutes. */
+        try {
+          const ir = await fetch("https://nyihtut6667-hub.github.io/Lernen-bei-mir-/index.html?t=" + Date.now(), { cache: "no-store" });
+          const it = ir.ok ? await ir.text() : "";
+          if (remoteBuildId && it.indexOf(String(remoteBuildId)) === -1) {
+            setTimeout(checkNewBuild, 45000);
+            return;
+          }
+        } catch (e) { setTimeout(checkNewBuild, 45000); return; }
         /* App and website auto-sync; drop the cached page first. */
 
         try {
@@ -26762,6 +26776,27 @@ document.addEventListener("click",function(e){
     'padding:0 14px;border:0;border-radius:999px;font:inherit;background:#fff;color:#123f3b">OK</button>';
   bar.querySelector("button").addEventListener("click", function () { bar.remove(); });
   document.body.appendChild(bar);
+})();
+</script>
+<script>
+(function(){
+  var sites=document.querySelector(".tr-sites");
+  var panel=document.getElementById("trPanel");
+  if(!sites||!panel)return;
+  if(!("IntersectionObserver" in window)){sites.classList.add("anim-play");return;}
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting&&e.intersectionRatio>=0.12){
+        if(!sites.classList.contains("anim-play")){
+          void sites.offsetWidth;
+          sites.classList.add("anim-play");
+        }
+      }else if(!e.isIntersecting){
+        sites.classList.remove("anim-play");
+      }
+    });
+  },{root:panel,threshold:[0,0.12]});
+  io.observe(sites);
 })();
 </script>
 </body></html>
