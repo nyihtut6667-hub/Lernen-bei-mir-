@@ -2323,6 +2323,47 @@ body{padding-bottom:calc(190px + max(env(safe-area-inset-bottom,0px),var(--botto
 .tr-fab.dragging{opacity:1;filter:none}
 @media(prefers-reduced-motion:reduce){.tr-fab{transition:none}}
 </style>
+
+<style>
+/* 2.0.62 Listen mini (Nyi approved sample v3): small speaker beside the
+   word, tiny 0.75x slow, no Listen text card. Global text-fit: text on
+   any device fully inside its frame, clear and full, never clipped. */
+.listen-mini{display:inline-flex;align-items:center;gap:6px;flex:none;
+  max-width:100%;vertical-align:middle}
+.listen-mini-btn{flex:none;width:38px;height:38px;min-height:38px;border-radius:50%;
+  border:0;background:var(--accent);color:var(--on-accent);display:inline-flex;
+  align-items:center;justify-content:center;padding:0;margin:0;cursor:pointer;
+  box-shadow:var(--shadow)}
+.listen-mini-btn svg{width:20px;height:20px}
+.listen-mini-btn:active{transform:scale(.94)}
+.listen-mini-btn.playing{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.listen-mini-slow{flex:none;display:inline-flex;align-items:center;gap:3px;
+  min-height:30px;padding:0 9px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--dim);font:inherit;font-weight:800;
+  font-size:.78rem;line-height:1;white-space:nowrap;cursor:pointer;margin:0}
+.listen-mini-slow-ic{display:inline-flex}
+.listen-mini-slow-ic svg{width:14px;height:14px}
+.listen-mini-slow:active{transform:scale(.96)}
+.listen-mini-slow.playing{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+/* Global text-fit */
+html,body{max-width:100%;overflow-x:clip}
+*,*::before,*::after{box-sizing:border-box}
+img,video,iframe,canvas,svg{max-width:100%}
+h1,h2,h3,h4,p,li,td,th,label,button,a{overflow-wrap:break-word}
+.card,.panel,.sheet,.box,.tile,.row,.btnrow{min-width:0;max-width:100%}
+.card>*,.panel>*,.row>*,.btnrow>*{min-width:0}
+button{max-width:100%}
+.btn,.chip,.pill,.badge{white-space:normal;text-align:center}
+.bottomnav button,.bottomnav a{min-width:0}
+.bottomnav .nav-label,.bottomnav span{overflow-wrap:normal;white-space:nowrap;
+  font-size:clamp(.62rem,3.4vw,.82rem)}
+.topbar h1,.topbar .title{overflow-wrap:break-word;min-width:0}
+table{display:block;max-width:100%;overflow-x:auto}
+@media(max-width:360px){
+  .listen-mini-btn{width:36px;height:36px;min-height:36px}
+  .listen-mini-slow{min-height:28px;padding:0 8px;font-size:.74rem}
+}
+</style>
 </head>
 <body>
 <div id="openingSplash" role="status" aria-label="Deutsch Lernen bei mir">
@@ -10393,18 +10434,12 @@ function speakBtn(text, label, opts) {
 }
 function listenRow(text) {
   if (!resolveClip(text)) return ""; /* no recording: no silent button */
-  var playSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
-  return '<span class="listen-row listen-c">' +
-    '<button type="button" class="listen-play" data-speak="' + esc(text) +
-    '" aria-label="Listen: ' + esc(text) + '" title="Listen">' + playSvg + '</button>' +
-    '<span class="listen-labels">' +
-    '<button type="button" class="listen-label" data-speak="' + esc(text) +
-    '" aria-label="Listen: ' + esc(text) + '">နားထောင် <small>(Listen)</small></button>' +
-    '<button type="button" class="listen-label listen-label-slow" data-speak-slow="' + esc(text) +
-    '" aria-label="Listen slowly: ' + esc(text) + '">နှေးနှေး <small>(Slow)</small></button>' +
-    '</span>' +
-    '<button type="button" class="listen-rate" data-speak-slow="' + esc(text) +
-    '" aria-label="Listen slowly 0.75x: ' + esc(text) + '" title="Slow 0.75x">0.75x</button></span>';
+  return '<span class="listen-row listen-mini">' +
+    '<button type="button" class="listen-mini-btn" data-speak="' + esc(text) +
+    '" aria-label="Listen: ' + esc(text) + '" title="Listen">' + speakerSvg + '</button>' +
+    '<button type="button" class="listen-mini-slow" data-speak-slow="' + esc(text) +
+    '" aria-label="Listen slowly 0.75x: ' + esc(text) + '" title="Slow 0.75x">' +
+    '<span class="listen-mini-slow-ic">' + speakerSvg + '</span>0.75x</button></span>';
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-speak],[data-speak-slow]");
@@ -11149,8 +11184,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.61";
-const APP_BUILD_ID = 2026122961;
+const APP_BUILD = "2.0.62";
+const APP_BUILD_ID = 2026122962;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
