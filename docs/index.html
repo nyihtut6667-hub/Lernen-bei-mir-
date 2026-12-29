@@ -2263,6 +2263,54 @@ h1,h2,h3,h4,h5,h6,button,[role="button"],input[type="button"],input[type="submit
 [class*="title"],[class*="Title"],[class*="-head"],[class*="head-"],[class*="btn"],[class*="chip"]{
 font-family:"Stellar's Hand","Myanmar Gantgaw","Noto Sans Myanmar","Myanmar Text",system-ui,-apple-system,"Segoe UI",sans-serif}
 </style>
+
+<style>
+/* 2.0.60 Listen C + Dict A + solid bars (Nyi chose sample Listen C + Dict A) */
+.listen-c{display:inline-flex;align-items:center;gap:10px;flex:none;max-width:100%;
+  background:var(--surface);border:1px solid var(--border);border-radius:18px;
+  padding:8px 10px;box-shadow:var(--shadow);vertical-align:middle}
+.listen-c .listen-play{flex:none;width:52px;height:52px;min-height:52px;border-radius:50%;
+  border:0;background:var(--accent);color:var(--on-accent);display:inline-flex;
+  align-items:center;justify-content:center;padding:0;margin:0;cursor:pointer}
+.listen-c .listen-play svg{width:24px;height:24px;margin-left:3px}
+.listen-c .listen-play:active{transform:scale(.94)}
+.listen-c .listen-play.playing{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.listen-c .listen-labels{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.listen-c .listen-label{background:none;border:0;padding:1px 2px;margin:0;min-height:0;
+  font:inherit;font-weight:800;font-size:.98rem;line-height:1.45;color:var(--text);
+  white-space:nowrap;cursor:pointer;text-align:left}
+.listen-c .listen-label small{font-weight:700;font-size:.8rem;color:var(--dim)}
+.listen-c .listen-label-slow{color:var(--dim)}
+.listen-c .listen-label.playing{color:var(--accent)}
+.listen-c .listen-rate{flex:none;min-height:40px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface2);color:var(--text);
+  font:inherit;font-weight:800;font-size:.88rem;line-height:1;white-space:nowrap;cursor:pointer}
+.listen-c .listen-rate:active{transform:scale(.96)}
+.listen-c .listen-rate.playing{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btnrow .listen-c{flex:none}
+@media(max-width:360px){
+  .listen-c{gap:7px;padding:7px 8px;border-radius:16px}
+  .listen-c .listen-play{width:46px;height:46px;min-height:46px}
+  .listen-c .listen-label{font-size:.9rem}
+  .listen-c .listen-rate{padding:0 10px;min-height:36px;font-size:.82rem}
+}
+/* Dict A: faded pill still receives the first tap and opens at once */
+.tr-fab.fab-faded:not(.fab-hidden){pointer-events:auto;opacity:.85;filter:none}
+.tr-fab{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* Solid header/bottom nav: no translucent cover over scrolled content */
+.topbar{background:var(--bg) !important;backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;opacity:1}
+.bottomnav{background:var(--surface) !important;backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;opacity:1}
+html[data-theme="light"] .topbar{background:var(--bg) !important}
+html[data-theme="light"] .bottomnav{background:var(--surface) !important}
+html{scroll-padding-top:92px;scroll-padding-bottom:190px}
+body{padding-bottom:calc(190px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* Long Burmese subtitle: room to wrap, never clipped */
+.yt-subbar{overflow:visible}
+.yt-sub-my{line-height:1.7;padding:.26em 0;overflow:visible;overflow-wrap:anywhere;word-break:normal}
+.yt-sub-en,.yt-sub-de{overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <div id="openingSplash" role="status" aria-label="Deutsch Lernen bei mir">
@@ -2345,7 +2393,7 @@ timers.push(setTimeout(dismiss,reduced?220:980));
 <button class="tr-fab" id="trFab" aria-expanded="false" aria-controls="trPanel"
   title="Drag me anywhere · ဆွဲ၍ နေရာရွှေ့နိုင်သည်"
   aria-label="Dictionary: Burmese, English and German. Drag to move the button anywhere on the screen. · အဘိဓာန်၊ ခလုတ်ကို ဆွဲ၍ မျက်နှာပြင်ပေါ်တွင် နေရာရွှေ့နိုင်သည်">
-  <span class="tr-fab-hint" aria-hidden="true">↔ ဆွဲ၍ ရွှေ့နိုင်သည် · Drag me</span>
+  <span class="tr-fab-hint" aria-hidden="true">ကြာကြာဖိ၍ ရွှေ့ပါ · Long-press to move</span>
   <span class="tr-grip" aria-hidden="true"></span>
   <span class="tr-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><circle cx="12" cy="10" r="3.2"/><path d="m14.5 12.5 2.5 2.5"/></svg></span>
   <span>Dict<span class="tr-fab-langs"> · MY · EN · DE</span></span>
@@ -10163,7 +10211,7 @@ function playRecorded(key, slow, clip) {
     if (token !== playToken) return; // stopped or superseded while loading
     if (slow && buffer.duration > 8) { playClipElement(key, slow, clip, token); return; }
     const src = audioCtx.createBufferSource();
-    src.buffer = slow ? timeStretchBuffer(buffer, 0.65) : buffer;
+    src.buffer = slow ? timeStretchBuffer(buffer, 0.75) : buffer;
     src.playbackRate.value = 1;
     src.connect(audioCtx.destination);
     bufferSource = src;
@@ -10180,7 +10228,7 @@ function playRecorded(key, slow, clip) {
 
     setTimeout(() => {
       if (token === playToken && bufferSource === src) stopAudio();
-    }, Math.ceil(((slow ? buffer.duration / 0.65 : buffer.duration)) * 1000) + 4000);
+    }, Math.ceil(((slow ? buffer.duration / 0.75 : buffer.duration)) * 1000) + 4000);
 
     const startedAt = audioCtx.currentTime;
     setTimeout(() => {
@@ -10205,7 +10253,7 @@ function playClipElement(key, slow, clip, token) {
     player._online = false;
     player.src = clipUrl;
     if (oldUrl && oldUrl.startsWith("blob:")) URL.revokeObjectURL(oldUrl);
-    player.playbackRate = slow ? 0.65 : 1;
+    player.playbackRate = slow ? 0.75 : 1;
     player.preservesPitch = true;
     try { player.mozPreservesPitch = true; player.webkitPreservesPitch = true; } catch (e) {}
 
@@ -10243,7 +10291,7 @@ function playClipElement(key, slow, clip, token) {
         bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
       const player = ensurePlayer(); player._online = false;
       player.src = "data:audio/mpeg;base64," + btoa(bin);
-      player.playbackRate = slow ? 0.65 : 1; player.preservesPitch = true;
+      player.playbackRate = slow ? 0.75 : 1; player.preservesPitch = true;
       soundDiag("element", key + " data-uri play");
       return player.play();
     }).then(() => { if (token === playToken) soundDiag("playing", key + " data-uri"); })
@@ -10333,8 +10381,18 @@ function speakBtn(text, label, opts) {
 }
 function listenRow(text) {
   if (!resolveClip(text)) return ""; /* no recording: no silent button */
-  return '<span class="listen-row">' + speakBtn(text) +
-    '<button type="button" class="speak speak-slow" data-speak-slow="' + esc(text) + '" aria-label="Listen slowly: ' + esc(text) + '" title="Slow">Slow</button></span>';
+  var playSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+  return '<span class="listen-row listen-c">' +
+    '<button type="button" class="listen-play" data-speak="' + esc(text) +
+    '" aria-label="Listen: ' + esc(text) + '" title="Listen">' + playSvg + '</button>' +
+    '<span class="listen-labels">' +
+    '<button type="button" class="listen-label" data-speak="' + esc(text) +
+    '" aria-label="Listen: ' + esc(text) + '">နားထောင် <small>(Listen)</small></button>' +
+    '<button type="button" class="listen-label listen-label-slow" data-speak-slow="' + esc(text) +
+    '" aria-label="Listen slowly: ' + esc(text) + '">နှေးနှေး <small>(Slow)</small></button>' +
+    '</span>' +
+    '<button type="button" class="listen-rate" data-speak-slow="' + esc(text) +
+    '" aria-label="Listen slowly 0.75x: ' + esc(text) + '" title="Slow 0.75x">0.75x</button></span>';
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-speak],[data-speak-slow]");
@@ -11079,8 +11137,8 @@ function levelNotesHtml(withHeading) {
     }).join("") + '</div>';
 }
 
-const APP_BUILD = "2.0.59";
-const APP_BUILD_ID = 2026122959;
+const APP_BUILD = "2.0.60";
+const APP_BUILD_ID = 2026122960;
 window.__APP_BUILD_ID = APP_BUILD_ID;;
 window.__APP_BUILD = APP_BUILD;
 
@@ -24311,19 +24369,36 @@ function viewQA() {
   window.addEventListener("pointerdown", wakeFadedFab, { passive: true });
   window.addEventListener("touchstart", wakeFadedFab, { passive: true });
   let drag = null, suppressClickUntil = 0;
+  fab.addEventListener("contextmenu", (e) => e.preventDefault());
   fab.addEventListener("pointerdown", (e) => {
     dismissHint();
     fab.classList.remove("snapping");
     const r = fab.getBoundingClientRect();
     drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY,
-             left: r.left, top: r.top, moved: false };
+             left: r.left, top: r.top, moved: false, armed: false,
+             cancelled: false, timer: null };
+    /* Dict A: a tap opens Dict at once. Dragging starts only after a
+       long press, so a normal tap never becomes a drag or a hint. */
+    drag.timer = setTimeout(() => {
+      if (drag && !drag.cancelled) {
+        drag.armed = true;
+        fab.classList.add("dragging");
+        if (navigator.vibrate) navigator.vibrate(12);
+      }
+    }, 380);
     try { fab.setPointerCapture(e.pointerId); } catch (err) {}
   });
   fab.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+    if (!drag.armed) {
+      if (Math.hypot(dx, dy) > 12) {
+        drag.cancelled = true;
+        clearTimeout(drag.timer);
+      }
+      return;
+    }
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-    if (!drag.moved && navigator.vibrate) navigator.vibrate(12);
     drag.moved = true;
     fab.classList.add("dragging");
     clampFab(drag.left + dx, drag.top + dy);
@@ -24332,8 +24407,10 @@ function viewQA() {
   });
   function endDrag(e) {
     if (!drag || e.pointerId !== drag.id) return;
-    const wasDrag = drag.moved;
-    if (wasDrag) suppressClickUntil = Date.now() + 350;
+    clearTimeout(drag.timer);
+    const wasDrag = drag.armed && drag.moved;
+    if (wasDrag || drag.cancelled || drag.armed)
+      suppressClickUntil = Date.now() + 350;
     drag = null;
     fab.classList.remove("dragging");
     wakeFab(3500);
